@@ -14,8 +14,8 @@ class DiagnosticsLog {
 
   private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
 
-  fun log(tag: String, message: String) {
-    val sanitized = redactSensitive(message)
+  fun log(tag: String, message: String, maxChars: Int = DEFAULT_MAX_CHARS) {
+    val sanitized = redactSensitive(message).take(maxChars)
     val line = "${timeFormat.format(Date())} [$tag] $sanitized"
     _entries.update { current ->
       (current + line).takeLast(MAX_ENTRIES)
@@ -28,6 +28,7 @@ class DiagnosticsLog {
 
   companion object {
     private const val MAX_ENTRIES = 200
+    private const val DEFAULT_MAX_CHARS = 500
     private val SENSITIVE_QUERY_REGEX =
       Regex("((?:^|[?&\\s;,])(?:signature|sig|lsig|token|auth|access_token|key|cookie|expires|policy)=)[^&\\s;]+", RegexOption.IGNORE_CASE)
     private val COOKIE_HEADER_REGEX =
@@ -37,7 +38,6 @@ class DiagnosticsLog {
       return input
         .replace(SENSITIVE_QUERY_REGEX, "$1[REDACTED]")
         .replace(COOKIE_HEADER_REGEX, "$1: [REDACTED]")
-        .take(500)
     }
   }
 }
