@@ -80,3 +80,19 @@
 # OkHttp picks its TLS platform implementation reflectively by class name.
 -keepnames class okhttp3.internal.platform.** { *; }
 -keepnames class okhttp3.internal.platform.android.** { *; }
+
+# Jackson is loaded by youtubedl-android's YoutubeDL object initializer
+# (ObjectMapper in the static initializer), not by our code. The AAR ships no
+# consumer rules, so R8 renames and strips it and engine init dies on a
+# class-load error before yt-dlp ever runs.
+-keep class com.fasterxml.jackson.databind.** { *; }
+-keep class com.fasterxml.jackson.core.** { *; }
+-keep class com.fasterxml.jackson.annotation.** { *; }
+-keepnames class com.fasterxml.jackson.** { *; }
+-dontwarn com.fasterxml.jackson.**
+# Jackson finds its modules through ServiceLoader; the implementing classes must
+# keep their names and no-arg constructors.
+-keep class * implements com.fasterxml.jackson.databind.Module { *; }
+-keepclassmembers class * {
+    @com.fasterxml.jackson.annotation.* <fields>;
+}
