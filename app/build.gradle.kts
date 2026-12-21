@@ -54,8 +54,12 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = true
-      isShrinkResources = true
+      // R8 code and resource shrinking are off for release on purpose. R8 stripped
+      // Jackson, which youtubedl-android loads reflectively from YoutubeDL's
+      // initializer, so engine init died in release builds only. proguard-rules.pro
+      // is kept unchanged so its keeps still apply if shrinking is turned back on.
+      isMinifyEnabled = false
+      isShrinkResources = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
