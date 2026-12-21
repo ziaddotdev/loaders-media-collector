@@ -443,4 +443,13 @@
     <string name="downloads_detail_save_location">Save location</string>
     <string name="external_popup_sheet_label">Quick download dialog</string>
     <string name="progress_indeterminate_label">In progress</string>
+
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="diagnostics_entry_title">Diagnostics</string>
+    <string name="diagnostics_entry_desc">App log, versions and device info you can copy or share</string>
+    <string name="diagnostics_copy">Copy report</string>
+    <string name="diagnostics_copied">Report copied to clipboard</string>
+    <string name="diagnostics_share">Share report</string>
+    <string name="diagnostics_share_subject">LOADERS diagnostics report</string>
+    <string name="diagnostics_empty">No log lines yet. Run a download or an update check, then come back.</string>
 </resources>
