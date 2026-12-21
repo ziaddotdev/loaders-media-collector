@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
@@ -133,6 +134,7 @@ fun SettingsScreen(
   onNavigateToLicenses: () -> Unit,
   onShowMessage: (String) -> Unit,
   modifier: Modifier = Modifier,
+  onNavigateToDiagnostics: () -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
@@ -177,6 +179,7 @@ fun SettingsScreen(
     onConfirmRollback = viewModel::confirmRollbackLastUpdate,
     onDismissAutoRollbackNotice = viewModel::dismissAutoRollbackNotice,
     onNavigateToLicenses = onNavigateToLicenses,
+    onNavigateToDiagnostics = onNavigateToDiagnostics,
     onAcceptAppLicense = viewModel::acceptAppLicense,
     onShowMessage = onShowMessage,
     onSetAudioOutputFormat = viewModel::setAudioOutputFormat,
@@ -216,6 +219,7 @@ fun SettingsScreenContent(
   onDismissAutoRollbackNotice: () -> Unit,
   onNavigateToLicenses: () -> Unit,
   modifier: Modifier = Modifier,
+  onNavigateToDiagnostics: () -> Unit = {},
   onAcceptAppLicense: () -> Unit = {},
   onShowMessage: (String) -> Unit = {},
   onSetAudioOutputFormat: (AudioOutputFormat) -> Unit = {},
@@ -966,6 +970,19 @@ fun SettingsScreenContent(
         LoadersSectionHeader(stringResource(R.string.settings_section_about))
         val repoOpenFailedMsg = stringResource(R.string.settings_app_repo_open_failed)
         ExpressiveSettingsCard {
+          ListItem(
+            headlineContent = { Text(stringResource(R.string.diagnostics_entry_title)) },
+            supportingContent = { Text(stringResource(R.string.diagnostics_entry_desc)) },
+            leadingContent = { Icon(Icons.Default.BugReport, contentDescription = null) },
+            trailingContent = {
+              Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier
+              .clickable(onClick = onNavigateToDiagnostics)
+              .testTag("settings_diagnostics_row"),
+          )
+          CardRowDivider()
           ListItem(
             headlineContent = { Text(stringResource(R.string.settings_app_license_title)) },
             supportingContent = {
