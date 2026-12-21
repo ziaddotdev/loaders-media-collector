@@ -443,4 +443,13 @@
     <string name="downloads_detail_save_location">مكان الحفظ</string>
     <string name="external_popup_sheet_label">نافذة التنزيل السريع</string>
     <string name="progress_indeterminate_label">قيد التنفيذ</string>
+
+    <string name="diagnostics_title">التشخيص</string>
+    <string name="diagnostics_entry_title">التشخيص</string>
+    <string name="diagnostics_entry_desc">سجل التطبيق والإصدارات وبيانات الجهاز، تقدر تنسخه أو تشاركه</string>
+    <string name="diagnostics_copy">نسخ التقرير</string>
+    <string name="diagnostics_copied">تم نسخ التقرير</string>
+    <string name="diagnostics_share">مشاركة التقرير</string>
+    <string name="diagnostics_share_subject">تقرير تشخيص LOADERS</string>
+    <string name="diagnostics_empty">مفيش سجل لسه. شغّل تحميل أو تحقق من التحديثات وارجع تاني.</string>
 </resources>
