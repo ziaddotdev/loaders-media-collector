@@ -521,8 +521,17 @@ class OfficialComponentUpdateManager(
       Result.success(Unit)
     } catch (t: Throwable) {
       _updateProgress.value = UpdateProgressState()
-      componentRepository.upsert(comp.copy(updateStatus = ComponentUpdateStatus.FAILED))
-      Result.failure(AppError(ErrorCode.UPDATE_CHECK_FAILED, t.message))
+      // A failed download must not overwrite the verified record. Restore the record captured before
+      // this attempt so the installed version, checksum, asset URL, rollback availability and the
+      // UPDATE_AVAILABLE status that keeps the update retryable all survive the failure.
+      diagnosticsLog.logException(
+        tag = "Updates",
+        message = "Download failed for $componentId (installed ${comp.installedVersion}, " +
+          "target ${comp.latestKnownVersion ?: "unknown"})",
+        throwable = t,
+      )
+      componentRepository.upsert(comp)
+      Result.failure(AppError(ErrorCode.UPDATE_CHECK_FAILED, t.message ?: t.javaClass.simpleName))
     }
   }
 
@@ -809,7 +818,12 @@ class OfficialComponentUpdateManager(
       )
       Result.success(Unit)
     } catch (t: Throwable) {
-      diagnosticsLog.log("Updates", "Apply failed for $componentId: ${t.message}")
+      diagnosticsLog.logException(
+        tag = "Updates",
+        message = "Apply failed for $componentId (installed ${comp.installedVersion}, " +
+          "target $targetVersion)",
+        throwable = t,
+      )
       componentRepository.upsert(comp.copy(updateStatus = ComponentUpdateStatus.FAILED))
       componentRepository.addHistory(
         UpdateHistoryRecord(
@@ -903,7 +917,11 @@ class OfficialComponentUpdateManager(
       )
       Result.success(Unit)
     } catch (t: Throwable) {
-      diagnosticsLog.log("Updates", "Rollback failed: ${t.message}")
+      diagnosticsLog.logException(
+        tag = "Updates",
+        message = "Rollback failed for $componentId (installed ${comp.installedVersion})",
+        throwable = t,
+      )
       Result.failure(t)
     }
   }
