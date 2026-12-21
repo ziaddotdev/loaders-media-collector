@@ -15,7 +15,30 @@ class DiagnosticsLog {
   private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
 
   fun log(tag: String, message: String) {
-    val sanitized = redactSensitive(message)
+    append(tag, message, MAX_ENTRY_CHARS)
+  }
+
+  /**
+   * Logs a failure with the throwable's type, message and stack trace. Ordinary lines stay trimmed to
+   * [MAX_ENTRY_CHARS]; a failure keeps its stack trace so the diagnostics report shows where it broke.
+   */
+  fun logException(tag: String, message: String, throwable: Throwable) {
+    val detail = buildString {
+      append(message)
+      append(": ")
+      append(throwable.javaClass.name)
+      throwable.message?.takeIf { it.isNotBlank() }?.let {
+        append(": ")
+        append(it)
+      }
+      append('\n')
+      append(throwable.stackTraceToString())
+    }
+    append(tag, detail, MAX_EXCEPTION_CHARS)
+  }
+
+  private fun append(tag: String, message: String, maxChars: Int) {
+    val sanitized = redactSensitive(message).take(maxChars)
     val line = "${timeFormat.format(Date())} [$tag] $sanitized"
     _entries.update { current ->
       (current + line).takeLast(MAX_ENTRIES)
@@ -28,6 +51,8 @@ class DiagnosticsLog {
 
   companion object {
     private const val MAX_ENTRIES = 200
+    private const val MAX_ENTRY_CHARS = 500
+    private const val MAX_EXCEPTION_CHARS = 8_000
     private val SENSITIVE_QUERY_REGEX =
       Regex("((?:^|[?&\\s;,])(?:signature|sig|lsig|token|auth|access_token|key|cookie|expires|policy)=)[^&\\s;]+", RegexOption.IGNORE_CASE)
     private val COOKIE_HEADER_REGEX =
@@ -37,7 +62,6 @@ class DiagnosticsLog {
       return input
         .replace(SENSITIVE_QUERY_REGEX, "$1[REDACTED]")
         .replace(COOKIE_HEADER_REGEX, "$1: [REDACTED]")
-        .take(500)
     }
   }
 }
