@@ -55,3 +55,28 @@
 # App Links & Core models kept for serialization/reflection safety
 -keep class com.example.ui.navigation.LoadersRoute** { *; }
 -keep class com.example.domain.model.** { *; }
+
+# ---------------------------------------------------------------------------
+# Release-build safety net: names and members R8 must not rewrite
+# ---------------------------------------------------------------------------
+
+# Room persists enums through LoadersTypeConverters (name on write, valueOf on
+# read), so the enum members themselves have to survive R8.
+-keepclassmembers enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+
+# kotlinx.serialization DTOs on the runtime component update path. The broad
+# com.example.** rules above already cover these; pinning them here keeps the
+# update metadata parsing intact if those patterns are ever narrowed.
+-keep class com.example.updates.OfficialComponentUpdateManager$PartialDownloadMeta { *; }
+-keep class com.example.updates.OfficialComponentUpdateManager$PartialDownloadMeta$$serializer { *; }
+-keep class com.example.updates.OfficialComponentUpdateManager$GitHubReleaseDto { *; }
+-keep class com.example.updates.OfficialComponentUpdateManager$GitHubReleaseDto$$serializer { *; }
+-keep class com.example.updates.OfficialComponentUpdateManager$GitHubAssetDto { *; }
+-keep class com.example.updates.OfficialComponentUpdateManager$GitHubAssetDto$$serializer { *; }
+
+# OkHttp picks its TLS platform implementation reflectively by class name.
+-keepnames class okhttp3.internal.platform.** { *; }
+-keepnames class okhttp3.internal.platform.android.** { *; }
