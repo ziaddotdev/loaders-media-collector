@@ -98,6 +98,9 @@ import com.example.ui.components.LoadersMotionSpecs
 import com.example.ui.components.LoadersWindowSizeClass
 import com.example.ui.components.rememberReduceMotion
 import com.example.ui.navigation.LoadersRoute
+import com.example.ui.screens.diagnostics.DiagnosticsEnvironment
+import com.example.ui.screens.diagnostics.DiagnosticsScreen
+import com.example.ui.screens.diagnostics.DiagnosticsViewModel
 import com.example.ui.screens.downloads.DownloadFilter
 import com.example.ui.screens.downloads.DownloadsScreen
 import com.example.ui.screens.downloads.DownloadsViewModel
@@ -638,6 +641,7 @@ fun LoadersAppShell(
             SettingsScreen(
               viewModel = vm,
               onNavigateToLicenses = { navController.navigate(LoadersRoute.Licenses) },
+              onNavigateToDiagnostics = { navController.navigate(LoadersRoute.Diagnostics) },
               onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
             )
           }
@@ -645,6 +649,21 @@ fun LoadersAppShell(
           composable<LoadersRoute.Licenses> {
             LicensesScreen(
               onNavigateBack = { navController.popBackStack() },
+            )
+          }
+
+          composable<LoadersRoute.Diagnostics> {
+            val vm: DiagnosticsViewModel = viewModel(
+              factory = DiagnosticsViewModel.Factory(
+                diagnosticsLog = container.diagnosticsLog,
+                updateManager = container.componentUpdateManager,
+                environment = DiagnosticsEnvironment.current(),
+              ),
+            )
+            DiagnosticsScreen(
+              viewModel = vm,
+              onNavigateBack = { navController.popBackStack() },
+              onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
             )
           }
 
