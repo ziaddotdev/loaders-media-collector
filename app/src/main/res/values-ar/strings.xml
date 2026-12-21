@@ -200,6 +200,7 @@
     <string name="settings_update_status_available">يوجد تحديث متاح · %1$s</string>
     <string name="settings_update_status_available_size">يوجد تحديث متاح · %1$s (%2$s)</string>
     <string name="settings_update_status_unavailable">تعذر التحقق</string>
+    <string name="settings_update_status_failed">فشل التحديث · اضغط تحقق من التحديثات للمحاولة مرة أخرى</string>
     <string name="settings_wifi_only_updates">التحديث عبر Wi-Fi فقط</string>
     <string name="settings_auto_check_updates">التحديث التلقائي</string>
     <string name="settings_rollback_action">استرجاع آخر تحديث</string>
