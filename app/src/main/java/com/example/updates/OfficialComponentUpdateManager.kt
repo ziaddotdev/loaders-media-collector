@@ -1,6 +1,7 @@
 package com.example.updates
 
 import android.content.Context
+import android.util.Log
 import com.example.core.AppError
 import com.example.core.DiagnosticsLog
 import com.example.core.ErrorCode
@@ -520,6 +521,15 @@ class OfficialComponentUpdateManager(
       metaFile.delete()
       Result.success(Unit)
     } catch (t: Throwable) {
+      Log.e(
+        LOG_TAG,
+        "downloadUpdate failed for $componentId: ${t.javaClass.name}: ${t.message}",
+        t,
+      )
+      diagnosticsLog.log(
+        "Updates",
+        "Download failed for $componentId: ${t.javaClass.name}: ${t.message}",
+      )
       _updateProgress.value = UpdateProgressState()
       componentRepository.upsert(comp.copy(updateStatus = ComponentUpdateStatus.FAILED))
       Result.failure(AppError(ErrorCode.UPDATE_CHECK_FAILED, t.message))
@@ -982,6 +992,7 @@ class OfficialComponentUpdateManager(
     const val ID_JS_RUNTIME = "quickjs"
 
     private const val USER_AGENT = "LOADERS-Android/1.0"
+    private const val LOG_TAG = "LOADERS-UPDATES"
     private const val YTDL_SHARED_PREFS_NAME = "youtubedl-android"
     private const val LOADERS_UPDATE_PREFS = "loaders_update_state"
     private const val KEY_AUTO_ROLLBACK_NOTICE = "auto_rollback_notice"
