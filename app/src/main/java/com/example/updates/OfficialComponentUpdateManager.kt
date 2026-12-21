@@ -746,22 +746,39 @@ class OfficialComponentUpdateManager(
         totalBytes = stagedFile.length(),
       )
       componentRepository.upsert(comp.copy(updateStatus = ComponentUpdateStatus.UPDATING))
-      downloadEngine.initialize()
+
+      // Installing an engine update on a device whose engine does not start cannot be
+      // verified afterwards, so refuse before touching the active binary.
+      val engineInfo = downloadEngine.initialize()
+      if (!engineInfo.isInitialized) {
+        diagnosticsLog.log("Updates", "Update refused for $componentId: engine does not initialize")
+        componentRepository.upsert(comp.copy(updateStatus = ComponentUpdateStatus.FAILED))
+        return@withContext Result.failure(
+          AppError(ErrorCode.UPDATE_CHECK_FAILED, "Engine does not initialize; fix the engine before updating it"),
+        )
+      }
 
       val ytdlpDir = File(appContext.noBackupFilesDir, "youtubedl-android/yt-dlp").apply { mkdirs() }
       val activeYtDlpFile = File(ytdlpDir, "yt-dlp")
       val backupDir = backupDir(componentId).apply { mkdirs() }
       val backupYtDlpFile = File(backupDir, "yt-dlp")
 
-      if (activeYtDlpFile.exists() && isValidYtDlpPayload(activeYtDlpFile)) {
-        activeYtDlpFile.copyTo(backupYtDlpFile, overwrite = true)
+      // A restorable copy is a precondition, not an optimisation: without it a failed
+      // health check leaves the device with no working engine at all.
+      val canBackUp = activeYtDlpFile.exists() && isValidYtDlpPayload(activeYtDlpFile)
+      if (!canBackUp) {
+        diagnosticsLog.log("Updates", "Update refused for $componentId: no restorable copy of the current yt-dlp")
+        componentRepository.upsert(comp.copy(updateStatus = ComponentUpdateStatus.FAILED))
+        return@withContext Result.failure(
+          AppError(ErrorCode.UPDATE_CHECK_FAILED, "No restorable copy of the current yt-dlp; update refused"),
+        )
       }
+      activeYtDlpFile.copyTo(backupYtDlpFile, overwrite = true)
+      writeBackupSha256(backupYtDlpFile)
 
       stagedFile.copyTo(activeYtDlpFile, overwrite = true)
       activeYtDlpFile.setExecutable(true, false)
       stagedFile.delete()
-
-      writeYtDlpSharedPrefs(targetVersion)
 
       val verifiedVersion = downloadEngine.refreshYtDlpVersion()
         ?.takeIf { it.isNotBlank() && it != "unavailable" && it != "bundled" }
@@ -781,10 +798,20 @@ class OfficialComponentUpdateManager(
             toVersion = targetVersion,
             sourceUrl = comp.releasePageUrl,
             succeeded = false,
-            message = "Health check failed; rolled back to previous working version",
+            message = if (rollbackRes.isSuccess) {
+              "Health check failed; rolled back to previous working version"
+            } else {
+              "Health check failed; rollback failed: ${rollbackRes.exceptionOrNull()?.message ?: "unknown error"}"
+            },
             timestamp = System.currentTimeMillis(),
           ),
         )
+        if (rollbackRes.isFailure) {
+          // Keep canRollback so the user can retry once the engine is healthy again.
+          componentRepository.upsert(
+            comp.copy(updateStatus = ComponentUpdateStatus.FAILED, canRollback = true),
+          )
+        }
         return@withContext Result.failure(
           AppError(ErrorCode.UPDATE_CHECK_FAILED, "Health check failed after installing yt-dlp $targetVersion"),
         )
@@ -878,14 +905,33 @@ class OfficialComponentUpdateManager(
         ?: error("No verified backup available")
 
       val targetFile = File(appContext.noBackupFilesDir, "youtubedl-android/yt-dlp/yt-dlp")
-      targetFile.parentFile?.mkdirs()
-      sourceBackup.copyTo(targetFile, overwrite = true)
+      val targetDir = targetFile.parentFile
+      targetDir?.mkdirs()
+      val incoming = File(targetDir, "yt-dlp.restore")
+      val previous = File(targetDir, "yt-dlp.previous")
+
+      sourceBackup.copyTo(incoming, overwrite = true)
+      incoming.setExecutable(true, false)
+      if (targetFile.exists()) targetFile.copyTo(previous, overwrite = true)
+      incoming.copyTo(targetFile, overwrite = true)
       targetFile.setExecutable(true, false)
-      sourceBackup.delete()
+      incoming.delete()
 
       val restoredVer = downloadEngine.refreshYtDlpVersion()
-        ?.takeIf { it.isNotBlank() && it != "unavailable" }
-        ?: error("Could not verify engine after rollback")
+        ?.takeIf { it.isNotBlank() && it != "unavailable" && it != "bundled" }
+
+      if (restoredVer == null) {
+        // Put the device back exactly as it was and keep the backup so a retry can work.
+        if (previous.exists()) {
+          previous.copyTo(targetFile, overwrite = true)
+          targetFile.setExecutable(true, false)
+        }
+        error("Could not verify engine after rollback; backup kept at ${sourceBackup.path}")
+      }
+
+      previous.delete()
+      sourceBackup.delete()
+      backupSha256File(sourceBackup).delete()
       writeYtDlpSharedPrefs(restoredVer)
 
       componentRepository.upsert(
@@ -920,6 +966,26 @@ class OfficialComponentUpdateManager(
 
   private fun hasVerifiedBackupFile(componentId: String): Boolean = findVerifiedBackupFile(componentId) != null
 
+  private fun backupSha256File(backupFile: File): File =
+    File(backupFile.parentFile, "${backupFile.name}.sha256")
+
+  private fun writeBackupSha256(backupFile: File) {
+    runCatching { backupSha256File(backupFile).writeText(computeSha256(backupFile)) }
+      .onFailure { diagnosticsLog.log("Updates", "Could not record backup SHA-256: ${it.message}") }
+  }
+
+  /**
+   * True/false when a hash was recorded next to the backup, null when there is none
+   * (legacy backups), in which case the payload header check alone decides.
+   */
+  private fun backupMatchesRecordedSha256(backupFile: File): Boolean? {
+    val recorded = runCatching {
+      backupSha256File(backupFile).takeIf { it.isFile }?.readText()?.trim()
+    }.getOrNull()
+    if (!isValidSha256Hex(recorded)) return null
+    return computeSha256(backupFile).equals(recorded, ignoreCase = true)
+  }
+
   private fun findVerifiedBackupFile(componentId: String): File? {
     val backupFile = File(backupDir(componentId), "yt-dlp")
     val legacyBackupFile = File(backupDir(componentId), "yt-dlp/yt-dlp")
@@ -928,7 +994,7 @@ class OfficialComponentUpdateManager(
       legacyBackupFile.isFile -> legacyBackupFile
       else -> null
     }
-    return candidate?.takeIf { isValidYtDlpPayload(it) }
+    return candidate?.takeIf { isValidYtDlpPayload(it) && backupMatchesRecordedSha256(it) != false }
   }
 
   private fun writeYtDlpSharedPrefs(version: String) {
