@@ -647,12 +647,14 @@ fun SettingsScreenContent(
             val statusIcon = when (updates.status) {
               SimpleUpdateStatus.UPDATE_AVAILABLE -> Icons.Default.SystemUpdate
               SimpleUpdateStatus.UNAVAILABLE -> Icons.Default.CloudOff
+              SimpleUpdateStatus.FAILED -> Icons.Default.WarningAmber
               SimpleUpdateStatus.CHECKING, SimpleUpdateStatus.UPDATING -> Icons.Default.Refresh
               SimpleUpdateStatus.UP_TO_DATE -> Icons.Default.CheckCircle
             }
             val statusTint = when (updates.status) {
               SimpleUpdateStatus.UPDATE_AVAILABLE -> if (isDark) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
               SimpleUpdateStatus.UNAVAILABLE -> MaterialTheme.colorScheme.onSurfaceVariant
+              SimpleUpdateStatus.FAILED -> MaterialTheme.colorScheme.error
               SimpleUpdateStatus.CHECKING, SimpleUpdateStatus.UPDATING -> MaterialTheme.colorScheme.onSurface
               SimpleUpdateStatus.UP_TO_DATE -> MaterialTheme.colorScheme.tertiary
             }
@@ -670,6 +672,7 @@ fun SettingsScreenContent(
                 }
               }
               SimpleUpdateStatus.UNAVAILABLE -> stringResource(R.string.settings_update_status_unavailable)
+              SimpleUpdateStatus.FAILED -> stringResource(R.string.settings_update_status_failed)
               SimpleUpdateStatus.UP_TO_DATE -> stringResource(R.string.settings_update_status_up_to_date)
             }
 
