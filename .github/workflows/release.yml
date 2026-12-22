@@ -39,14 +39,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # The runner image already carries the Android SDK, so this uses it as it is.
+      # The setup-android action is deliberately not used: it runs `sdkmanager tools`,
+      # a package that no longer exists, and fails the job on a current runner image.
       - name: Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install the platform the build compiles against
         run: |
-          sdkmanager --list_installed || true
-          sdkmanager --install "platforms;android-37.1" || sdkmanager --install "platforms;android-37"
-          sdkmanager --install "build-tools;37.0.0" || true
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --install "platforms;android-37.1" || echo "platforms;android-37.1 not offered by this SDK repository"
+          "$SDKM" --install "platforms;android-37" || echo "platforms;android-37 not offered either"
+          "$SDKM" --install "build-tools;37.0.0" || true
+          "$SDKM" --list_installed | sed -n '1,40p'
 
       - name: Refuse a version that is not in the build file
         run: |
