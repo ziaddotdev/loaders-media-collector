@@ -1,0 +1,29 @@
+LOADERS saves video and audio from a link and keeps the file on your phone.
+
+Paste a link, or share one to the app from any other app. LOADERS reads the source and shows you the formats it actually returned: the resolution, the frame rate, the codec, the container and the approximate size. You pick from that list, not from a fixed menu of qualities that may not exist.
+
+When the best quality arrives as separate video and audio streams, LOADERS merges them into one file with FFmpeg, then checks the finished file for a video and an audio track before calling the download complete. If a merge fails, the temporary files are kept so a retry does not start over.
+
+Downloads run in the background with a notification you can pause, resume or cancel from. Partial downloads resume where they stopped when the source allows it, and a failed task can be retried without losing what was already downloaded.
+
+There is a browser inside the app as well. Open a page and one button sends it to the same format list, so a video you found while browsing is a tap away from a download, and a direct link to a file downloads without leaving the page. Tabs, bookmarks and history are there, with a private tab that keeps nothing.
+
+The extraction engine is yt-dlp, running on a Python runtime built into the app. Sites change constantly, so the engine updates from the official yt-dlp releases, checks each update against a published SHA-256, and rolls back if a new version fails its health check. An update is only downloaded when you tap Update now in Settings; the background check only asks whether a newer version exists. The Python and FFmpeg parts of the engine change only with a signed app release.
+
+Other things it does:
+
+* Library with search, sort by date, name or size, open, share and save a copy
+* A warning when a file has been removed from storage outside the app
+* Save to Downloads, to the gallery, or to any folder you choose
+* Wi-Fi only downloads and updates, a limit on concurrent downloads, cleanup of temporary files
+* Full Arabic interface with RTL layout, and English, following the system language unless you pick one
+* Light, dark or system theme
+* Diagnostics log you can read and clear
+
+No account. No ads. No analytics. Nothing you paste or download is sent to any server belonging to the app.
+
+LOADERS is a general purpose tool for media you have the right to access or obtain. It is not affiliated with, endorsed by or sponsored by any platform, and it does not bypass DRM, paywalls or access controls. Whether a download is allowed depends on the law where you are and on the terms of the site you use.
+
+LOADERS is free software under the GNU General Public License, version 3 or later. The full source is public, and every third party library it uses is listed with its licence.
+
+Built by Ziad Yahya Zakaria.

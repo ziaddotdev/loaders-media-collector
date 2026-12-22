@@ -1,0 +1,7 @@
+First release where the engine works in a release build.
+
+* R8 no longer strips Jackson, so extraction works outside debug builds
+* An update is refused instead of breaking a working install
+* Rollback copies and verifies before deleting, and backups are SHA-256 checked
+* The version is recorded only after the health check passes
+* Engine failures are logged in full, and the diagnostics report can be shared
