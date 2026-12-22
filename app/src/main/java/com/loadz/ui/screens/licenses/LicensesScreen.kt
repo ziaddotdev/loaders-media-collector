@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -49,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadz.R
 import com.loadz.core.AppLicenseInfo
+import com.loadz.core.LicenseCatalog
 import com.loadz.core.LicenseItem
 import com.loadz.domain.model.LanguagePreference
 import com.loadz.ui.components.AppLicenseDialog
@@ -80,6 +83,8 @@ import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.LocalIsDarkTheme
 import com.loadz.ui.theme.PillShape
 import com.loadz.ui.theme.TechnicalMonoFont
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 @Composable
@@ -92,7 +97,12 @@ fun LicensesScreen(
 ) {
   val context = LocalContext.current
   val reduceMotion = rememberReduceMotion()
-  val catalog = remember(context) { AppLicenseInfo.loadLicenseCatalog(context) }
+  // Reading and parsing licenses.json is file IO plus JSON decoding, so it happens off the main
+  // thread instead of inside composition on the frame that opens this screen.
+  val catalogState by produceState<LicenseCatalog?>(initialValue = null, context) {
+    value = withContext(Dispatchers.IO) { AppLicenseInfo.loadLicenseCatalog(context) }
+  }
+  val catalog = catalogState ?: LicenseCatalog()
 
   val engineItems = remember(catalog) {
     catalog.sections.firstOrNull { it.id == "engine" }?.items.orEmpty()
@@ -155,6 +165,22 @@ fun LicensesScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
+        if (catalogState == null) {
+          item(key = "catalog_loading") {
+            Box(
+              modifier = Modifier.fillMaxWidth(),
+              contentAlignment = Alignment.Center,
+            ) {
+              CircularProgressIndicator(
+                modifier = Modifier
+                  .size(24.dp)
+                  .testTag("licenses_loading"),
+                strokeWidth = 2.dp,
+              )
+            }
+          }
+        }
+
         if (isWide && updatedLabel.isNotBlank()) {
           item(key = "updated_chip") {
             Row(
