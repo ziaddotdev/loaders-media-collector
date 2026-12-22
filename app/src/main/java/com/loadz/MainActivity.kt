@@ -51,8 +51,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,6 +85,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.loadz.browser.engine.BrowserWebViewPool
 import com.loadz.browser.ui.BrowserBookmarksScreen
 import com.loadz.browser.ui.BrowserHistoryScreen
 import com.loadz.browser.ui.BrowserScreen
@@ -156,9 +158,14 @@ class MainActivity : ComponentActivity() {
       }
       val settings by container.settingsDataStore.settingsFlow
         .collectAsStateWithLifecycle(initialValue = AppSettings())
-      val tasks by container.downloadQueueManager.tasksFlow
+      // Kept as a State object and read through derivedStateOf: a download progress tick updates
+      // the list many times a second and must not recompose the whole app shell. Only a change
+      // in the active count invalidates readers.
+      val tasksState = container.downloadQueueManager.tasksFlow
         .collectAsStateWithLifecycle(initialValue = emptyList())
-      val activeCount = tasks.count { it.status.isActiveWork }
+      val activeCount by remember {
+        derivedStateOf { tasksState.value.count { it.status.isActiveWork } }
+      }
 
       val incomingTarget by pendingIncomingTarget.collectAsStateWithLifecycle()
       val openDownloads by pendingOpenDownloads.collectAsStateWithLifecycle()
@@ -169,7 +176,9 @@ class MainActivity : ComponentActivity() {
         ThemeMode.DARK -> true
       }
 
-      SideEffect {
+      // Re-applies the system bar styling only when the dark value actually changes, instead of
+      // on every recomposition of this content (which a running download triggers constantly).
+      LaunchedEffect(useDark) {
         val statusBar = if (useDark) {
           SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         } else {
@@ -186,6 +195,14 @@ class MainActivity : ComponentActivity() {
       val reduceMotion = rememberReduceMotion()
       val rootScope = rememberCoroutineScope()
 
+      // Owned by the Activity's composition, not by a destination, so the browser keeps its
+      // WebViews (and the loaded page) while the user moves between screens. Cleared when the
+      // Activity itself is destroyed, which is what keeps the Activity context from leaking.
+      val webViewPool = remember { BrowserWebViewPool() }
+      DisposableEffect(Unit) {
+        onDispose { webViewPool.destroyAll() }
+      }
+
       LocalizedAppWrapper(language = settings.language) {
         LoadersTheme(
           themeMode = settings.themeMode,
@@ -201,6 +218,7 @@ class MainActivity : ComponentActivity() {
               openDownloadsRequested = openDownloads,
               onOpenDownloadsConsumed = { pendingOpenDownloads.value = false },
               reduceMotion = reduceMotion,
+              webViewPool = webViewPool,
             )
 
             if (isAppReady && !settings.appLicenseAccepted) {
@@ -322,6 +340,7 @@ fun LoadersAppShell(
   openDownloadsRequested: Boolean,
   onOpenDownloadsConsumed: () -> Unit,
   reduceMotion: Boolean = rememberReduceMotion(),
+  webViewPool: BrowserWebViewPool = remember { BrowserWebViewPool() },
 ) {
   val navController = rememberNavController()
   val backStackEntry by navController.currentBackStackEntryAsState()
@@ -800,13 +819,14 @@ fun LoadersAppShell(
               onOpenHistory = { navController.navigate(LoadersRoute.BrowserHistory) },
               onNavigateBack = { navigateTab(LoadersRoute.Home) },
               applyBottomBarPadding = !showBottomNavBar,
+              webViewPool = webViewPool,
             )
           }
 
           composable<LoadersRoute.BrowserHistory> {
-            val browserUiState by browserViewModel.uiState.collectAsStateWithLifecycle()
+            val historyItems by browserViewModel.allHistory.collectAsStateWithLifecycle()
             BrowserHistoryScreen(
-              historyItems = browserUiState.allHistory,
+              historyItems = historyItems,
               onOpenUrl = { url ->
                 browserViewModel.openUrlInActiveTab(url)
                 navController.popBackStack()
