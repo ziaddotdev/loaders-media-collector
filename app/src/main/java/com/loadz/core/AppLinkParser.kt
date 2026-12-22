@@ -18,7 +18,8 @@ sealed interface IncomingNavigationTarget {
 
 object AppLinkParser {
 
-  private val OWN_APP_LINK_HOSTS = setOf("ziad.devs.li", "loaders.ziadev.com", "ziadev.com")
+  private val OWN_APP_LINK_HOSTS =
+    setOf("ziad.devs.li", "loaders.ziad.devs.li", "loaders.ziadev.com", "ziadev.com")
   private const val MAX_SHARED_VIDEO_COUNT = 20
 
   fun parseIncomingIntent(intent: Intent?): IncomingNavigationTarget? {
