@@ -51,6 +51,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -84,6 +85,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.loadz.browser.engine.BrowserWebViewPool
 import com.loadz.browser.ui.BrowserBookmarksScreen
 import com.loadz.browser.ui.BrowserHistoryScreen
 import com.loadz.browser.ui.BrowserScreen
@@ -186,6 +188,14 @@ class MainActivity : ComponentActivity() {
       val reduceMotion = rememberReduceMotion()
       val rootScope = rememberCoroutineScope()
 
+      // Owned by the Activity's composition, not by a destination, so the browser keeps its
+      // WebViews (and the loaded page) while the user moves between screens. Cleared when the
+      // Activity itself is destroyed, which is what keeps the Activity context from leaking.
+      val webViewPool = remember { BrowserWebViewPool() }
+      DisposableEffect(Unit) {
+        onDispose { webViewPool.destroyAll() }
+      }
+
       LocalizedAppWrapper(language = settings.language) {
         LoadersTheme(
           themeMode = settings.themeMode,
@@ -201,6 +211,7 @@ class MainActivity : ComponentActivity() {
               openDownloadsRequested = openDownloads,
               onOpenDownloadsConsumed = { pendingOpenDownloads.value = false },
               reduceMotion = reduceMotion,
+              webViewPool = webViewPool,
             )
 
             if (isAppReady && !settings.appLicenseAccepted) {
@@ -322,6 +333,7 @@ fun LoadersAppShell(
   openDownloadsRequested: Boolean,
   onOpenDownloadsConsumed: () -> Unit,
   reduceMotion: Boolean = rememberReduceMotion(),
+  webViewPool: BrowserWebViewPool = remember { BrowserWebViewPool() },
 ) {
   val navController = rememberNavController()
   val backStackEntry by navController.currentBackStackEntryAsState()
@@ -800,13 +812,14 @@ fun LoadersAppShell(
               onOpenHistory = { navController.navigate(LoadersRoute.BrowserHistory) },
               onNavigateBack = { navigateTab(LoadersRoute.Home) },
               applyBottomBarPadding = !showBottomNavBar,
+              webViewPool = webViewPool,
             )
           }
 
           composable<LoadersRoute.BrowserHistory> {
-            val browserUiState by browserViewModel.uiState.collectAsStateWithLifecycle()
+            val historyItems by browserViewModel.allHistory.collectAsStateWithLifecycle()
             BrowserHistoryScreen(
-              historyItems = browserUiState.allHistory,
+              historyItems = historyItems,
               onOpenUrl = { url ->
                 browserViewModel.openUrlInActiveTab(url)
                 navController.popBackStack()
