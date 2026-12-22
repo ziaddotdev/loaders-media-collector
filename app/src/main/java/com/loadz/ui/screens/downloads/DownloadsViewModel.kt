@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -43,6 +44,7 @@ data class DownloadsUiState(
   val filterMatchCountBeforeSearch: Int = 0,
   val stagedLocalTaskIds: Set<String> = emptySet(),
   val missingFileIds: Set<String> = emptySet(),
+  val savedLocations: Map<String, String> = emptyMap(),
   val isPreparingShare: Boolean = false,
   val actionMessage: String? = null,
 )
@@ -58,22 +60,51 @@ class DownloadsViewModel(
   private val sortState = MutableStateFlow(DownloadSort.NEWEST)
   private val missingIdsState = MutableStateFlow<Set<String>>(emptySet())
   private val stagedIdsState = MutableStateFlow<Set<String>>(emptySet())
+  private val savedLocationsState = MutableStateFlow<Map<String, String>>(emptyMap())
+  private val screenVisibleState = MutableStateFlow(false)
   private val isPreparingShareState = MutableStateFlow(false)
   private val actionMessageState = MutableStateFlow<String?>(null)
+
+  /** Completed tasks whose files were last checked, so an unchanged list is not checked again. */
+  private var lastAvailabilityKey: Set<String>? = null
+
+  private data class FileAvailability(
+    val missingIds: Set<String>,
+    val stagedIds: Set<String>,
+    val savedLocations: Map<String, String>,
+  )
+
+  private data class AvailabilitySnapshot(
+    val missingIds: Set<String>,
+    val stagedIds: Set<String>,
+    val savedLocations: Map<String, String>,
+  )
+
+  private val fileAvailabilityFlow = combine(
+    missingIdsState,
+    stagedIdsState,
+    savedLocationsState,
+  ) { missingIds, stagedIds, savedLocations ->
+    FileAvailability(
+      missingIds = missingIds,
+      stagedIds = stagedIds,
+      savedLocations = savedLocations,
+    )
+  }
 
   private val controlsFlow = combine(
     filterState,
     searchQueryState,
     sortState,
-    missingIdsState,
-    stagedIdsState,
-  ) { filter, query, sort, missingIds, stagedIds ->
+    fileAvailabilityFlow,
+  ) { filter, query, sort, files ->
     DownloadsControls(
       filter = filter,
       searchQuery = query,
       sort = sort,
-      missingIds = missingIds,
-      stagedIds = stagedIds,
+      missingIds = files.missingIds,
+      stagedIds = files.stagedIds,
+      savedLocations = files.savedLocations,
     )
   }
 
@@ -130,6 +161,7 @@ class DownloadsViewModel(
       filterMatchCountBeforeSearch = filterMatched.size,
       stagedLocalTaskIds = controls.stagedIds.intersect(completedIds),
       missingFileIds = controls.missingIds.intersect(completedIds),
+      savedLocations = controls.savedLocations,
       isPreparingShare = preparingShare,
       actionMessage = message,
     )
@@ -140,11 +172,19 @@ class DownloadsViewModel(
   )
 
   init {
+    // Checking availability opens a ContentResolver handle per completed download, so it runs only
+    // while the screen is visible and only when the completed set actually changed. It used to
+    // run on every task emission, including every progress tick of a running download.
     viewModelScope.launch {
-      queueManager.tasksFlow.collect { tasks ->
-        refreshAvailabilityFor(tasks)
+      screenVisibleState.collectLatest { visible ->
+        if (!visible) return@collectLatest
+        queueManager.tasksFlow.collect { tasks -> refreshAvailabilityFor(tasks) }
       }
     }
+  }
+
+  fun setScreenVisible(visible: Boolean) {
+    screenVisibleState.value = visible
   }
 
   fun setFilter(filter: DownloadFilter) {
@@ -162,20 +202,30 @@ class DownloadsViewModel(
   fun refreshAvailability() {
     viewModelScope.launch {
       val tasks = queueManager.tasksFlow.first()
-      refreshAvailabilityFor(tasks)
+      refreshAvailabilityFor(tasks, force = true)
     }
   }
 
-  private suspend fun refreshAvailabilityFor(allTasks: List<DownloadTaskRecord>) {
+  private suspend fun refreshAvailabilityFor(
+    allTasks: List<DownloadTaskRecord>,
+    force: Boolean = false,
+  ) {
     val completed = allTasks.filter { it.status == DownloadStatus.COMPLETED }
-    val (missing, staged) = withContext(Dispatchers.IO) {
+    val key = completed.map { "${it.id}|${it.finalUri.orEmpty()}" }.toSet()
+    if (!force && key == lastAvailabilityKey) return
+    lastAvailabilityKey = key
+
+    val snapshot = withContext(Dispatchers.IO) {
       val missingIds = LinkedHashSet<String>()
       val stagedIds = LinkedHashSet<String>()
+      val locations = LinkedHashMap<String, String>()
       for (task in completed) {
         val uri = task.finalUri
         if (!uri.isNullOrBlank()) {
           if (mediaStoreSaver != null && !mediaStoreSaver.exists(uri)) {
             missingIds.add(task.id)
+          } else {
+            mediaStoreSaver?.describeSavedLocation(uri)?.let { locations[task.id] = it }
           }
         } else if (queueManager.findStagedMediaFile(task) != null) {
           stagedIds.add(task.id)
@@ -183,10 +233,15 @@ class DownloadsViewModel(
           missingIds.add(task.id)
         }
       }
-      missingIds to stagedIds
+      AvailabilitySnapshot(
+        missingIds = missingIds,
+        stagedIds = stagedIds,
+        savedLocations = locations,
+      )
     }
-    missingIdsState.value = missing
-    stagedIdsState.value = staged
+    missingIdsState.value = snapshot.missingIds
+    stagedIdsState.value = snapshot.stagedIds
+    savedLocationsState.value = snapshot.savedLocations
   }
 
   fun cleanMissingEntries() {
@@ -255,6 +310,7 @@ class DownloadsViewModel(
     val sort: DownloadSort,
     val missingIds: Set<String>,
     val stagedIds: Set<String>,
+    val savedLocations: Map<String, String>,
   )
 
   class Factory(
