@@ -46,6 +46,7 @@ enum class SimpleUpdateStatus {
   CHECKING,
   UPDATING,
   UNAVAILABLE,
+  FAILED,
 }
 
 data class SimpleUpdateUiState(
@@ -120,8 +121,8 @@ class SettingsViewModel(
       checking || ytDlp?.updateStatus == ComponentUpdateStatus.CHECKING ->
         SimpleUpdateStatus.CHECKING
       hasVerifiedAvailable -> SimpleUpdateStatus.UPDATE_AVAILABLE
-      ytDlp?.updateStatus == ComponentUpdateStatus.UNAVAILABLE ||
-        ytDlp?.updateStatus == ComponentUpdateStatus.FAILED -> SimpleUpdateStatus.UNAVAILABLE
+      ytDlp?.updateStatus == ComponentUpdateStatus.FAILED -> SimpleUpdateStatus.FAILED
+      ytDlp?.updateStatus == ComponentUpdateStatus.UNAVAILABLE -> SimpleUpdateStatus.UNAVAILABLE
       else -> SimpleUpdateStatus.UP_TO_DATE
     }
 
