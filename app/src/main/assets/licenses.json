@@ -1,0 +1,366 @@
+{
+  "updated": "2026-12",
+  "sections": [
+    {
+      "id": "engine",
+      "items": [
+        {
+          "id": "youtubedl-android",
+          "name": "youtubedl-android",
+          "version": "0.18.1",
+          "licence": "GPL-3.0",
+          "url": "https://github.com/junkfood02/youtubedl-android",
+          "purpose": "licenses_purpose_youtubedl_android",
+          "badge": "ytdl",
+          "group": null,
+          "artifacts": [
+            "youtubedl-android-library",
+            "youtubedl-android-ffmpeg"
+          ]
+        },
+        {
+          "id": "yt-dlp",
+          "name": "yt-dlp",
+          "version": "official, updatable",
+          "versionLabelKey": "licenses_ver_ytdlp",
+          "licence": "The Unlicense",
+          "url": "https://github.com/yt-dlp/yt-dlp",
+          "purpose": "licenses_purpose_yt_dlp",
+          "badge": "yt",
+          "group": null,
+          "artifacts": []
+        },
+        {
+          "id": "cpython",
+          "name": "CPython",
+          "version": "bundled",
+          "versionLabelKey": "licenses_ver_bundled_engine",
+          "licence": "PSF-2.0",
+          "url": "https://www.python.org/",
+          "purpose": "licenses_purpose_cpython",
+          "badge": "CPy",
+          "group": null,
+          "artifacts": []
+        },
+        {
+          "id": "ffmpeg",
+          "name": "FFmpeg / ffprobe",
+          "version": "GPL build",
+          "versionLabelKey": "licenses_ver_ffmpeg_gpl",
+          "licence": "GPL-3.0",
+          "url": "https://ffmpeg.org/",
+          "purpose": "licenses_purpose_ffmpeg",
+          "badge": "FF",
+          "group": null,
+          "artifacts": []
+        },
+        {
+          "id": "quickjs",
+          "name": "QuickJS",
+          "version": "bundled",
+          "versionLabelKey": "licenses_ver_bundled",
+          "licence": "MIT",
+          "url": "https://github.com/quickjs-ng/quickjs",
+          "purpose": "licenses_purpose_quickjs",
+          "badge": "QJS",
+          "group": null,
+          "artifacts": []
+        },
+        {
+          "id": "yt-dlp-ejs",
+          "name": "yt-dlp-ejs",
+          "version": "fetched at runtime",
+          "versionLabelKey": "licenses_runtime_fetched",
+          "licence": "The Unlicense",
+          "url": "https://github.com/yt-dlp/ejs",
+          "purpose": "licenses_purpose_yt_dlp_ejs",
+          "badge": "ejs",
+          "group": null,
+          "artifacts": []
+        }
+      ]
+    },
+    {
+      "id": "app",
+      "items": [
+        {
+          "id": "kotlin-stdlib",
+          "name": "Kotlin standard library",
+          "version": "2.5.0",
+          "licence": "Apache-2.0",
+          "url": "https://kotlinlang.org/",
+          "purpose": "licenses_purpose_kotlin_stdlib",
+          "badge": "Kt",
+          "group": null,
+          "artifacts": []
+        },
+        {
+          "id": "kotlinx-coroutines",
+          "name": "kotlinx.coroutines",
+          "version": "1.11.0",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Kotlin/kotlinx.coroutines",
+          "purpose": "licenses_purpose_kotlinx_coroutines",
+          "badge": "co",
+          "group": null,
+          "artifacts": [
+            "kotlinx-coroutines-android",
+            "kotlinx-coroutines-core"
+          ]
+        },
+        {
+          "id": "kotlinx-serialization",
+          "name": "kotlinx.serialization-json",
+          "version": "1.13.0",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/Kotlin/kotlinx.serialization",
+          "purpose": "licenses_purpose_kotlinx_serialization",
+          "badge": "se",
+          "group": null,
+          "artifacts": [
+            "kotlinx-serialization-json"
+          ]
+        },
+        {
+          "id": "androidx-core-ktx",
+          "name": "androidx.core:core-ktx",
+          "version": "1.20.0",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_core_ktx",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-core-ktx"
+          ]
+        },
+        {
+          "id": "androidx-core-splashscreen",
+          "name": "androidx.core:core-splashscreen",
+          "version": "1.2.0",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_splashscreen",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-core-splashscreen"
+          ]
+        },
+        {
+          "id": "androidx-activity-compose",
+          "name": "androidx.activity:activity-compose",
+          "version": "1.13.1",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_activity_compose",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-activity-compose"
+          ]
+        },
+        {
+          "id": "androidx-compose-bom",
+          "name": "Compose BOM (ui, ui-graphics)",
+          "version": "2026.12.00",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_compose_bom",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-compose-bom",
+            "androidx-compose-ui",
+            "androidx-compose-ui-graphics"
+          ]
+        },
+        {
+          "id": "androidx-compose-material3",
+          "name": "androidx.compose.material3",
+          "version": "BOM",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_material3",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-compose-material3"
+          ]
+        },
+        {
+          "id": "androidx-compose-material-icons",
+          "name": "material-icons core + extended",
+          "version": "BOM",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_material_icons",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-compose-material-icons-core",
+            "androidx-compose-material-icons-extended"
+          ]
+        },
+        {
+          "id": "androidx-compose-ui-tooling-preview",
+          "name": "ui-tooling-preview",
+          "version": "BOM",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_ui_tooling_preview",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-compose-ui-tooling-preview"
+          ]
+        },
+        {
+          "id": "androidx-lifecycle",
+          "name": "androidx.lifecycle",
+          "version": "2.11.1",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_lifecycle",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-lifecycle-runtime-ktx",
+            "androidx-lifecycle-viewmodel-compose",
+            "androidx-lifecycle-runtime-compose"
+          ]
+        },
+        {
+          "id": "androidx-navigation-compose",
+          "name": "androidx.navigation:navigation-compose",
+          "version": "2.10.2",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_navigation",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-navigation-compose"
+          ]
+        },
+        {
+          "id": "androidx-room",
+          "name": "androidx.room",
+          "version": "2.8.5",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_room",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-room-runtime",
+            "androidx-room-ktx"
+          ]
+        },
+        {
+          "id": "androidx-work-runtime-ktx",
+          "name": "androidx.work:work-runtime-ktx",
+          "version": "2.12.0",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_work",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-work-runtime-ktx"
+          ]
+        },
+        {
+          "id": "androidx-datastore-preferences",
+          "name": "androidx.datastore:datastore-preferences",
+          "version": "1.3.0",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_datastore",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-datastore-preferences"
+          ]
+        },
+        {
+          "id": "androidx-webkit",
+          "name": "androidx.webkit:webkit",
+          "version": "1.18.0",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/jetpack",
+          "purpose": "licenses_purpose_androidx_webkit",
+          "badge": "AX",
+          "group": "androidx",
+          "artifacts": [
+            "androidx-webkit"
+          ]
+        },
+        {
+          "id": "okhttp",
+          "name": "OkHttp",
+          "version": "4.12.1",
+          "licence": "Apache-2.0",
+          "url": "https://square.github.io/okhttp/",
+          "purpose": "licenses_purpose_okhttp",
+          "badge": "Ok",
+          "group": null,
+          "artifacts": [
+            "okhttp"
+          ]
+        },
+        {
+          "id": "coil-compose",
+          "name": "Coil",
+          "version": "2.7.0",
+          "licence": "Apache-2.0",
+          "url": "https://coil-kt.github.io/coil/",
+          "purpose": "licenses_purpose_coil",
+          "badge": "Co",
+          "group": null,
+          "artifacts": [
+            "coil-compose"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fonts",
+      "items": [
+        {
+          "id": "ibm-plex-sans-arabic",
+          "name": "IBM Plex Sans Arabic",
+          "version": "400 / 500 / 600 / 700",
+          "licence": "OFL-1.1",
+          "url": "https://github.com/IBM/plex",
+          "purpose": "licenses_purpose_font_ibm_plex",
+          "badge": "Aa",
+          "group": null,
+          "artifacts": []
+        },
+        {
+          "id": "space-grotesk",
+          "name": "Space Grotesk",
+          "version": "400 / 500 / 700",
+          "licence": "OFL-1.1",
+          "url": "https://github.com/floriankarsten/space-grotesk",
+          "purpose": "licenses_purpose_font_space_grotesk",
+          "badge": "Aa",
+          "group": null,
+          "artifacts": []
+        },
+        {
+          "id": "jetbrains-mono",
+          "name": "JetBrains Mono",
+          "version": "400 / 500",
+          "licence": "OFL-1.1",
+          "url": "https://github.com/JetBrains/JetBrainsMono",
+          "purpose": "licenses_purpose_font_jetbrains_mono",
+          "badge": "Aa",
+          "group": null,
+          "artifacts": []
+        }
+      ]
+    }
+  ]
+}

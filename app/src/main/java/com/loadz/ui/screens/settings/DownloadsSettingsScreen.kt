@@ -1,0 +1,294 @@
+package com.loadz.ui.screens.settings
+
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.HighQuality
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.SaveAlt
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loadz.R
+import com.loadz.domain.model.AudioBitratePreset
+import com.loadz.domain.model.AudioOutputFormat
+import com.loadz.domain.model.AudioSampleRate
+import com.loadz.domain.model.ContainerPreference
+import com.loadz.domain.model.QualityPreset
+import com.loadz.domain.model.SaveLocationMode
+import com.loadz.ui.components.LoadersAdaptiveSpecs
+import com.loadz.ui.components.LoadersSpacing
+import com.loadz.ui.components.LoadersTooltipIconButton
+import com.loadz.ui.components.LoadersTopBar
+
+@Composable
+fun DownloadsSettingsScreen(
+  viewModel: SettingsViewModel,
+  onNavigateBack: () -> Unit,
+  onShowMessage: (String) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val settings = uiState.settings
+  val context = LocalContext.current
+  val haptics = LocalHapticFeedback.current
+  var showFolderSheet by remember { mutableStateOf(false) }
+  var showBitrateSheet by remember { mutableStateOf(false) }
+
+  LaunchedEffect(uiState.actionMessage) {
+    uiState.actionMessage?.let {
+      onShowMessage(it)
+      viewModel.consumeMessage()
+    }
+  }
+
+  val safPicker = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.OpenDocumentTree(),
+  ) { uri ->
+    if (uri != null) {
+      runCatching {
+        context.contentResolver.takePersistableUriPermission(
+          uri,
+          Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
+      }
+      val display = uri.lastPathSegment?.substringAfterLast(':') ?: uri.toString()
+      viewModel.setSaveLocation(SaveLocationMode.CUSTOM_SAF, uri.toString(), display)
+    }
+  }
+
+  Scaffold(
+    modifier = modifier.fillMaxSize(),
+    containerColor = MaterialTheme.colorScheme.background,
+    topBar = {
+      LoadersTopBar(
+        title = stringResource(R.string.settings_section_downloads),
+        onNavigateBack = onNavigateBack,
+      )
+    },
+  ) { padding ->
+    LazyColumn(
+      modifier = Modifier
+        .widthIn(max = LoadersAdaptiveSpecs.ContentMaxWidth)
+        .fillMaxSize(),
+      contentPadding = padding,
+    ) {
+      item {
+        val folderLabel = when (settings.saveLocationMode) {
+          SaveLocationMode.DOWNLOADS -> stringResource(R.string.save_loc_downloads)
+          SaveLocationMode.MOVIES -> stringResource(R.string.save_loc_movies)
+          SaveLocationMode.CUSTOM_SAF -> settings.customSafDisplayName ?: stringResource(R.string.save_loc_custom)
+        }
+        SettingsPickerRow(
+          titleRes = R.string.settings_save_folder_label,
+          currentLabel = folderLabel,
+          leadingIcon = Icons.Outlined.Folder,
+          onClick = { showFolderSheet = true },
+          modifier = Modifier.testTag("settings_folder_row"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSwitchRow(
+          titleRes = R.string.settings_auto_save_label,
+          supportingRes = R.string.settings_auto_save_desc,
+          leadingIcon = Icons.Outlined.SaveAlt,
+          checked = settings.autoSaveToDevice,
+          onChange = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            viewModel.setAutoSaveToDevice(it)
+          },
+          modifier = Modifier.testTag("settings_auto_save_switch"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSegmentedRow(
+          titleRes = R.string.settings_default_quality_label,
+          leadingIcon = Icons.Outlined.HighQuality,
+          options = listOf(
+            QualityPreset.BEST_AVAILABLE to stringResource(R.string.format_preset_best),
+            QualityPreset.BEST_MP4 to stringResource(R.string.format_preset_best_mp4),
+            QualityPreset.AUDIO_ONLY to stringResource(R.string.format_preset_audio),
+          ),
+          selected = if (settings.defaultQualityPreset == QualityPreset.MANUAL) {
+            QualityPreset.BEST_AVAILABLE
+          } else {
+            settings.defaultQualityPreset
+          },
+          onSelect = viewModel::setDefaultQuality,
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSegmentedRow(
+          titleRes = R.string.settings_preferred_container_label,
+          options = listOf(
+            ContainerPreference.AUTO to stringResource(R.string.container_auto),
+            ContainerPreference.MP4 to stringResource(R.string.container_mp4),
+            ContainerPreference.WEBM to stringResource(R.string.container_webm),
+          ),
+          selected = settings.preferredContainer,
+          onSelect = viewModel::setPreferredContainer,
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        val audioFormatOptions = buildList {
+          add(AudioOutputFormat.MP3 to stringResource(R.string.audio_format_mp3))
+          add(AudioOutputFormat.M4A to stringResource(R.string.audio_format_m4a))
+          if (AudioOutputFormat.OPUS in uiState.supportedAudioFormats) {
+            add(AudioOutputFormat.OPUS to stringResource(R.string.audio_format_opus))
+          }
+        }
+        SettingsSegmentedRow(
+          titleRes = R.string.settings_audio_output_label,
+          leadingIcon = Icons.Outlined.MusicNote,
+          options = audioFormatOptions,
+          selected = settings.audioOutputFormat,
+          onSelect = viewModel::setAudioOutputFormat,
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        val bitrateLabel = settings.audioBitratePreset.kbps?.let { stringResource(R.string.audio_kbps_value, it) }
+          ?: stringResource(R.string.audio_quality_original)
+        SettingsPickerRow(
+          titleRes = R.string.settings_audio_bitrate_label,
+          currentLabel = bitrateLabel,
+          onClick = { showBitrateSheet = true },
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSegmentedRow(
+          titleRes = R.string.settings_audio_sample_rate_label,
+          options = listOf(
+            AudioSampleRate.ORIGINAL to stringResource(R.string.audio_quality_original),
+            AudioSampleRate.HZ_44100 to stringResource(R.string.audio_khz_value, "44.1"),
+            AudioSampleRate.HZ_48000 to stringResource(R.string.audio_khz_value, "48"),
+          ),
+          selected = settings.audioSampleRate,
+          onSelect = viewModel::setAudioSampleRate,
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSwitchRow(
+          titleRes = R.string.settings_wifi_only_downloads,
+          supportingRes = R.string.settings_wifi_only_downloads_desc,
+          leadingIcon = Icons.Outlined.Wifi,
+          checked = settings.wifiOnlyDownloads,
+          onChange = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            viewModel.setWifiOnlyDownloads(it)
+          },
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        val decreaseLabel = stringResource(R.string.settings_concurrent_decrease)
+        val increaseLabel = stringResource(R.string.settings_concurrent_increase)
+        val concurrentStateText = stringResource(R.string.settings_concurrent_state, settings.concurrentDownloads)
+        ListItem(
+          headlineContent = { Text(stringResource(R.string.settings_concurrent_downloads)) },
+          trailingContent = {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.semantics { stateDescription = concurrentStateText },
+            ) {
+              LoadersTooltipIconButton(
+                tooltipText = decreaseLabel,
+                onClick = {
+                  haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                  viewModel.setConcurrentDownloads((settings.concurrentDownloads - 1).coerceAtLeast(1))
+                },
+                enabled = settings.concurrentDownloads > 1,
+              ) {
+                Icon(Icons.Outlined.Remove, contentDescription = decreaseLabel)
+              }
+              Text(
+                text = settings.concurrentDownloads.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = LoadersSpacing.xs),
+              )
+              LoadersTooltipIconButton(
+                tooltipText = increaseLabel,
+                onClick = {
+                  haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                  viewModel.setConcurrentDownloads((settings.concurrentDownloads + 1).coerceAtMost(4))
+                },
+                enabled = settings.concurrentDownloads < 4,
+              ) {
+                Icon(Icons.Outlined.Add, contentDescription = increaseLabel)
+              }
+            }
+          },
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSwitchRow(
+          titleRes = R.string.settings_notifications_enabled,
+          supportingRes = R.string.settings_notifications_desc,
+          leadingIcon = Icons.Outlined.Notifications,
+          checked = settings.notificationsEnabled,
+          onChange = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            viewModel.setNotificationsEnabled(it)
+          },
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSwitchRow(
+          titleRes = R.string.settings_cleanup_temp,
+          supportingRes = R.string.settings_cleanup_temp_desc,
+          checked = settings.cleanupTempFiles,
+          onChange = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            viewModel.setCleanupTempFiles(it)
+          },
+        )
+      }
+    }
+  }
+
+  if (showFolderSheet) {
+    SettingsChoiceSheet(
+      title = stringResource(R.string.settings_save_folder_label),
+      options = listOf(
+        SaveLocationMode.DOWNLOADS to stringResource(R.string.save_loc_downloads),
+        SaveLocationMode.MOVIES to stringResource(R.string.save_loc_movies),
+      ),
+      selected = settings.saveLocationMode,
+      onSelect = { viewModel.setSaveLocation(it) },
+      onDismiss = { showFolderSheet = false },
+      footerActionLabel = stringResource(R.string.settings_choose_custom_folder),
+      onFooterAction = { safPicker.launch(null) },
+    )
+  }
+
+  if (showBitrateSheet) {
+    SettingsChoiceSheet(
+      title = stringResource(R.string.settings_audio_bitrate_label),
+      options = AudioBitratePreset.entries.map { preset ->
+        preset to (preset.kbps?.let { stringResource(R.string.audio_kbps_value, it) }
+          ?: stringResource(R.string.audio_quality_original))
+      },
+      selected = settings.audioBitratePreset,
+      onSelect = viewModel::setAudioBitratePreset,
+      onDismiss = { showBitrateSheet = false },
+    )
+  }
+}

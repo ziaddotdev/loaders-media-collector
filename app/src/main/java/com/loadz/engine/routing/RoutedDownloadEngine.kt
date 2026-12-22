@@ -1,0 +1,144 @@
+package com.loadz.engine.routing
+
+import com.loadz.core.AppError
+import com.loadz.core.DiagnosticsLog
+import com.loadz.core.ErrorCode
+import com.loadz.domain.engine.DownloadEngine
+import com.loadz.domain.model.DownloadProgressEvent
+import com.loadz.domain.model.DownloadRequest
+import com.loadz.domain.model.EngineInfo
+import com.loadz.domain.model.MediaFormatItem
+import com.loadz.domain.model.MediaInfoResult
+import com.loadz.engine.YtDlpDownloadEngine
+import com.loadz.engine.pinterest.PinterestDiagnostics
+import com.loadz.engine.pinterest.PinterestDownloadProvider
+import com.loadz.engine.pinterest.PinterestFeatureConfig
+import com.loadz.engine.youtube.YouTubeDownloadProvider
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.merge
+import java.util.concurrent.ConcurrentHashMap
+
+class RoutedDownloadEngine(
+  private val ytDlpEngine: YtDlpDownloadEngine,
+  private val youTubeProvider: YouTubeDownloadProvider,
+  private val pinterestProvider: PinterestDownloadProvider,
+  private val genericProvider: GenericYtDlpProvider,
+  private val diagnosticsLog: DiagnosticsLog,
+) : DownloadEngine {
+
+  private val directProgressEvents = MutableSharedFlow<DownloadProgressEvent>(extraBufferCapacity = 64)
+  private val activeTaskPlatforms = ConcurrentHashMap<String, PlatformType>()
+
+  fun resolveProvider(url: String): PlatformDownloadProvider {
+    return when (PlatformRouter.classify(url)) {
+      PlatformType.YOUTUBE -> youTubeProvider
+      PlatformType.PINTEREST -> pinterestProvider
+      PlatformType.GENERIC -> genericProvider
+    }
+  }
+
+  override suspend fun initialize(): EngineInfo = ytDlpEngine.initialize()
+
+  override suspend fun getEngineInfo(): EngineInfo = ytDlpEngine.getEngineInfo()
+
+  override suspend fun refreshYtDlpVersion(): String? = ytDlpEngine.refreshYtDlpVersion()
+  override fun getCachedYtDlpVersion(): String? = ytDlpEngine.getCachedYtDlpVersion()
+
+  override suspend fun extractMedia(url: String): MediaInfoResult {
+    if (PlatformRouter.classify(url) == PlatformType.PINTEREST && PinterestFeatureConfig.isTemporarilyPaused) {
+      diagnosticsLog.log("Router", "Pinterest extract blocked (temporarily paused) urlType=${PinterestDiagnostics.classifyUrlType(url)}")
+      throw AppError(ErrorCode.PINTEREST_PAUSED, "Pinterest support is temporarily paused")
+    }
+    val provider = resolveProvider(url)
+    diagnosticsLog.log("Router", "Extract -> ${provider.platformType} (${provider.providerKey})")
+    return provider.extractMedia(url, forceRefresh = false)
+  }
+
+  override suspend fun extractMediaFresh(url: String): MediaInfoResult {
+    if (PlatformRouter.classify(url) == PlatformType.PINTEREST && PinterestFeatureConfig.isTemporarilyPaused) {
+      diagnosticsLog.log("Router", "Pinterest fresh extract blocked (temporarily paused) urlType=${PinterestDiagnostics.classifyUrlType(url)}")
+      throw AppError(ErrorCode.PINTEREST_PAUSED, "Pinterest support is temporarily paused")
+    }
+    val provider = resolveProvider(url)
+    diagnosticsLog.log("Router", "Fresh extract -> ${provider.platformType} (${provider.providerKey})")
+    return provider.extractMedia(url, forceRefresh = true)
+  }
+
+  override fun invalidateExtractCache(url: String) {
+    resolveProvider(url).invalidateCache(url)
+    ytDlpEngine.invalidateExtractCache(url)
+  }
+
+  override suspend fun listFormats(url: String): List<MediaFormatItem> {
+    return extractMedia(url).formats
+  }
+
+  override suspend fun startDownload(
+    request: DownloadRequest,
+    onProgress: suspend (DownloadProgressEvent) -> Unit,
+  ): Result<String> {
+    if (PlatformRouter.classify(request.sourceUrl) == PlatformType.PINTEREST && PinterestFeatureConfig.isTemporarilyPaused) {
+      diagnosticsLog.log("Router", "Pinterest download blocked (temporarily paused) task=${request.taskId}")
+      return Result.failure(AppError(ErrorCode.PINTEREST_PAUSED, "Pinterest support is temporarily paused"))
+    }
+    val provider = resolveProvider(request.sourceUrl)
+    activeTaskPlatforms[request.taskId] = provider.platformType
+    diagnosticsLog.log("Router", "Download task=${request.taskId} -> ${provider.providerKey}")
+    return try {
+      provider.startDownload(request) { event ->
+        directProgressEvents.tryEmit(event)
+        onProgress(event)
+      }
+    } finally {
+      activeTaskPlatforms.remove(request.taskId)
+    }
+  }
+
+  override suspend fun resume(
+    request: DownloadRequest,
+    onProgress: suspend (DownloadProgressEvent) -> Unit,
+  ): Result<String> {
+    if (PlatformRouter.classify(request.sourceUrl) == PlatformType.PINTEREST && PinterestFeatureConfig.isTemporarilyPaused) {
+      diagnosticsLog.log("Router", "Pinterest resume blocked (temporarily paused) task=${request.taskId}")
+      return Result.failure(AppError(ErrorCode.PINTEREST_PAUSED, "Pinterest support is temporarily paused"))
+    }
+    val provider = resolveProvider(request.sourceUrl)
+    activeTaskPlatforms[request.taskId] = provider.platformType
+    diagnosticsLog.log("Router", "Resume task=${request.taskId} -> ${provider.providerKey}")
+    return try {
+      provider.resume(request) { event ->
+        directProgressEvents.tryEmit(event)
+        onProgress(event)
+      }
+    } finally {
+      activeTaskPlatforms.remove(request.taskId)
+    }
+  }
+
+  override suspend fun pause(taskId: String): Boolean {
+    return when (activeTaskPlatforms[taskId]) {
+      PlatformType.PINTEREST -> pinterestProvider.pause(taskId)
+      PlatformType.YOUTUBE -> youTubeProvider.pause(taskId)
+      PlatformType.GENERIC -> genericProvider.pause(taskId)
+      null -> pinterestProvider.pause(taskId) || ytDlpEngine.pause(taskId)
+    }
+  }
+
+  override suspend fun cancel(taskId: String): Boolean {
+    return when (activeTaskPlatforms[taskId]) {
+      PlatformType.PINTEREST -> pinterestProvider.cancel(taskId)
+      PlatformType.YOUTUBE -> youTubeProvider.cancel(taskId)
+      PlatformType.GENERIC -> genericProvider.cancel(taskId)
+      null -> pinterestProvider.cancel(taskId) || ytDlpEngine.cancel(taskId)
+    }
+  }
+
+  override fun observeProgress(taskId: String): Flow<DownloadProgressEvent> {
+    return merge(
+      ytDlpEngine.observeProgress(taskId),
+      directProgressEvents.filter { it.taskId == taskId },
+    )
+  }
+}

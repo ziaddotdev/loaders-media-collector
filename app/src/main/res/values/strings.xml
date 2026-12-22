@@ -157,6 +157,9 @@
     <string name="theme_system">System default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="settings_dynamic_color_label">Dynamic color</string>
+    <string name="settings_dynamic_color_desc">Match app colors to your device wallpaper (Android 12+)</string>
+    <string name="settings_dynamic_color_unsupported">Requires Android 12 or newer</string>
     <string name="settings_language_label">Language</string>
     <string name="lang_system">System default</string>
     <string name="lang_arabic">العربية</string>
@@ -222,20 +225,21 @@
     <string name="settings_privacy_body">LOADERS processes links and downloads directly on your device. No account is required, and no links or download history are collected by a LOADERS server. Update checks contact only official verified release endpoints. You are responsible for ensuring you have the right or permission to download content; LOADERS does not bypass DRM or paid access controls.</string>
 
     <!-- App License Dialog -->
-    <string name="license_dialog_title">App License</string>
-    <string name="license_dialog_subtitle">Please review and accept the LOADERS license agreement to continue.</string>
-    <string name="license_dialog_accepted_badge">Accepted</string>
+    <string name="license_dialog_title">App licence</string>
+    <string name="license_dialog_subtitle">GNU General Public License, version 3 — the full text is bundled in the app.</string>
+    <string name="license_chip_date">29 June 2007</string>
+    <string name="license_chip_bundled">Bundled</string>
+    <string name="license_bundled_note">The text is stored in the app and matches LICENSE in the repository.</string>
+    <string name="license_no_extra_terms">Accepting here is a record inside the app; the licence itself is GPL-3.0 with no additional terms.</string>
+    <string name="license_no_extra_terms_short">No extra terms</string>
     <string name="license_tab_english">English</string>
     <string name="license_tab_arabic">العربية</string>
-    <string name="license_loading">Loading license text…</string>
-    <string name="license_load_error">Could not load the license text right now. Check your connection or open the direct link below.</string>
-    <string name="license_retry">Retry</string>
     <string name="license_open_english_link">Open LICENSE</string>
     <string name="license_open_arabic_link">Open LICENSE-ar.md</string>
     <string name="license_open_repo_link">Repository</string>
-    <string name="license_accept_action">Agree &amp; Continue</string>
-    <string name="license_decline_exit">Decline &amp; Exit</string>
-    <string name="license_accepted_toast">App license accepted</string>
+    <string name="license_accept_action">Agree</string>
+    <string name="license_decline_exit">Decline &amp; exit</string>
+    <string name="license_accepted_toast">Licence accepted</string>
 
     <!-- Components & Updates -->
     <string name="components_title">Engine Components</string>
@@ -271,9 +275,58 @@
     <string name="update_blocked_active_download">Cannot update engine while a download is active.</string>
 
     <!-- Licenses -->
-    <string name="licenses_title">Licenses &amp; Sources</string>
-    <string name="licenses_open_repo">Open repository</string>
-    <string name="licenses_loaders_desc">Official LOADERS application repository and license (English &amp; Arabic).</string>
+    <string name="licenses_title">Licenses &amp; Licence</string>
+    <string name="licenses_hero_eyebrow">App licence</string>
+    <string name="licenses_hero_title">LOADERS is free software under GPL-3.0</string>
+    <string name="licenses_hero_body">LOADERS is released under the GNU General Public License, version 3. The full licence text is bundled in the app and readable offline.</string>
+    <string name="licenses_chip_bundled">Bundled — works offline</string>
+    <string name="licenses_read_licence">Read the licence</string>
+    <string name="licenses_open_repo">Repository</string>
+    <string name="licenses_section_engine">Engine components</string>
+    <string name="licenses_section_engine_note">Bundled in the APK</string>
+    <string name="licenses_section_app">App libraries</string>
+    <string name="licenses_section_app_note">Apache-2.0 unless stated otherwise</string>
+    <string name="licenses_section_fonts">Fonts</string>
+    <string name="licenses_group_androidx">AndroidX · Jetpack Compose</string>
+    <string name="licenses_group_androidx_count">%1$d libraries</string>
+    <string name="licenses_group_androidx_summary">Compose · Material 3 · Room · WorkManager · DataStore…</string>
+    <string name="licenses_ver_ytdlp">official, updatable</string>
+    <string name="licenses_ver_bundled_engine">bundled with engine</string>
+    <string name="licenses_ver_ffmpeg_gpl">GPL build</string>
+    <string name="licenses_ver_bundled">bundled</string>
+    <string name="licenses_runtime_fetched">Fetched at runtime</string>
+    <string name="licenses_note_source">This list matches NOTICE.md in the repository and is tied to gradle/libs.versions.toml by a unit test that fails when a library is added without being recorded here.</string>
+    <string name="licenses_updated">List last updated: %1$s</string>
+    <string name="licenses_copy_link_toast">Link copied</string>
+    <string name="licenses_open_failed">Could not open the link</string>
+    <string name="licenses_purpose_youtubedl_android">Android wrapper running yt-dlp, bundling Python and FFmpeg.</string>
+    <string name="licenses_purpose_yt_dlp">Reads links, lists real available formats, and downloads what you pick.</string>
+    <string name="licenses_purpose_cpython">Python interpreter that runs yt-dlp on the device.</string>
+    <string name="licenses_purpose_ffmpeg">Merges audio and video, changes containers, and probes output files.</string>
+    <string name="licenses_purpose_quickjs">Embedded JavaScript engine for site challenges.</string>
+    <string name="licenses_purpose_yt_dlp_ejs">Challenge-solver components fetched by yt-dlp when needed.</string>
+    <string name="licenses_purpose_kotlin_stdlib">Language runtime library.</string>
+    <string name="licenses_purpose_kotlinx_coroutines">Concurrency for downloads and extraction.</string>
+    <string name="licenses_purpose_kotlinx_serialization">Parses JSON responses from the engine and update checks.</string>
+    <string name="licenses_purpose_androidx_core_ktx">Kotlin extensions for Android platform APIs.</string>
+    <string name="licenses_purpose_androidx_splashscreen">Launch splash screen compatibility.</string>
+    <string name="licenses_purpose_androidx_activity_compose">Edge-to-edge activity integration with Compose.</string>
+    <string name="licenses_purpose_androidx_compose_bom">Jetpack Compose UI toolkit and graphics layer.</string>
+    <string name="licenses_purpose_androidx_material3">Material Design 3 components, motion, and theming.</string>
+    <string name="licenses_purpose_androidx_material_icons">Core and extended Material vector icon sets.</string>
+    <string name="licenses_purpose_androidx_ui_tooling_preview">Design-time Compose preview annotations.</string>
+    <string name="licenses_purpose_androidx_lifecycle">Lifecycle-aware state collection and ViewModels.</string>
+    <string name="licenses_purpose_androidx_navigation">Type-safe navigation between app screens.</string>
+    <string name="licenses_purpose_androidx_room">Local database for tasks, library, and browser data.</string>
+    <string name="licenses_purpose_androidx_work">Background scheduling for downloads and update checks.</string>
+    <string name="licenses_purpose_androidx_datastore">Persistent storage for app preferences.</string>
+    <string name="licenses_purpose_androidx_webkit">Enhanced WebView features for the in-app browser.</string>
+    <string name="licenses_purpose_okhttp">HTTP client for update checks and verification.</string>
+    <string name="licenses_purpose_coil">Image and thumbnail loading for Compose.</string>
+    <string name="licenses_purpose_font_ibm_plex">Primary UI typeface supporting Arabic RTL and Latin.</string>
+    <string name="licenses_purpose_font_space_grotesk">Latin display typeface for LOADERS brand titles.</string>
+    <string name="licenses_purpose_font_jetbrains_mono">Monospace typeface for versions, badges, and logs.</string>
+    <string name="licenses_build_tools_note">Build and test tools (AGP, Gradle, KSP, JUnit, Robolectric, Espresso) are not shipped in the APK and are listed in NOTICE.md.</string>
 
     <!-- Errors & Messages -->
     <string name="error_invalid_url">Please enter a valid http or https link.</string>
@@ -441,6 +494,51 @@
     <string name="downloads_detail_source">Source</string>
     <string name="downloads_detail_format">Format</string>
     <string name="downloads_detail_save_location">Save location</string>
+    <string name="downloads_detail_created">Added</string>
     <string name="external_popup_sheet_label">Quick download dialog</string>
     <string name="progress_indeterminate_label">In progress</string>
+
+    <!-- UI Refresh Strings (TASK-13..18) -->
+    <string name="action_back">Back</string>
+    <string name="action_more">More</string>
+    <string name="task_details">Details</string>
+    <string name="home_update_progress_short">%1$d%%</string>
+    <string name="format_recommended_badge">Best</string>
+    <string name="library_selected_count">%1$d selected</string>
+    <string name="library_subtitle">Saved files. To manage active downloads, open Downloads.</string>
+    <string name="components_tab_info">Info</string>
+    <string name="components_tab_history">History</string>
+    <string name="components_version_arrow">%1$s → %2$s</string>
+    <string name="components_copy_checksum">Copy checksum</string>
+    <string name="components_checksum_label">SHA-256</string>
+    <string name="settings_section_general">General</string>
+    <string name="browser_private_chip">Private</string>
+    <string name="browser_open_in_external">Open in browser</string>
+    <string name="browser_history_today">Today</string>
+    <string name="browser_history_yesterday">Yesterday</string>
+    <string name="browser_history_older">Older</string>
+    <string name="browser_tabs_normal">Tabs</string>
+    <string name="browser_tabs_private">Private</string>
+
+    <!-- Advanced Settings & Diagnostics -->
+    <string name="settings_section_advanced">Advanced</string>
+    <string name="diagnostics_entry_title">Diagnostics</string>
+    <string name="diagnostics_entry_desc">Build and share a technical report of this install</string>
+    <string name="settings_advanced_verbose_logging">Detailed logging</string>
+    <string name="settings_advanced_verbose_logging_desc">Records debug lines (up to 1,000 entries / 512 KiB) until the app is closed</string>
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="diagnostics_copy">Copy report</string>
+    <string name="diagnostics_share">Share report</string>
+    <string name="diagnostics_copied">Report copied</string>
+    <string name="diagnostics_copy_failed">Could not copy the report</string>
+    <string name="diagnostics_write_failed">Could not write the report</string>
+    <string name="diagnostics_share_subject">LOADERS diagnostics</string>
+    <string name="diagnostics_empty">Nothing logged yet. The report still carries the device and component sections.</string>
+    <string name="diagnostics_clear_log">Clear log</string>
+    <string name="diagnostics_clear_log_title">Clear log</string>
+    <string name="diagnostics_clear_log_confirm">Clear the log buffer? Device and component sections stay.</string>
+    <string name="diagnostics_share_no_target">No app accepted the share, the report is on your clipboard</string>
+    <string name="diagnostics_summary">%1$d lines, %2$s</string>
+    <string name="diagnostics_retry">Retry</string>
+    <string name="diagnostics_build_error">Could not build the full report. Tap retry to try again.</string>
 </resources>

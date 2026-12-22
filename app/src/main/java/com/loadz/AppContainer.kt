@@ -1,0 +1,151 @@
+package com.loadz
+
+import android.content.Context
+import com.loadz.browser.data.BrowserRepositoryImpl
+import com.loadz.browser.domain.BrowserRepository
+import com.loadz.browser.domain.usecase.AddBookmarkUseCase
+import com.loadz.browser.domain.usecase.AnalyzeCurrentPageUseCase
+import com.loadz.browser.domain.usecase.RecordVisitUseCase
+import com.loadz.browser.downloads.BrowserMediaHandoff
+import com.loadz.browser.downloads.DirectFileDownloadManager
+import com.loadz.browser.tabs.BrowserTabManager
+import android.os.Environment
+import com.loadz.core.DiagnosticsLog
+import com.loadz.core.DiagnosticsSettings
+import com.loadz.core.NetworkMonitor
+import com.loadz.core.Redactor
+import com.loadz.data.db.LoadersDatabase
+import com.loadz.data.repository.ComponentRepository
+import com.loadz.data.repository.DownloadRepository
+import com.loadz.data.settings.SettingsDataStore
+import com.loadz.domain.engine.DownloadEngine
+import com.loadz.domain.media.MediaMerger
+import com.loadz.domain.model.SandboxPaths
+import com.loadz.domain.updates.ComponentUpdateManager
+import com.loadz.domain.updates.UpdateFailureStore
+import com.loadz.download.DownloadQueueManager
+import java.io.File
+import com.loadz.engine.YtDlpDownloadEngine
+import com.loadz.engine.pinterest.PinterestAudioValidator
+import com.loadz.engine.pinterest.PinterestDownloadProvider
+import com.loadz.engine.pinterest.PinterestExtractor
+import com.loadz.engine.pinterest.PinterestMediaResolver
+import com.loadz.engine.routing.GenericYtDlpProvider
+import com.loadz.engine.routing.RoutedDownloadEngine
+import com.loadz.engine.youtube.YouTubeDownloadProvider
+import com.loadz.engine.youtube.YouTubeFragmentPolicy
+import com.loadz.media.FfmpegMediaMerger
+import com.loadz.media.MediaStoreSaver
+import com.loadz.updates.OfficialComponentUpdateManager
+
+class AppContainer(context: Context) {
+  private val appContext = context.applicationContext
+
+  val sandboxPaths = SandboxPaths(
+    appDataDir = appContext.applicationInfo.dataDir.orEmpty(),
+    appDataLegacyDir = "/data/data/${appContext.packageName}",
+    filesDir = appContext.filesDir.absolutePath,
+    cacheDir = appContext.cacheDir.absolutePath,
+    noBackupDir = appContext.noBackupFilesDir.absolutePath,
+    externalAppDir = appContext.getExternalFilesDir(null)?.absolutePath.orEmpty(),
+    mediaOutputDir = File(
+      Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+      "LOADERS",
+    ).absolutePath,
+  ).also { Redactor.configureSandbox(it) }
+
+  val diagnosticsSettings = DiagnosticsSettings()
+  val diagnosticsLog = DiagnosticsLog(settings = diagnosticsSettings)
+  val updateFailureStore = UpdateFailureStore(File(appContext.filesDir, "diagnostics"))
+  val networkMonitor = NetworkMonitor(appContext)
+  val database = LoadersDatabase.getInstance(appContext)
+  val settingsDataStore = SettingsDataStore(appContext)
+
+  val downloadRepository = DownloadRepository(database.downloadTaskDao())
+  val componentRepository = ComponentRepository(database.componentDao())
+
+  val mediaMerger: MediaMerger = FfmpegMediaMerger(appContext, diagnosticsLog, updateFailureStore)
+  val mediaStoreSaver = MediaStoreSaver(appContext)
+
+  private val ytDlpEngine = YtDlpDownloadEngine(appContext, diagnosticsLog, mediaMerger)
+  private val youTubeFragmentPolicy = YouTubeFragmentPolicy(appContext, networkMonitor)
+  private val youTubeProvider = YouTubeDownloadProvider(
+    ytDlpEngine = ytDlpEngine,
+    fragmentPolicy = youTubeFragmentPolicy,
+    diagnosticsLog = diagnosticsLog,
+  )
+  private val pinterestMediaResolver = PinterestMediaResolver(diagnosticsLog = diagnosticsLog)
+  private val pinterestExtractor = PinterestExtractor(
+    diagnosticsLog = diagnosticsLog,
+    primaryExtract = { url -> ytDlpEngine.extractMediaFresh(url) },
+  )
+  private val pinterestAudioValidator = PinterestAudioValidator(mediaMerger = mediaMerger)
+  private val pinterestProvider = PinterestDownloadProvider(
+    resolver = pinterestMediaResolver,
+    extractor = pinterestExtractor,
+    audioValidator = pinterestAudioValidator,
+    mediaMerger = mediaMerger,
+    diagnosticsLog = diagnosticsLog,
+    ytDlpFallbackDownload = { req, onProg -> ytDlpEngine.startDownload(req, onProg) },
+    ytDlpPause = { taskId -> ytDlpEngine.pause(taskId) },
+    ytDlpCancel = { taskId -> ytDlpEngine.cancel(taskId) },
+  )
+  private val genericProvider = GenericYtDlpProvider(ytDlpEngine)
+
+  val downloadEngine: DownloadEngine = RoutedDownloadEngine(
+    ytDlpEngine = ytDlpEngine,
+    youTubeProvider = youTubeProvider,
+    pinterestProvider = pinterestProvider,
+    genericProvider = genericProvider,
+    diagnosticsLog = diagnosticsLog,
+  )
+
+  val componentUpdateManager: ComponentUpdateManager = OfficialComponentUpdateManager(
+    context = appContext,
+    componentRepository = componentRepository,
+    downloadRepository = downloadRepository,
+    downloadEngine = downloadEngine,
+    networkMonitor = networkMonitor,
+    diagnosticsLog = diagnosticsLog,
+    updateFailureStore = updateFailureStore,
+  )
+
+  val downloadQueueManager = DownloadQueueManager(
+    context = appContext,
+    downloadRepository = downloadRepository,
+    settingsDataStore = settingsDataStore,
+    downloadEngine = downloadEngine,
+    mediaMerger = mediaMerger,
+    mediaStoreSaver = mediaStoreSaver,
+    networkMonitor = networkMonitor,
+    diagnosticsLog = diagnosticsLog,
+    updateFailureStore = updateFailureStore,
+  )
+
+  val browserRepository: BrowserRepository = BrowserRepositoryImpl(
+    historyDao = database.browserHistoryDao(),
+    bookmarkDao = database.browserBookmarkDao(),
+  )
+
+  val browserTabManager = BrowserTabManager()
+
+  val analyzeCurrentPageUseCase = AnalyzeCurrentPageUseCase(
+    downloadEngine = downloadEngine,
+    diagnosticsLog = diagnosticsLog,
+  )
+
+  val recordVisitUseCase = RecordVisitUseCase(browserRepository)
+  val addBookmarkUseCase = AddBookmarkUseCase(browserRepository)
+
+  val browserMediaHandoff = BrowserMediaHandoff(
+    queueManager = downloadQueueManager,
+    mediaMerger = mediaMerger,
+  )
+
+  val directFileDownloadManager = DirectFileDownloadManager(
+    context = appContext,
+    settingsDataStore = settingsDataStore,
+    mediaStoreSaver = mediaStoreSaver,
+    diagnosticsLog = diagnosticsLog,
+  )
+}
