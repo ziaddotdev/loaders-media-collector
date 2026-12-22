@@ -43,12 +43,11 @@ That shape is deliberate. yt-dlp is a Python program that is replaced often, and
 
 ### Why the executables are named `lib*.so`
 
-Android 10 and later refuse to execute a file that lives in the app's data directory, and refuse to load a library from there too. The only directory an app may execute from is its native library directory, and the packager only puts files named `lib*.so` there. So the interpreter, the QuickJS CLI, `ffmpeg` and `ffprobe` all ship as `lib*.so` inside `jniLibs`, and two build settings are required to keep them executable:
+Android 10 and later refuse to execute a file that lives in the app's data directory, and refuse to load a library from there too. The only directory an app may execute from is its native library directory, and the packager only puts files named `lib*.so` there. So the interpreter, the QuickJS CLI, `ffmpeg` and `ffprobe` all ship as `lib*.so` inside `jniLibs`, and one build setting is required to keep them executable:
 
-- `android:extractNativeLibs="true"` in the manifest
 - `packaging { jniLibs { useLegacyPackaging = true } }` in `app/build.gradle.kts`
 
-Remove either and the engine cannot start.
+The source manifest does not declare `android:extractNativeLibs`; this packaging setting is what puts it in the merged manifest. Remove the block and the engine cannot start.
 
 ### Format selection
 
@@ -69,7 +68,7 @@ After the merge, `FfmpegMediaMerger.inspect` checks the output for the tracks th
 
 `DownloadQueueManager` owns the task list and the concurrency limit. `DownloadForegroundService` keeps work alive while the app is in the background and posts the progress notification with pause and cancel actions. `BootCompletedReceiver` restores the queue after a restart when there is unfinished work.
 
-A task moves through queued, analysing, ready, downloading, merging, verifying, completed, with paused, failed, cancelled and waiting-to-retry as the side exits. Failures map to a small set of error codes in `core/AppError.kt` so the UI can explain what happened instead of showing a stack trace: private or restricted content, no suitable format, expired URL, rate limited, insufficient storage, network lost, merge failed, verification failed, resume unsupported.
+A task moves through queued, extracting, ready, downloading, merging, verifying, completed, with paused, failed, cancelled, waiting-to-retry and resume-unsupported as the side exits. Failures map to a small set of error codes in `core/AppError.kt` so the UI can explain what happened instead of showing a stack trace: private or restricted content, no suitable format, expired URL, rate limited, insufficient storage, network lost, merge failed, verification failed, resume unsupported.
 
 ## Engine updates
 
