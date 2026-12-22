@@ -203,6 +203,7 @@
     <string name="settings_update_status_available">Update available · v%1$s</string>
     <string name="settings_update_status_available_size">Update available · v%1$s (%2$s)</string>
     <string name="settings_update_status_unavailable">Unable to verify updates</string>
+    <string name="settings_update_status_failed">Update failed · tap Check for updates to retry</string>
     <string name="settings_wifi_only_updates">Updates over Wi-Fi only</string>
     <string name="settings_auto_check_updates">Auto-check updates</string>
     <string name="settings_rollback_action">Rollback last update</string>
