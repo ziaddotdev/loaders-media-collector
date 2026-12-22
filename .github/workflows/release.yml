@@ -1,14 +1,16 @@
 name: Release
 
 # Builds the release APK from the commit it is run on, signs it with the project's own
-# keystore, and publishes it as a GitHub release whose tag is that same commit, so the
-# tag can never point at code the APK was not built from.
+# keystore, checks that it carries the same signing certificate as the published app, and
+# only publishes a GitHub release when the publish input is set.
 #
 # Needs three repository secrets, set once: KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD.
-# Without them a real run stops instead of shipping a debug-signed APK.
+# Without them the job stops instead of building an APK signed with the debug key.
 #
-# A dry run (dry_run: true) builds without the keystore, skips signing checks and publishes
-# nothing. Use it to prove the build works on a runner.
+# Default run (publish off): build and verify only. Nothing is released, nothing existing
+# is touched. Use it to prove a build.
+# Publish run: creates the release for v<version> on the commit that was built, with the
+# APK attached, so the tag can never point at code the APK was not built from.
 
 on:
   workflow_dispatch:
@@ -17,14 +19,17 @@ on:
         description: 'Version name, e.g. 1.3.0. Must already be the versionName in app/build.gradle.kts, with versionCode bumped.'
         required: true
         type: string
-      dry_run:
-        description: 'Dry run: build only, no keystore, no release'
+      publish:
+        description: 'Publish a GitHub release for this version. Leave off to only build and verify.'
         required: false
         default: false
         type: boolean
 
 permissions:
   contents: write
+
+env:
+  RELEASE_CERT_SHA256: 75116e8e98f22371d036bc2b84f5b011793c74ef272b3451c1eea4541c9bbfbb
 
 jobs:
   release:
@@ -63,7 +68,6 @@ jobs:
           fi
 
       - name: Restore the signing keystore
-        if: ${{ inputs.dry_run == false }}
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
@@ -90,20 +94,24 @@ jobs:
           APK=app/build/outputs/apk/release/app-release.apk
           ls -l "$APK"
           sha256sum "$APK"
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          "$AAPT" dump badging "$APK" | grep -E "^package:|^application-label" || true
 
-      - name: Verify it is signed with the release key, not the debug key
-        if: ${{ inputs.dry_run == false }}
+      - name: Verify it carries the published app's signing certificate
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
           "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
-          if ! grep -q "CN=Ziad Yahya" certs.txt; then
-            echo "The APK is not signed with the release certificate. Not publishing."
+          DIGEST=$(grep -i "certificate SHA-256 digest" certs.txt | head -1 | awk -F': ' '{print tolower($2)}' | tr -d ' ')
+          echo "built certificate:    $DIGEST"
+          echo "published certificate: $RELEASE_CERT_SHA256"
+          if [ "$DIGEST" != "$RELEASE_CERT_SHA256" ]; then
+            echo "This APK is not signed with the certificate the published LOADERS uses. It could not update an installed copy, so it is not being released."
             exit 1
           fi
 
       - name: Publish the release
-        if: ${{ inputs.dry_run == false }}
+        if: ${{ inputs.publish == true }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
