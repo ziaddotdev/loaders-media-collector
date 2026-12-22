@@ -5,13 +5,13 @@ One checkout and one Gradle command. The engine, its Python runtime and its FFmp
 ## What you need
 
 - JDK 17 or newer
-- Android SDK with platform 36 and the matching build tools
+- Android SDK with platform 37 (minor API level 1) and the matching build tools; `targetSdk` is 36
 - Linux, macOS or Windows
 - An internet connection the first time, for the Gradle dependencies
 
 Set `ANDROID_HOME` to your SDK path, or let Android Studio do it for you.
 
-There is nothing else to configure. The app needs no API keys and no account: the only thing it talks to at build time is Maven Central and the Google Maven repository. The Secrets Gradle Plugin is applied and reads `.env`, falling back to the committed `.env.example` for defaults, so an absent or empty `.env` builds fine; it is there only so a key can be added later without editing the build. The Google Services Gradle Plugin is applied so the project can take a Firebase configuration later, but no `google-services.json` ships here, and the build is set to warn and continue without one.
+There is nothing else to configure. The app needs no API keys and no account: the only thing it talks to at build time is Maven Central and the Google Maven repository. The Secrets Gradle Plugin is applied and reads `.env`, falling back to the committed `.env.example` for defaults, so an absent or empty `.env` builds fine; it is there only so a key can be added later without editing the build. The Google Services Gradle Plugin is declared in the version catalog and the root build but not applied to the app, so nothing here reads a `google-services.json`.
 
 ## Build
 
@@ -21,12 +21,11 @@ There is nothing else to configure. The app needs no API keys and no account: th
 
 The debug APK lands in `app/build/outputs/apk/debug/`.
 
-Two settings are not optional and are already in the project. Both exist because Android will not execute a file that lives in the app's data directory, and the engine is an executable:
+One setting is not optional and is already in the project. It exists because Android will not execute a file that lives in the app's data directory, and the engine is an executable:
 
-- `android:extractNativeLibs="true"` in `AndroidManifest.xml`
 - `packaging { jniLibs { useLegacyPackaging = true } }` in `app/build.gradle.kts`
 
-Remove either and the engine cannot start.
+The source manifest does not declare `android:extractNativeLibs`; this packaging setting is what puts it in the merged manifest. Remove the block and the engine cannot start.
 
 The app builds `arm64-v8a` and `x86_64`, which are the two ABIs in `abiFilters`. Add or drop ABIs there if you need to.
 
@@ -45,7 +44,7 @@ No keystore is in this repository, and none should ever be committed. The keysto
 
 ## Things that will bite you
 
-**`extractNativeLibs` and `useLegacyPackaging`.** Covered above, and the single most common reason a fresh clone builds and then fails at runtime.
+**`useLegacyPackaging`.** Covered above, and the single most common reason a fresh clone builds and then fails at runtime.
 
 **Binary size.** The engine brings a Python runtime and FFmpeg for each ABI. A debug build with both ABIs is large. For day to day work, narrow `abiFilters` to `arm64-v8a`.
 
@@ -53,7 +52,7 @@ No keystore is in this repository, and none should ever be committed. The keysto
 
 **Engine updates.** yt-dlp is updated at runtime from its official releases, not by rebuilding the app. If a site breaks, check for an engine update in Settings before changing code.
 
-**Missing `google-services.json`.** Expected. The plugin is configured to warn and carry on, so a fresh clone builds without a Firebase project.
+**Missing `google-services.json`.** Not needed. The Google Services plugin is not applied, so a fresh clone builds without a Firebase project.
 
 ## Tests
 
