@@ -1,0 +1,132 @@
+package com.loadz.ui.screens.settings
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loadz.R
+import com.loadz.ui.components.LoadersAdaptiveSpecs
+import com.loadz.ui.components.LoadersSectionHeader
+import com.loadz.ui.components.LoadersTopBar
+import com.loadz.ui.navigation.LoadersRoute
+
+@Composable
+fun SettingsRootScreen(
+  viewModel: SettingsViewModel,
+  onNavigate: (LoadersRoute) -> Unit,
+  modifier: Modifier = Modifier,
+  verboseLogging: Boolean = false,
+  onSetVerboseLogging: (Boolean) -> Unit = {},
+) {
+  val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val settings = uiState.settings
+
+  Scaffold(
+    modifier = modifier.fillMaxSize(),
+    containerColor = MaterialTheme.colorScheme.background,
+    topBar = { LoadersTopBar(title = stringResource(R.string.nav_settings)) },
+  ) { padding ->
+    LazyColumn(
+      modifier = Modifier
+        .widthIn(max = LoadersAdaptiveSpecs.ContentMaxWidth)
+        .fillMaxSize()
+        .testTag("settings_lazy_list"),
+      contentPadding = padding,
+    ) {
+      item {
+        LoadersSectionHeader(stringResource(R.string.settings_section_general))
+        SettingsNavRow(
+          icon = Icons.Outlined.Palette,
+          label = stringResource(R.string.settings_section_appearance),
+          onClick = { onNavigate(LoadersRoute.SettingsAppearance) },
+          modifier = Modifier.testTag("settings_nav_appearance"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsNavRow(
+          icon = Icons.Outlined.Download,
+          label = stringResource(R.string.settings_section_downloads),
+          onClick = { onNavigate(LoadersRoute.SettingsDownloads) },
+          modifier = Modifier.testTag("settings_nav_downloads"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsNavRow(
+          icon = Icons.Outlined.SystemUpdate,
+          label = stringResource(R.string.settings_section_engines),
+          onClick = { onNavigate(LoadersRoute.SettingsUpdates) },
+          modifier = Modifier.testTag("settings_nav_updates"),
+        )
+      }
+
+      item {
+        LoadersSectionHeader(stringResource(R.string.settings_section_browser))
+        SettingsNavRow(
+          icon = Icons.Outlined.Public,
+          label = stringResource(R.string.settings_section_browser),
+          onClick = { onNavigate(LoadersRoute.SettingsBrowser) },
+          modifier = Modifier.testTag("settings_nav_browser"),
+        )
+      }
+
+      item {
+        LoadersSectionHeader(stringResource(R.string.settings_section_advanced))
+        SettingsNavRow(
+          icon = Icons.Default.BugReport,
+          label = stringResource(R.string.diagnostics_entry_title),
+          supportingText = stringResource(R.string.diagnostics_entry_desc),
+          onClick = { onNavigate(LoadersRoute.Diagnostics) },
+          modifier = Modifier.testTag("settings_diagnostics_row"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSwitchRow(
+          titleRes = R.string.settings_advanced_verbose_logging,
+          supportingRes = R.string.settings_advanced_verbose_logging_desc,
+          leadingIcon = Icons.Outlined.Code,
+          checked = verboseLogging,
+          onChange = onSetVerboseLogging,
+          modifier = Modifier.testTag("settings_advanced_verbose_logging"),
+        )
+      }
+
+      item {
+        LoadersSectionHeader(stringResource(R.string.settings_section_about))
+        SettingsNavRow(
+          icon = Icons.Outlined.VerifiedUser,
+          label = stringResource(R.string.settings_app_license_title),
+          supportingText = stringResource(
+            if (settings.appLicenseAccepted) {
+              R.string.settings_app_license_accepted_desc
+            } else {
+              R.string.settings_app_license_pending_desc
+            },
+          ),
+          onClick = { onNavigate(LoadersRoute.SettingsAbout) },
+          modifier = Modifier.testTag("settings_app_license_row"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsNavRow(
+          icon = Icons.Outlined.Info,
+          label = stringResource(R.string.settings_section_about),
+          onClick = { onNavigate(LoadersRoute.SettingsAbout) },
+          modifier = Modifier.testTag("settings_nav_about"),
+        )
+      }
+    }
+  }
+}

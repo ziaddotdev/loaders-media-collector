@@ -157,6 +157,9 @@
     <string name="theme_system">حسب النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
+    <string name="settings_dynamic_color_label">الألوان الديناميكية</string>
+    <string name="settings_dynamic_color_desc">مطابقة ألوان التطبيق مع خلفية جهازك (Android 12+)</string>
+    <string name="settings_dynamic_color_unsupported">يتطلب نظام Android 12 أو أحدث</string>
     <string name="settings_language_label">لغة الواجهة</string>
     <string name="lang_system">لغة النظام</string>
     <string name="lang_arabic">العربية</string>
@@ -222,20 +225,21 @@
     <string name="settings_privacy_body">يعالج تطبيق لودرز الروابط والتنزيلات مباشرة على جهازك. لا يتطلب التطبيق حسابًا، ولا يرسل روابطك أو سجل تنزيلاتك إلى أي خادم خاص بالتطبيق. تتصل فحوصات التحديث بالمصادر الرسمية الموثوقة فقط. أنت مسؤول عن امتلاك الحق أو الإذن لتنزيل المحتوى، ولا يتجاوز التطبيق أنظمة DRM أو القيود المدفوعة.</string>
 
     <!-- App License Dialog -->
-    <string name="license_dialog_title">ترخيص التطبيق</string>
-    <string name="license_dialog_subtitle">يُرجى مراجعة رخصة استخدام تطبيق لودرز والموافقة عليها للمتابعة.</string>
-    <string name="license_dialog_accepted_badge">تمت الموافقة</string>
+    <string name="license_dialog_title">رخصة التطبيق</string>
+    <string name="license_dialog_subtitle">رخصة جنو العمومية العامة، الإصدار 3 — النص الكامل مضمّن داخل التطبيق.</string>
+    <string name="license_chip_date">29 يونيو 2007</string>
+    <string name="license_chip_bundled">نص مضمّن</string>
+    <string name="license_bundled_note">النص محفوظ داخل التطبيق ومطابق لملف LICENSE في المستودع.</string>
+    <string name="license_no_extra_terms">الموافقة هنا سجل داخل التطبيق؛ الرخصة نفسها هي GPL-3.0 بدون أي شروط إضافية.</string>
+    <string name="license_no_extra_terms_short">لا شروط إضافية</string>
     <string name="license_tab_english">English</string>
     <string name="license_tab_arabic">العربية</string>
-    <string name="license_loading">جارٍ تحميل نص الرخصة…</string>
-    <string name="license_load_error">تعذر تحميل نص الرخصة حاليًا. تحقّق من الاتصال بالإنترنت أو افتح الرابط المباشر بالأسفل.</string>
-    <string name="license_retry">إعادة المحاولة</string>
     <string name="license_open_english_link">فتح LICENSE</string>
     <string name="license_open_arabic_link">فتح LICENSE-ar.md</string>
     <string name="license_open_repo_link">المستودع</string>
-    <string name="license_accept_action">موافق على الترخيص</string>
+    <string name="license_accept_action">موافق</string>
     <string name="license_decline_exit">رفض وخروج</string>
-    <string name="license_accepted_toast">تمت الموافقة على رخصة التطبيق</string>
+    <string name="license_accepted_toast">تمت الموافقة على الرخصة</string>
 
     <!-- Components & Updates -->
     <string name="components_title">محركات التطبيق والمكونات</string>
@@ -271,9 +275,58 @@
     <string name="update_blocked_active_download">لا يمكن تحديث المحرك أثناء وجود تنزيل نشط.</string>
 
     <!-- Licenses -->
-    <string name="licenses_title">التراخيص والمصادر</string>
-    <string name="licenses_open_repo">فتح المستودع</string>
-    <string name="licenses_loaders_desc">المستودع الرسمي لتطبيق لودرز وترخيصه (بالإنجليزية والعربية).</string>
+    <string name="licenses_title">التراخيص والرخصة</string>
+    <string name="licenses_hero_eyebrow">رخصة التطبيق</string>
+    <string name="licenses_hero_title">لودرز — برنامج حر تحت GPL-3.0</string>
+    <string name="licenses_hero_body">لودرز منشور تحت رخصة جنو العمومية العامة، الإصدار 3. النص الكامل للرخصة مضمّن داخل التطبيق ويُقرأ بدون إنترنت.</string>
+    <string name="licenses_chip_bundled">نص مضمّن — بدون إنترنت</string>
+    <string name="licenses_read_licence">اقرأ نص الرخصة</string>
+    <string name="licenses_open_repo">المستودع</string>
+    <string name="licenses_section_engine">مكونات المحرك</string>
+    <string name="licenses_section_engine_note">مضمّنة داخل ملف التطبيق</string>
+    <string name="licenses_section_app">مكتبات التطبيق</string>
+    <string name="licenses_section_app_note">Apache-2.0 إلا ما ذُكر غير ذلك</string>
+    <string name="licenses_section_fonts">الخطوط</string>
+    <string name="licenses_group_androidx">AndroidX · Jetpack Compose</string>
+    <string name="licenses_group_androidx_count">%1$d مكتبة</string>
+    <string name="licenses_group_androidx_summary">Compose · Material 3 · Room · WorkManager · DataStore…</string>
+    <string name="licenses_ver_ytdlp">إصدار رسمي · قابل للتحديث</string>
+    <string name="licenses_ver_bundled_engine">مضمّن مع المحرك</string>
+    <string name="licenses_ver_ffmpeg_gpl">نسخة GPL</string>
+    <string name="licenses_ver_bundled">مضمّن</string>
+    <string name="licenses_runtime_fetched">يُجلب وقت التشغيل</string>
+    <string name="licenses_note_source">القائمة دي مطابقة لملف NOTICE.md في المستودع، ومربوطة بملف gradle/libs.versions.toml باختبار وحدة يفشل لو مكتبة اتضافت ومسجّلتش هنا.</string>
+    <string name="licenses_updated">آخر تحديث للقائمة: %1$s</string>
+    <string name="licenses_copy_link_toast">تم نسخ الرابط</string>
+    <string name="licenses_open_failed">تعذر فتح الرابط</string>
+    <string name="licenses_purpose_youtubedl_android">الغلاف الذي يشغّل yt-dlp داخل أندرويد، ويحمل بايثون وFFmpeg.</string>
+    <string name="licenses_purpose_yt_dlp">يقرأ الرابط، ويعرض الصيغ التي يقدّمها المصدر فعلًا، وينزّل ما تختاره.</string>
+    <string name="licenses_purpose_cpython">مفسّر بايثون الذي يعمل عليه yt-dlp داخل الجهاز.</string>
+    <string name="licenses_purpose_ffmpeg">دمج الصوت مع الفيديو، وتغيير الحاوية، وفحص الملف الناتج.</string>
+    <string name="licenses_purpose_quickjs">محرّك جافاسكربت مدمج لحل تحديات المواقع.</string>
+    <string name="licenses_purpose_yt_dlp_ejs">مكونات يطلبها yt-dlp عند الحاجة لحل التحديات.</string>
+    <string name="licenses_purpose_kotlin_stdlib">وقت تشغيل اللغة.</string>
+    <string name="licenses_purpose_kotlinx_coroutines">التزامن في التنزيل والاستخراج.</string>
+    <string name="licenses_purpose_kotlinx_serialization">قراءة JSON الراجع من المحرك وطلبات التحديث.</string>
+    <string name="licenses_purpose_androidx_core_ktx">إضافات Kotlin لواجهات نظام أندرويد.</string>
+    <string name="licenses_purpose_androidx_splashscreen">دعم شاشة البداية الحديثة على مختلف الإصدارات.</string>
+    <string name="licenses_purpose_androidx_activity_compose">تكامل النشاط وعرض ملء الشاشة مع Compose.</string>
+    <string name="licenses_purpose_androidx_compose_bom">حزمة Jetpack Compose لبناء الواجهات والرسومات.</string>
+    <string name="licenses_purpose_androidx_material3">مكونات Material Design 3 والحركة والسمات.</string>
+    <string name="licenses_purpose_androidx_material_icons">أيقونات Material الأساسية والممتدة.</string>
+    <string name="licenses_purpose_androidx_ui_tooling_preview">دعم معاينة واجهات Compose أثناء التطوير.</string>
+    <string name="licenses_purpose_androidx_lifecycle">إدارة الحالة وربط ViewModel بدورة حياة الشاشة.</string>
+    <string name="licenses_purpose_androidx_navigation">التنقل الآمن بين شاشات التطبيق.</string>
+    <string name="licenses_purpose_androidx_room">قاعدة بيانات محلية للمهام والمكتبة وبيانات المتصفح.</string>
+    <string name="licenses_purpose_androidx_work">جدولة مهام التنزيل وفحوصات التحديث في الخلفية.</string>
+    <string name="licenses_purpose_androidx_datastore">حفظ إعدادات وتفضيلات التطبيق.</string>
+    <string name="licenses_purpose_androidx_webkit">خصائص WebView المتقدمة للمتصفح الداخلي.</string>
+    <string name="licenses_purpose_okhttp">عميل الشبكة لطلبات التحديث والتحقق.</string>
+    <string name="licenses_purpose_coil">تحميل الصور والمصغّرات داخل Compose.</string>
+    <string name="licenses_purpose_font_ibm_plex">خط الواجهة الأساسي الداعم للعربية واللاتينية.</string>
+    <string name="licenses_purpose_font_space_grotesk">خط العناوين اللاتينية لعلامة لودرز.</string>
+    <string name="licenses_purpose_font_jetbrains_mono">خط أحادي العرض للإصدارات والبادجات والسجلات.</string>
+    <string name="licenses_build_tools_note">أدوات البناء والاختبار (AGP، Gradle، KSP، JUnit، Robolectric، Espresso) لا تُشحن داخل ملف التطبيق ومذكورة في NOTICE.md.</string>
 
     <!-- Errors & Messages -->
     <string name="error_invalid_url">يرجى إدخال رابط http أو https صالح.</string>
@@ -441,6 +494,51 @@
     <string name="downloads_detail_source">المصدر</string>
     <string name="downloads_detail_format">الصيغة</string>
     <string name="downloads_detail_save_location">مكان الحفظ</string>
+    <string name="downloads_detail_created">أُضيف في</string>
     <string name="external_popup_sheet_label">نافذة التنزيل السريع</string>
     <string name="progress_indeterminate_label">قيد التنفيذ</string>
+
+    <!-- UI Refresh Strings (TASK-13..18) -->
+    <string name="action_back">رجوع</string>
+    <string name="action_more">المزيد</string>
+    <string name="task_details">التفاصيل</string>
+    <string name="home_update_progress_short">%1$d%%</string>
+    <string name="format_recommended_badge">الأفضل</string>
+    <string name="library_selected_count">%1$d محدد</string>
+    <string name="library_subtitle">الملفات المحفوظة. لإدارة التنزيلات الجارية، افتح التحميلات.</string>
+    <string name="components_tab_info">المعلومات</string>
+    <string name="components_tab_history">السجل</string>
+    <string name="components_version_arrow">%1$s ← %2$s</string>
+    <string name="components_copy_checksum">نسخ البصمة</string>
+    <string name="components_checksum_label">SHA-256</string>
+    <string name="settings_section_general">عام</string>
+    <string name="browser_private_chip">خاص</string>
+    <string name="browser_open_in_external">افتح في المتصفح</string>
+    <string name="browser_history_today">اليوم</string>
+    <string name="browser_history_yesterday">أمس</string>
+    <string name="browser_history_older">أقدم</string>
+    <string name="browser_tabs_normal">العلامات</string>
+    <string name="browser_tabs_private">الخاصة</string>
+
+    <!-- Advanced Settings & Diagnostics -->
+    <string name="settings_section_advanced">متقدم</string>
+    <string name="diagnostics_entry_title">التشخيص</string>
+    <string name="diagnostics_entry_desc">اعمل تقرير تقني عن التثبيت ده وشاركه</string>
+    <string name="settings_advanced_verbose_logging">تسجيل مفصّل</string>
+    <string name="settings_advanced_verbose_logging_desc">بيسجّل تفاصيل زيادة (حتى 1000 سطر / 512 KiB) لحد ما التطبيق يتقفل</string>
+    <string name="diagnostics_title">التشخيص</string>
+    <string name="diagnostics_copy">نسخ التقرير</string>
+    <string name="diagnostics_share">مشاركة التقرير</string>
+    <string name="diagnostics_copied">التقرير اتنسخ</string>
+    <string name="diagnostics_copy_failed">تعذّر نسخ التقرير</string>
+    <string name="diagnostics_write_failed">تعذّر حفظ ملف التقرير</string>
+    <string name="diagnostics_share_subject">تشخيص LOADERS</string>
+    <string name="diagnostics_empty">لسه مفيش حاجة متسجلة. التقرير فيه بيانات الجهاز والكومبوننتس.</string>
+    <string name="diagnostics_clear_log">مسح السجل</string>
+    <string name="diagnostics_clear_log_title">مسح السجل</string>
+    <string name="diagnostics_clear_log_confirm">أمسح السجل؟ بيانات الجهاز والكومبوننتس هتفضل.</string>
+    <string name="diagnostics_share_no_target">مفيش تطبيق قبل المشاركة، التقرير بقى على الكليبورد</string>
+    <string name="diagnostics_summary">%1$d سطر، %2$s</string>
+    <string name="diagnostics_retry">إعادة المحاولة</string>
+    <string name="diagnostics_build_error">تعذّر تجهيز التقرير الكامل. اضغط إعادة المحاولة.</string>
 </resources>

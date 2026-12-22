@@ -1,9 +1,10 @@
 # Production R8 / ProGuard rules for LOADERS
 
-# Keep line numbers for crash diagnostics while hiding original file names
+# Keep line numbers and class/method names for readable diagnostics stack traces without blocking shrinking
+-keepnames class com.loadz.**
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
--keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,AnnotationDefault
 
 # Strip debug/verbose/info logs in release builds
 -assumenosideeffects class android.util.Log {
@@ -12,15 +13,27 @@
     public static int i(...);
 }
 
-# Kotlinx Serialization
+# Kotlinx Serialization (R8 full mode safe)
 -keepattributes *Annotation*,InnerClasses
 -dontnote kotlinx.serialization.SerializationKt
--keep,includedescriptorclasses class com.example.**$$serializer { *; }
--keepclassmembers class com.example.** {
+-keepclassmembers class kotlinx.serialization.json.** {
     *** Companion;
 }
--keepclasseswithmembers class com.example.** {
+-keep @kotlinx.serialization.Serializable class com.loadz.** { *; }
+-keep,includedescriptorclasses class com.loadz.**$$serializer { *; }
+-keepclassmembers class com.loadz.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.loadz.** {
     kotlinx.serialization.KSerializer serializer(...);
+}
+-keep class com.loadz.updates.OfficialComponentUpdateManager$GitHubReleaseDto { *; }
+-keep class com.loadz.updates.OfficialComponentUpdateManager$GitHubAssetDto { *; }
+-keep class com.loadz.updates.OfficialComponentUpdateManager$PartialDownloadMeta { *; }
+
+# WorkManager workers instantiated via reflection
+-keep class * extends androidx.work.CoroutineWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 
 # Room Database
@@ -31,9 +44,10 @@
 }
 -dontwarn androidx.room.paging.**
 
-# youtubedl-android / FFmpeg / Aria2c native & reflection wrappers
+# youtubedl-android / FFmpeg / Aria2c / Jackson native & reflection wrappers
 -keep class com.yausername.** { *; }
 -dontwarn com.yausername.**
+-dontwarn com.fasterxml.jackson.**
 
 # OkHttp / Okio / Conscrypt
 -dontwarn okhttp3.**
@@ -53,33 +67,8 @@
 }
 
 # App Links & Core models kept for serialization/reflection safety
--keep class com.example.ui.navigation.LoadersRoute** { *; }
--keep class com.example.domain.model.** { *; }
-
-# ---------------------------------------------------------------------------
-# Release-build safety net: names and members R8 must not rewrite
-# ---------------------------------------------------------------------------
-
-# Room persists enums through LoadersTypeConverters (name on write, valueOf on
-# read), so the enum members themselves have to survive R8.
--keepclassmembers enum * {
-    public static **[] values();
-    public static ** valueOf(java.lang.String);
-}
-
-# kotlinx.serialization DTOs on the runtime component update path. The broad
-# com.example.** rules above already cover these; pinning them here keeps the
-# update metadata parsing intact if those patterns are ever narrowed.
--keep class com.example.updates.OfficialComponentUpdateManager$PartialDownloadMeta { *; }
--keep class com.example.updates.OfficialComponentUpdateManager$PartialDownloadMeta$$serializer { *; }
--keep class com.example.updates.OfficialComponentUpdateManager$GitHubReleaseDto { *; }
--keep class com.example.updates.OfficialComponentUpdateManager$GitHubReleaseDto$$serializer { *; }
--keep class com.example.updates.OfficialComponentUpdateManager$GitHubAssetDto { *; }
--keep class com.example.updates.OfficialComponentUpdateManager$GitHubAssetDto$$serializer { *; }
-
-# OkHttp picks its TLS platform implementation reflectively by class name.
--keepnames class okhttp3.internal.platform.** { *; }
--keepnames class okhttp3.internal.platform.android.** { *; }
+-keep class com.loadz.ui.navigation.LoadersRoute** { *; }
+-keep class com.loadz.domain.model.** { *; }
 
 # Jackson is loaded by youtubedl-android's YoutubeDL object initializer
 # (ObjectMapper in the static initializer), not by our code. The AAR ships no

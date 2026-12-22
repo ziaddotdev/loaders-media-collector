@@ -1,23 +1,67 @@
-# Changelog
+# سجل التغييرات — LOADERS
 
-All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+جميع التغييرات الرئيسية المطبّقة في تطبيق **LOADERS** (`com.ziadev.loaders`).
 
-## [1.0.0] - 2026-12-17
+## [1.1.0] - 2026-12-19
 
-First release.
+### ✨ واجهة المستخدم والتصميم (Material 3 Expressive)
+- **توحيد نظام التصميم والألوان:** استخدام ألوان `MaterialTheme.colorScheme` فقط في جميع الشاشات والمكوّنات بدون ألوان ثابتة خارج ملف الألوان، واعتماد تصميم مسطّح بالكامل (`elevation = 0.dp`) مع حدود `outlineVariant` وتدرّجات الأسطح (`surfaceContainer*`).
+- **توحيد الأشكال والطباعة والحركة:** إضافة `PillShape` الموحّد، وتوسيع حركة انتقال الألوان في `Theme.kt`، وتحديث مقاييس الخطوط في `Type.kt`، وربط الحركة بـ `MotionScheme` مع مراعاة خيار تقليل الحركة (`reduceMotion`).
+- **حالات التحميل والفشل الموحّدة:** إضافة مكوّنات `LoadersSkeletonBlock` و`LoadersSkeletonTaskCard` و`LoadersStatusPill` و`LoadersFailureCard`، وترقية شريط التقدم المحدّد إلى `LinearWavyProgressIndicator` واستبدال مؤشرات الدوران بمؤشر `LoadingIndicator`.
+- **الرجوع التفاعلي (Predictive Back):** تفعيل `android:enableOnBackInvokedCallback="true"` وإضافة `PredictiveBackHandler` في شاشات التنزيلات (إغلاق التفاصيل)، والمكتبة (إلغاء التحديد)، والمتصفح (الرجوع داخل الصفحة).
+- **الهوية البصرية الجديدة:** استبدال أيقونات التطبيق التكيفية والأحادية والتقليدية (`mdpi`–`xxxhdpi`، مربعة ودائرية) وأيقونة شاشة البداية (`ic_splash_loaders`) وأيقونة الإشعارات بالعلامة الجديدة (L-Mark)، وحذف ملف الأيقونة القديم غير المستخدم.
 
-### Added
+### 🏠 الشاشة الرئيسية
+- إعادة هيكلة الشاشة داخل `Scaffold` مع شريط علوي قابل للطي (`TopAppBar`).
+- إضافة بطاقة رئيسية (`LoadersHeroCard`)، وشريحة معاينة للحافظة (`AssistChip`)، وشريط تحديث مضمّن يعرض نسبة التقدم، وحد أقصى لثلاث مهام نشطة في الرئيسية.
 
-- Paste a link or share one to the app, and see the formats the source actually returns: resolution, frame rate, codec, container and approximate size
-- Format selection by best available, best MP4, audio only, or a manual pick from the real list
-- Merge of separate video and audio tracks with FFmpeg, with a track check on the finished file before the download counts as complete
-- Background downloads through a foreground service, with pause, resume, cancel and retry from the notification
-- Resume of partial downloads where the source supports it, and kept temporary files when a merge fails so a retry does not start over
-- Library with search, sort by date, name or size, open, share and save a copy, and a warning when a file has been removed from storage outside the app
-- In-app browser with tabs, bookmarks and history, a choice of search engine, JavaScript and cookie switches, a private tab that keeps nothing, and a hand-off that sends the page you are on to the format sheet
-- Engine updates from the official release channel, verified before use, with rollback if a new version fails
-- Arabic and English interface with full RTL layout, and light, dark or system theme
-- Save to Downloads, to the gallery, or to any folder chosen through the system picker
-- Wi-Fi only downloads and updates, a concurrency limit, and optional cleanup of temporary files
-- Diagnostics log that can be read and cleared
-- In-app licences screen, and the complete list of components in [NOTICE.md](NOTICE.md) and [LIBRARIES.md](LIBRARIES.md)
+### ⬇️ التنزيلات وبطاقات المهام واختيار الصيغ
+- **بطاقة المهمة (`TaskCard`):** اعتماد `LoadersStatusPill` للحالات، ومؤشر `LoadingIndicator` لحالات الاستخراج والدمج والتحقق، وبطاقة `LoadersFailureCard` للفشل، وزر إجراء أساسي واحد مع نقل الإجراءات الثانوية (مثل الحفظ كنسخة) إلى قائمة الخيارات الإضافية.
+- **شاشة التنزيلات (`DownloadsScreen`):** تحويل البحث إلى أيقونة قابلة للطي في الشريط العلوي، واستخدام `FilterChip` للتصفية، ومشاركة محتوى تفاصيل المهمة بين العرض الموسّع (`EXPANDED`) ونافذة سفلية (`ModalBottomSheet`) على الشاشات الصغيرة.
+- **شيت اختيار الصيغ (`FormatSelectionSheet`):** تحويل الخيارات إلى صفوف `ListItem` مع شارة الصيغة الموصى بها وشريط سفلي ثابت يعرض ملخّص الجودة والحجم.
+
+### 📚 المكتبة والمكوّنات
+- **المكتبة (`LibraryScreen`):** شبكة متكيّفة (`LazyVerticalGrid`) ببطاقات مسطّحة مع شريط علوي سياقي لتحديد متعدد (مشاركة/حذف).
+- **المكوّنات (`ComponentsScreen`):** عرض المكوّنات بصفوف `ListItem` مع شاشة تفاصيل سفلية جديدة (`ComponentDetailsSheet`) تضم تبويبَي المعلومات وسجل التحديثات ونسخ بصمة SHA-256.
+
+### ⚙️ الإعدادات
+- تقسيم شاشة الإعدادات القديمة إلى شاشة رئيسية (`SettingsRootScreen`) و5 شاشات فرعية مستقلة:
+  - **المظهر (`AppearanceSettingsScreen`)**
+  - **التنزيلات (`DownloadsSettingsScreen`)**
+  - **التحديثات (`UpdatesSettingsScreen`)**
+  - **المتصفح (`BrowserSettingsScreen`)**
+  - **حول التطبيق (`AboutSettingsScreen`)**
+- إزالة ميزة التشخيص من الإعدادات.
+- إضافة رابط المستودع الرسمي للتطبيق على GitHub.
+- إضافة نافذة عرض والموافقة على رخصة التطبيق باللغتين العربية والإنجليزية مع عرض هيكل تحميل (Skeleton).
+
+### 🌐 المتصفح الداخلي
+- اعتماد `Scaffold` بشريط عنوان علوي مخفّف (`BrowserAddressBar` بحد أقصى 4 إجراءات مع نقل الباقي إلى قائمة واحدة وإضافة شريحة دائمة `AssistChip` لوضع التصفح الخاص) وشريط تنقّل سفلي جديد (`BrowserBottomBar` يضم: رجوع، تقدم، الرئيسية، التبويبات بعدّاد، وزر تحليل الوسائط).
+- ترقية حالة خطأ تحميل الصفحة إلى `LoadersErrorState` مع زر إعادة المحاولة وزر فتح الصفحة في المتصفح الخارجي.
+- **السجل (`BrowserHistoryScreen`):** تجميع حسب اليوم (اليوم / أمس / أقدم) بـ `stickyHeader`، وصفوف `ListItem`، ودعم الحذف بالسحب (`SwipeToDismissBox`).
+- **المفضلة (`BrowserBookmarksScreen`):** صفوف `ListItem` مع قائمة إجراءات لكل عنصر (فتح، تعديل الاسم والرابط، نسخ الرابط، حذف).
+- **التبويبات (`BrowserTabSwitcher`):** شبكة ثنائية الأعمدة مع `FilterChip` للفصل بين العادية والخاصة وزر إغلاق الكل.
+- **التنزيلات المباشرة (`DirectDownloadsSheet`):** صفوف `ListItem` تعرض النسبة المئوية وشريط التقدم وأيقونة الإتمام.
+
+### 🛠️ التحديثات التقنية والمكتبات
+- رفع إعدادات البناء والمكتبات إلى:
+  - `compileSdk 37` (minorApiLevel 1)، `targetSdk 36`، `minSdk 24`
+  - `AGP 9.5.3`، `Kotlin 2.5.0`، `KSP 2.3.16`، `Gradle 9.6.0`
+  - `Compose BOM 2026.12.00`، `activity-compose 1.13.1`، `lifecycle 2.11.1`، `navigation-compose 2.10.2`
+  - `Room 2.8.5`، `Work 2.12.0`، `core-ktx 1.20.0`، `datastore-preferences 1.3.0`، `webkit 1.18.0`
+  - `kotlinx-serialization-json 1.13.0`، `kotlinx-coroutines 1.11.0`، `okhttp 4.12.1`، `robolectric 4.18.1`
+- تحسين تتبّع حالة تحديث المحركات في قاعدة البيانات (Room v5 عبر `updateAttemptStartedAt` وتنظيف المحاولات العالقة عند التشغيل).
+
+### 🐞 الإصلاحات
+- إصلاح تنزيل التحديثات في النسخ الإنتاجية عبر السماح بتحويلات GitHub الرسمية الآمنة (`*.githubusercontent.com` وروابط S3 الخاصة بإصدارات GitHub) مع الحفاظ على HTTPS والتحقق من العناوين العامة وبصمة SHA-256، ومنع تداخل عمليات التحديث المتزامنة (`Mutex`)، والاستبدال الذري لملف المحرك، وتقوية قواعد R8 للتحديثات والعمل في الخلفية.
+- إصلاح تحذيرات البناء في Android Studio بإزالة السمة المكررة `android:extractNativeLibs` من `AndroidManifest.xml` (مضبوطة عبر `useLegacyPackaging = true`) وتعطيل إضافة `google-services` غير المستخدمة طالما لا توجد تبعيات Firebase أو ملف `google-services.json`.
+- إصلاح عدم ظهور نافذة المشاركة الخارجية بعد الظهور الأول.
+- إزالة مفتاح ترجمة مكرّر (`settings_section_engines`) وإضافة مفتاح `downloads_detail_created`.
+- تحديث استدعاء `BrowserAddressBar` واختبار قائمة الخيارات الإضافية في `TaskCard`.
+
+### ⚠️ ملاحظات معروفة للتحقق
+- تبقى 5 اختبارات قديمة خاصة بتصميم الإعدادات المجمّعة قبل تقسيمها إلى شاشات فرعية، بالإضافة إلى 5 إخفاقات اختبارية سابقة من قبل هذا التحديث.
+- يُنصح بالتحقق يدويًا على جهاز أو محاكي من المحاذاة العربية (RTL)، وحركة الرجوع التفاعلية، وتنقل المتصفح، والتنزيلات الحية.
+
+## [1.0.0]
+- الإصدار الأساسي الأول من تطبيق **LOADERS**.

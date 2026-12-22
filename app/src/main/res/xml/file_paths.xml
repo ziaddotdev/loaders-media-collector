@@ -3,4 +3,5 @@
     <external-files-path name="downloads" path="Download/" />
     <files-path name="internal_downloads" path="downloads/" />
     <files-path name="downloads_temp" path="downloads_temp/" />
+    <cache-path name="diagnostics" path="diagnostics/" />
 </paths>
