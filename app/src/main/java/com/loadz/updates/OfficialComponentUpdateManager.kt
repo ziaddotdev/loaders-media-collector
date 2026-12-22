@@ -43,6 +43,7 @@ import okhttp3.Response
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 class OfficialComponentUpdateManager(
@@ -75,6 +76,14 @@ class OfficialComponentUpdateManager(
 
   private val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val updateMutex = Mutex()
+  private val seedMutex = Mutex()
+
+  @Volatile private var seededThisProcess = false
+
+  /** Length and mtime of a backup payload that already matched its recorded SHA-256. */
+  private data class BackupStamp(val length: Long, val lastModified: Long)
+
+  private val verifiedBackupStamps = ConcurrentHashMap<String, BackupStamp>()
 
   override fun startUpdateInBackground(componentId: String): Deferred<Result<Unit>> =
     updateScope.async { runUpdate(componentId) }
@@ -123,6 +132,20 @@ class OfficialComponentUpdateManager(
   }
 
   override suspend fun seedInitialComponentsIfNeeded() = withContext(Dispatchers.IO) {
+    // Seeding reads the component table, probes the engine version and hashes the yt-dlp backup.
+    // Once per process is enough: it used to run on every settings screen entry, every
+    // getInstalledComponents() and every checkUpdates().
+    if (seededThisProcess) return@withContext
+    seedMutex.withLock {
+      if (!seededThisProcess) {
+        // Only treat the seed as done when the engine reported a real version; if engine init
+        // failed, a later call retries instead of leaving "bundled" for the rest of the process.
+        seededThisProcess = seedComponentsLocked()
+      }
+    }
+  }
+
+  private suspend fun seedComponentsLocked(): Boolean {
     val existing = componentRepository.getAllOnce().associateBy { it.componentId }
     val engineInfo = runCatching { downloadEngine.getEngineInfo() }.getOrNull()
     val ytVer = engineInfo?.ytDlpVersion?.takeIf { it != "unavailable" && it != "bundled" }
@@ -240,6 +263,7 @@ class OfficialComponentUpdateManager(
       }
     }
     componentRepository.upsertAll(merged)
+    return engineInfo?.isInitialized == true
   }
 
   override fun observeComponents(): Flow<List<ComponentRecord>> = componentRepository.components
@@ -1093,8 +1117,19 @@ class OfficialComponentUpdateManager(
       backupFile.isFile -> backupFile
       legacyBackupFile.isFile -> legacyBackupFile
       else -> null
+    } ?: return null
+    if (!isValidYtDlpPayload(candidate)) return null
+    // Hashing the payload is the expensive part of every seed and canRollback check, so a file
+    // that already verified at this length and mtime is not read again.
+    val stamp = BackupStamp(length = candidate.length(), lastModified = candidate.lastModified())
+    if (verifiedBackupStamps[candidate.absolutePath] == stamp) return candidate
+    val matches = backupMatchesRecordedSha256(candidate) != false
+    if (matches) {
+      verifiedBackupStamps[candidate.absolutePath] = stamp
+    } else {
+      verifiedBackupStamps.remove(candidate.absolutePath)
     }
-    return candidate?.takeIf { isValidYtDlpPayload(it) && backupMatchesRecordedSha256(it) != false }
+    return candidate.takeIf { matches }
   }
 
   private fun writeYtDlpSharedPrefs(version: String) {
