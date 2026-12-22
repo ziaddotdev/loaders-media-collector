@@ -78,6 +78,33 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
           ls -l my-upload-key.jks
 
+      # The build file hardcodes the key alias "upload". A keystore exported elsewhere can
+      # carry the same key under a different alias, which is what broke the first signed run:
+      # "No key with alias 'upload' found in keystore". This reads the alias that is really
+      # there and renames it, so the build signs with the key the keystore holds. The
+      # certificate check below is what decides whether that key is the right one.
+      - name: Use the key that is actually in the keystore
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -uo pipefail
+          echo "Entries in the keystore:"
+          keytool -list -keystore my-upload-key.jks -storepass "$STORE_PASSWORD" | sed -n '1,40p'
+          ALIASES=$(keytool -list -keystore my-upload-key.jks -storepass "$STORE_PASSWORD" | awk -F, '/PrivateKeyEntry/ {print $1}' | tr -d ' ')
+          COUNT=$(printf '%s' "$ALIASES" | grep -c . || true)
+          echo "private key entries: $COUNT -> $ALIASES"
+          if [ "$COUNT" -ne 1 ]; then
+            echo "The keystore must hold exactly one private key; it holds $COUNT."
+            exit 1
+          fi
+          if [ "$ALIASES" != "upload" ]; then
+            keytool -changealias -keystore my-upload-key.jks -alias "$ALIASES" -destalias upload \
+              -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD"
+            echo "Renamed $ALIASES to upload."
+            keytool -list -keystore my-upload-key.jks -storepass "$STORE_PASSWORD" | sed -n '1,40p'
+          fi
+
       - name: Build
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
