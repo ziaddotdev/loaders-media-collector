@@ -112,14 +112,10 @@ class YtDlpDownloadEngine(
     if (!initialized && initErrorMessage == null) {
       initialize()
     } else {
-      if (initialized) {
-        val currentDirect = runCatching { YoutubeDL.getInstance().version(appContext) }
-          .getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
-        if (currentDirect != null) {
-          cachedYtDlpVersion = currentDirect
-        } else if (cachedYtDlpVersion.isNullOrBlank()) {
-          cachedYtDlpVersion = resolveYtDlpVersion()
-        }
+      // Probing the version means executing the bundled yt-dlp. The cached value is what every
+      // caller needs; refreshYtDlpVersion() is what re-probes after an update or a rollback.
+      if (initialized && cachedYtDlpVersion.isNullOrBlank()) {
+        cachedYtDlpVersion = resolveYtDlpVersion()
       }
       buildEngineInfo()
     }
