@@ -97,6 +97,15 @@ class ProductionHardeningAndAppLinksTest {
       AppLinkParser.parseIncomingIntent(liveAppLinkAnalyze),
     )
 
+    val loadersSiteAnalyze = Intent(
+      Intent.ACTION_VIEW,
+      Uri.parse("https://loaders.ziad.devs.li/open?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"),
+    )
+    assertEquals(
+      IncomingNavigationTarget.AnalyzeMediaUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+      AppLinkParser.parseIncomingIntent(loadersSiteAnalyze),
+    )
+
     val liveAppLinkSearch = Intent(Intent.ACTION_VIEW, Uri.parse("https://ziad.devs.li/search?q=kotlin%20compose"))
     assertEquals(
       IncomingNavigationTarget.SearchInBrowser("kotlin compose"),

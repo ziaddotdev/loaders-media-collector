@@ -66,6 +66,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="ziad.devs.li" android:pathPrefix="/" />
+                <data android:scheme="https" android:host="loaders.ziad.devs.li" android:pathPrefix="/" />
                 <data android:scheme="https" android:host="loaders.ziadev.com" android:pathPrefix="/" />
                 <data android:scheme="https" android:host="ziadev.com" android:pathPrefix="/" />
             </intent-filter>
