@@ -2,6 +2,7 @@ package com.loadz.engine
 
 import android.content.Context
 import android.os.SystemClock
+import android.util.Log
 import com.loadz.core.AppError
 import com.loadz.core.DiagnosticsLog
 import com.loadz.core.ErrorCode
@@ -15,6 +16,7 @@ import com.loadz.domain.model.DownloadProgressEvent
 import com.loadz.domain.model.DownloadRequest
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.EngineInfo
+import com.loadz.domain.model.LogLevel
 import com.loadz.domain.model.FormatKind
 import com.loadz.domain.model.MediaFormatItem
 import com.loadz.domain.model.MediaInfoResult
@@ -84,10 +86,25 @@ class YtDlpDownloadEngine(
           diagnosticsLog.log("Engine", "Initialized yt-dlp (${cachedYtDlpVersion ?: "bundled"}) & FFmpeg")
         } catch (t: Throwable) {
           initErrorMessage = t.message
-          diagnosticsLog.log("Engine", "Initialization failed: ${t.message}")
+          val detail = describeInitFailure(t)
+          Log.e(ENGINE_LOG_TAG, detail)
+          diagnosticsLog.log(LogLevel.ERROR, "Engine", detail, stack = t.stackTraceToString().lineSequence().toList())
         }
       }
       buildEngineInfo()
+    }
+  }
+
+  private fun describeInitFailure(t: Throwable): String {
+    val causeChain = generateSequence(t) { it.cause }
+      .take(MAX_CAUSE_CHAIN_DEPTH)
+      .joinToString("\n") { "  ${it.javaClass.name}: ${it.message}" }
+    return buildString {
+      append("Initialization failed: ${t.javaClass.name}: ${t.message}")
+      append("\ncause chain:\n")
+      append(causeChain)
+      append("\nstack:\n")
+      append(t.stackTraceToString())
     }
   }
 
@@ -1069,6 +1086,8 @@ class YtDlpDownloadEngine(
   class CancelledSignalException : Exception("Download cancelled")
 
   companion object {
+    private const val ENGINE_LOG_TAG = "LOADERS-ENGINE"
+    private const val MAX_CAUSE_CHAIN_DEPTH = 8
     private const val TEMP_BASE_NAME = "media"
     private const val CONCURRENT_FRAGMENTS_DEFAULT = 4
     private val TRANSIENT_RETRY_BACKOFF_MS = longArrayOf(1500L, 3500L)
