@@ -1,7 +1,6 @@
 package com.loadz.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -88,9 +87,9 @@ fun DownloadTaskCard(
   hasPendingLocalFile: Boolean = false,
   onSaveToDevice: ((DownloadTaskRecord) -> Unit)? = null,
   onOpenDetails: ((DownloadTaskRecord) -> Unit)? = null,
+  reduceMotion: Boolean = rememberReduceMotion(),
 ) {
   val context = LocalContext.current
-  val reduceMotion = rememberReduceMotion()
   val platformLabel = friendlyPlatformDisplayName(task.extractorKey)
   var menuExpanded by remember { mutableStateOf(false) }
 
@@ -104,7 +103,6 @@ fun DownloadTaskCard(
 
   val cardModifier = modifier
     .fillMaxWidth()
-    .animateContentSize(animationSpec = LoadersMotionSpecs.expressiveSpringFromTheme())
     .testTag("task_card_${task.id}")
 
   val cardElevation = CardDefaults.cardElevation(
