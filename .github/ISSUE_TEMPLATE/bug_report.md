@@ -11,6 +11,8 @@ Write in English or in Arabic, whichever you prefer. You do not need both.
 اكتب بالإنجليزي أو بالعربي، اللي يريحك. مش لازم الاتنين.
 -->
 
+> **Issues here are public.** Paste one log line you have read yourself rather than a whole report, use a link that is already public (not one with private or signed parameters), and strip cookies, tokens and personal file paths before posting. Nothing is attached automatically, so you choose what to include.
+
 ## What happened
 
 <!-- What you did, what you expected, what happened instead. -->
@@ -44,6 +46,8 @@ Paste the lines that appear. If there are none, say so, that is useful too.
 ## Anything else
 
 ---
+
+> **البلاغات هنا عامة.** الصق سطر لوج واحد قريته بنفسك بدل تقرير كامل، واستخدم لينك عام (مش لينك فيه باراميترز خاصة أو موقّعة)، وشيل الكوكيز والتوكنات ومسارات الملفات الشخصية قبل ما تنشر. مفيش حاجة بتترفق لوحدها، إنت اللي بتختار اللي تكتبه.
 
 ## إيه اللي حصل
 
