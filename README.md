@@ -74,6 +74,12 @@ yt-dlp is updated at runtime, not by rebuilding the app. LOADERS reads the offic
 
 The app collects nothing. There is no account, no sign-in, no backend of its own, no analytics and no crash reporting. Settings, downloads, browser history and bookmarks, and the diagnostics log stay in app-private storage; finished files go to MediaStore or a folder you choose. The only network requests are the sites you ask for, the official yt-dlp release endpoints for updates, and the search engine you pick in the browser. [docs/PRIVACY.md](docs/PRIVACY.md) lists exactly what is stored, every request the app makes, and what each permission is for.
 
+## Support
+
+- **Bugs and feature requests:** [open an issue](https://github.com/ziaddotdev/loaders-media-collector/issues/new/choose). The templates ask for the LOADERS version, your Android version and phone model, the site you were downloading from, and the engine log line, which is what makes a report answerable in one reply.
+- **A download that used to work and stopped:** try Settings -> Check for updates before reporting. Most broken sites are fixed by a yt-dlp update, not by a new LOADERS release.
+- **Email:** _to be added_ <!-- TODO(contact): replace with the Proton address -->
+
 ## Licence
 
 LOADERS is licensed under the GNU General Public License, version 3. See [LICENSE](LICENSE) for the full text.
