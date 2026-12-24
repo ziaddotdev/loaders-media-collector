@@ -34,6 +34,10 @@ env:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # Read once here so a step condition can test it: the secrets context is not available in
+    # step `if:` expressions, but the env context is.
+    env:
+      TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -152,6 +156,32 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "LOADERS ${{ inputs.version }}" \
             --generate-notes
+
+      - name: Announce the release on Telegram
+        if: ${{ inputs.publish == true && env.TG_TOKEN != '' }}
+        env:
+          TG_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
+          VERSION: ${{ inputs.version }}
+          RELEASE_URL: https://github.com/${{ github.repository }}/releases/tag/v${{ inputs.version }}
+          APK_URL: https://github.com/${{ github.repository }}/releases/download/v${{ inputs.version }}/app-release.apk
+        run: |
+          # The message text is built here so the shell can URL-encode it: the channel post keeps
+          # the Arabic and the punctuation intact. The bot token is read from the job env only and
+          # is never echoed; curl is not run with -v, so the URL carrying it is not logged.
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ]; then
+            CHANGES=$(git log --no-merges --pretty='- %s' "$PREV_TAG..HEAD" | head -6)
+          else
+            CHANGES=$(git log --no-merges --pretty='- %s' -n 6 HEAD)
+          fi
+          [ -n "$CHANGES" ] || CHANGES='- تحديث إصدار'
+          TEXT=$(printf 'إصدار LOADERS %s\n\nأهم اللي اتغير:\n%s\n\nتحميل الـAPK: %s\nالريلز: %s' \
+            "$VERSION" "$CHANGES" "$APK_URL" "$RELEASE_URL")
+          curl -sS --fail-with-body \
+            --data-urlencode "chat_id=$TG_CHANNEL" \
+            --data-urlencode "text=$TEXT" \
+            "https://api.telegram.org/bot$TG_TOKEN/sendMessage" > /dev/null \
+            || echo "::warning::Telegram notification failed (the release itself is unaffected)"
 
       - name: Remove the keystore from the runner
         if: always()
