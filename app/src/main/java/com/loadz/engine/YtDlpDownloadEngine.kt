@@ -42,6 +42,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.URI
 import java.util.Locale
+import kotlin.random.Random
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -57,6 +58,9 @@ class YtDlpDownloadEngine(
   private val initMutex = Mutex()
   private val extractScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val extractMutex = Mutex()
+  // Subtitle requests are serialized across concurrent downloads: the extractor rate-limits per
+  // client, so two tasks asking at the same moment is what turns one 429 into a failed playlist.
+  private val subtitleMutex = Mutex()
   private val inFlightExtractions = HashMap<String, InFlightExtraction>()
 
   @Volatile private var initialized = false
@@ -532,7 +536,7 @@ class YtDlpDownloadEngine(
       if (finalized.isSuccess) {
         val elapsed = (SystemClock.elapsedRealtime() - startMs).coerceAtLeast(0L)
         diagnosticsLog.log("Download", "Task ${request.taskId} completed in ${elapsed}ms")
-        return@withContext finalized
+        return@withContext withBestEffortSubtitles(request, tempDir, finalized)
       }
       firstError = finalized.exceptionOrNull()
     } else {
@@ -549,7 +553,7 @@ class YtDlpDownloadEngine(
       if (rescueResult.isSuccess) {
         val elapsed = (SystemClock.elapsedRealtime() - startMs).coerceAtLeast(0L)
         diagnosticsLog.log("Download", "Task ${request.taskId} rescued in ${elapsed}ms")
-        return@withContext rescueResult
+        return@withContext withBestEffortSubtitles(request, tempDir, rescueResult)
       }
       firstError = rescueResult.exceptionOrNull() ?: firstError
     }
@@ -578,7 +582,7 @@ class YtDlpDownloadEngine(
         if (finalizedFallback.isSuccess) {
           val elapsed = (SystemClock.elapsedRealtime() - startMs).coerceAtLeast(0L)
           diagnosticsLog.log("Download", "Task ${request.taskId} fallback completed in ${elapsed}ms")
-          return@withContext finalizedFallback
+          return@withContext withBestEffortSubtitles(request, tempDir, finalizedFallback)
         }
         val mappedVerify = AppError.fromEngineThrowable(
           finalizedFallback.exceptionOrNull() ?: firstError ?: Exception("Verification failed"),
@@ -592,7 +596,7 @@ class YtDlpDownloadEngine(
       if (canRescueDownloadedStreams(request, tempDir)) {
         val rescueResult = finalizeProducedMedia(request, tempDir, onProgress)
         if (rescueResult.isSuccess) {
-          return@withContext rescueResult
+          return@withContext withBestEffortSubtitles(request, tempDir, rescueResult)
         }
       }
       val mappedSecond = AppError.fromEngineThrowable(secondError ?: firstError ?: Exception("Download failed"))
@@ -629,12 +633,18 @@ class YtDlpDownloadEngine(
       if (err is PausedSignalException || err is CancelledSignalException) return res
 
       val mapped = err?.let { AppError.fromEngineThrowable(it) }
-      val transient = mapped != null && (mapped.code == ErrorCode.NETWORK_LOST || mapped.code == ErrorCode.RATE_LIMITED)
-      if (!transient || attempt >= TRANSIENT_RETRY_BACKOFF_MS.size) {
+      // Rate limiting needs a far longer pause than a dropped connection. The short 1.5s/3.5s
+      // retries burned the whole budget while the extractor was still throttling the client.
+      val backoffSchedule = when (mapped?.code) {
+        ErrorCode.RATE_LIMITED -> RATE_LIMIT_BACKOFF_MS
+        ErrorCode.NETWORK_LOST -> TRANSIENT_RETRY_BACKOFF_MS
+        else -> null
+      }
+      if (backoffSchedule == null || attempt >= backoffSchedule.size) {
         return res
       }
 
-      val delayMs = TRANSIENT_RETRY_BACKOFF_MS[attempt]
+      val delayMs = jitteredBackoff(backoffSchedule[attempt])
       attempt++
       diagnosticsLog.log(
         "Download",
@@ -658,6 +668,122 @@ class YtDlpDownloadEngine(
       activeRequest = activeRequest.copy(isResume = true)
     }
   }
+
+  /**
+   * Subtitle download is its own best-effort step, run after the media is already on disk. A
+   * subtitle failure (rate limiting, no track for the language) must never fail a download whose
+   * video and audio were verified.
+   */
+  private suspend fun withBestEffortSubtitles(
+    request: DownloadRequest,
+    tempDir: File,
+    result: Result<String>,
+  ): Result<String> {
+    if (result.isSuccess) {
+      try {
+        fetchSubtitleBestEffort(request, tempDir)
+      } catch (c: CancellationException) {
+        throw c
+      } catch (t: Throwable) {
+        diagnosticsLog.log("Download", "Subtitle step crashed for task ${request.taskId}: ${t.message}")
+      }
+    }
+    return result
+  }
+
+  private suspend fun fetchSubtitleBestEffort(request: DownloadRequest, tempDir: File) {
+    if (!request.downloadSubtitles) return
+    if (request.isAudioOnly) return
+    // EMBED tracks are muxed by the media command on purpose; there is no sidecar to fetch here.
+    if (request.subtitleMode == SubtitleMode.EMBED) return
+    val language = request.subtitleLanguage?.trim()?.takeIf { it.isNotEmpty() } ?: return
+    if (existingSubtitleFile(tempDir) != null) return
+
+    subtitleMutex.withLock {
+      if (existingSubtitleFile(tempDir) != null) return
+      // Ask for exactly one kind of track: the manual one when it exists, auto-generated only
+      // when the manual request produced nothing.
+      if (!requestSubtitleTrack(request, tempDir, language, autoGenerated = false)) {
+        requestSubtitleTrack(request, tempDir, language, autoGenerated = true)
+      }
+    }
+  }
+
+  private suspend fun requestSubtitleTrack(
+    request: DownloadRequest,
+    tempDir: File,
+    language: String,
+    autoGenerated: Boolean,
+  ): Boolean {
+    var attempt = 0
+    while (true) {
+      val failure = runCatching {
+        executeSubtitleCommand(request, tempDir, language, autoGenerated)
+      }.exceptionOrNull()
+      if (existingSubtitleFile(tempDir) != null) return true
+
+      val rateLimited = failure != null &&
+        AppError.fromEngineThrowable(failure).code == ErrorCode.RATE_LIMITED
+      if (!rateLimited || attempt >= SUBTITLE_RATE_LIMIT_BACKOFF_MS.size) {
+        val reason = failure?.message?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
+        diagnosticsLog.log(
+          "Download",
+          "No ${if (autoGenerated) "auto" else "manual"} subtitle track ($language) for task ${request.taskId}$reason",
+        )
+        return false
+      }
+      val waitMs = jitteredBackoff(SUBTITLE_RATE_LIMIT_BACKOFF_MS[attempt])
+      attempt++
+      diagnosticsLog.log(
+        "Download",
+        "Subtitle step rate-limited for task ${request.taskId}; waiting ${waitMs}ms before retry #$attempt",
+      )
+      delay(waitMs)
+      if (pausedTasks.remove(request.taskId)) return false
+      if (cancelledTasks.remove(request.taskId)) return false
+    }
+  }
+
+  private fun executeSubtitleCommand(
+    request: DownloadRequest,
+    tempDir: File,
+    language: String,
+    autoGenerated: Boolean,
+  ) {
+    val outputTemplate = File(tempDir, "$TEMP_BASE_NAME.%(ext)s").absolutePath
+    val subtitleRequest = YoutubeDLRequest(request.sourceUrl).apply {
+      addOption("--cache-dir", ytDlpCacheDir().absolutePath)
+      addOption("--skip-download")
+      addOption("--no-playlist")
+      addOption("--no-mtime")
+      addOption("--no-warnings")
+      addOption("--socket-timeout", "25")
+      addOption("--retries", "3")
+      if (autoGenerated) addOption("--write-auto-subs") else addOption("--write-subs")
+      addOption("--sub-langs", language)
+      addOption("--sub-format", "srt/vtt/best")
+      addOption("--convert-subs", "srt")
+      // Keep the subtitle burst slow enough that it does not read as scraping.
+      addOption("--sleep-subtitles", "2")
+      addOption("-o", outputTemplate)
+      if (isYouTubeUrl(request.sourceUrl)) {
+        addOption("--remote-components", "ejs:github")
+      }
+    }
+    diagnosticsLog.log(
+      "Download",
+      "Fetching ${if (autoGenerated) "auto" else "manual"} subtitles ($language) for task ${request.taskId}",
+    )
+    YoutubeDL.getInstance().execute(subtitleRequest, "${request.taskId}_sub_${System.nanoTime()}", null)
+  }
+
+  private fun existingSubtitleFile(dir: File): File? =
+    dir.listFiles().orEmpty().firstOrNull {
+      it.isFile && it.length() > 0L && it.extension.lowercase(Locale.US) in SUBTITLE_EXTENSIONS
+    }
+
+  private fun jitteredBackoff(baseMs: Long): Long =
+    baseMs + Random.nextLong(0L, (baseMs / 5L).coerceAtLeast(1L))
 
   private fun canRescueDownloadedStreams(request: DownloadRequest, tempDir: File): Boolean {
     val files = tempDir.listFiles().orEmpty()
@@ -701,16 +827,20 @@ class YtDlpDownloadEngine(
       }
       if (!request.isAudioOnly) {
         addOption("--merge-output-format", request.container.ifBlank { "mp4" })
-        if (request.downloadSubtitles && !request.subtitleLanguage.isNullOrBlank()) {
+        // Sidecar subtitles are fetched separately, as a best-effort step after the media lands
+        // (see withBestEffortSubtitles). Only EMBED mode still rides along with the media command,
+        // because the track has to be muxed into the same output file.
+        if (request.downloadSubtitles &&
+          request.subtitleMode == SubtitleMode.EMBED &&
+          !request.subtitleLanguage.isNullOrBlank()
+        ) {
           val subLang = request.subtitleLanguage.trim()
           addOption("--write-subs")
           addOption("--write-auto-subs")
           addOption("--sub-langs", subLang)
           addOption("--sub-format", "srt/vtt/best")
           addOption("--convert-subs", "srt")
-          if (request.subtitleMode == SubtitleMode.EMBED) {
-            addOption("--embed-subs")
-          }
+          addOption("--embed-subs")
         }
       }
     }
@@ -1180,6 +1310,9 @@ class YtDlpDownloadEngine(
     private const val TEMP_BASE_NAME = "media"
     private const val CONCURRENT_FRAGMENTS_DEFAULT = 4
     private val TRANSIENT_RETRY_BACKOFF_MS = longArrayOf(1500L, 3500L)
+    private val RATE_LIMIT_BACKOFF_MS = longArrayOf(5000L, 20000L, 60000L)
+    private val SUBTITLE_RATE_LIMIT_BACKOFF_MS = longArrayOf(5000L, 20000L, 60000L)
+    private val SUBTITLE_EXTENSIONS = setOf("srt", "vtt", "ass")
     private const val FALLBACK_YOUTUBE_EXTRACTOR_ARGS = "youtube:player_client=android_vr,tv_simply,web_embedded,mweb"
     private val CACHE_TTL_MS = TimeUnit.MINUTES.toMillis(10)
     private val EXPIRE_PARAM_REGEX = Regex("""(?:[?&])expire=(\d{9,12})""", RegexOption.IGNORE_CASE)

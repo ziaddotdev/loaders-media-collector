@@ -506,9 +506,10 @@ fun DownloadTaskCard(
       if (!task.lastErrorMessage.isNullOrBlank() &&
         (task.status == DownloadStatus.FAILED ||
           task.status == DownloadStatus.PAUSED ||
+          task.status == DownloadStatus.COMPLETED ||
           task.status == DownloadStatus.RESUME_UNSUPPORTED)
       ) {
-        if (task.status == DownloadStatus.PAUSED) {
+        if (task.status == DownloadStatus.PAUSED || task.status == DownloadStatus.COMPLETED) {
           Text(
             text = task.lastErrorMessage,
             style = MaterialTheme.typography.bodySmall,

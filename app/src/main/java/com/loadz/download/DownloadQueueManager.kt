@@ -1457,6 +1457,18 @@ class DownloadQueueManager(
       diagnosticsLog.log("Queue", "Completed task $taskId in app storage (auto-save disabled)")
     }
 
+    // Subtitles are best-effort: when the media itself verified, a missing subtitle track is a
+    // note on a completed download, never a failure.
+    val subtitlesRequested = latest.downloadSubtitles &&
+      latest.subtitleMode == SubtitleMode.SIDE_CAR &&
+      !latest.isAudioOnly
+    val subtitlesMissingNote = if (subtitlesRequested && sidecarFile == null) {
+      diagnosticsLog.log("Queue", "Task $taskId completed without subtitles (no sidecar track fetched)")
+      appContext.getString(R.string.subtitles_unavailable_note)
+    } else {
+      null
+    }
+
     downloadRepository.upsert(
       latest.copy(
         container = producedExt,
@@ -1471,7 +1483,7 @@ class DownloadQueueManager(
         speedBytesPerSecond = null,
         etaSeconds = 0L,
         lastErrorCode = null,
-        lastErrorMessage = null,
+        lastErrorMessage = subtitlesMissingNote,
         updatedAt = System.currentTimeMillis(),
       ),
     )

@@ -348,6 +348,7 @@
     <string name="error_source_no_audio">Source does not provide an available audio track.</string>
     <string name="error_mp3_encoding_failed">Could not encode audio to MP3. Please select M4A instead.</string>
     <string name="error_rate_limited">Too many requests right now (HTTP 429). Please wait a moment and retry.</string>
+    <string name="subtitles_unavailable_note">Downloaded without subtitles: the subtitle track could not be fetched.</string>
     <string name="error_pinterest_paused">Pinterest support is temporarily paused while extraction is being fixed.</string>
     <string name="share_invalid_link_error">No valid http or https link was found in the shared content.</string>
     <string name="share_unsafe_link_blocked">Blocked an unsafe or local network link from sharing.</string>
