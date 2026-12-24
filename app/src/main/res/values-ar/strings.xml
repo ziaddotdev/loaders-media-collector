@@ -376,6 +376,7 @@
     <string name="error_source_no_audio">المصدر لا يحتوي على مسار صوت متاح</string>
     <string name="error_mp3_encoding_failed">تعذر تحويل الصوت إلى MP3. يُرجى اختيار M4A بدلًا منه.</string>
     <string name="error_rate_limited">تم إرسال طلبات كثيرة للمصدر (429). انتظر قليلًا ثم أعد المحاولة.</string>
+    <string name="subtitles_unavailable_note">اتحمّل بدون ترجمة: تعذّر جلب ملف الترجمة.</string>
     <string name="error_pinterest_paused">دعم Pinterest متوقف مؤقتًا لحين إصلاح الاستخراج.</string>
     <string name="share_invalid_link_error">لم يتم العثور على رابط http أو https صالح في المحتوى المشترك.</string>
     <string name="share_unsafe_link_blocked">تم حظر رابط غير آمن أو محلي من المشاركة.</string>
