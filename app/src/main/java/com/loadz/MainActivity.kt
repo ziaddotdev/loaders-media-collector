@@ -118,6 +118,8 @@ import com.loadz.ui.screens.settings.BrowserSettingsScreen
 import com.loadz.ui.screens.settings.DownloadsSettingsScreen
 import com.loadz.ui.screens.settings.SettingsRootScreen
 import com.loadz.ui.screens.settings.SettingsViewModel
+import com.loadz.ui.screens.support.SupportScreen
+import com.loadz.ui.screens.support.SupportViewModel
 import com.loadz.ui.screens.settings.UpdatesSettingsScreen
 import com.loadz.ui.theme.LoadersTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -832,6 +834,19 @@ fun LoadersAppShell(
               },
               onUpdateBookmark = browserViewModel::updateBookmark,
               onDeleteBookmark = browserViewModel::removeBookmarkById,
+              onNavigateBack = { navController.popBackStack() },
+            )
+          }
+
+          composable<LoadersRoute.Support> {
+            val vm: SupportViewModel = viewModel(
+              factory = SupportViewModel.Factory(
+                downloadRepository = container.downloadRepository,
+                formClient = container.supportFormClient,
+              ),
+            )
+            SupportScreen(
+              viewModel = vm,
               onNavigateBack = { navController.popBackStack() },
             )
           }

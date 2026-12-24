@@ -328,6 +328,34 @@
     <string name="licenses_purpose_font_jetbrains_mono">Monospace typeface for versions, badges, and logs.</string>
     <string name="licenses_build_tools_note">Build and test tools (AGP, Gradle, KSP, JUnit, Robolectric, Espresso) are not shipped in the APK and are listed in NOTICE.md.</string>
 
+    <!-- Support & problem reports -->
+    <string name="settings_support_title">Help &amp; report a problem</string>
+    <string name="settings_support_desc">Send a report to the developer</string>
+    <string name="support_title">Report a problem</string>
+    <string name="support_intro_title">This is exactly what will be sent</string>
+    <string name="support_intro_description">The problem description you type below</string>
+    <string name="support_intro_app_version">App version: %1$s</string>
+    <string name="support_intro_device">Device and Android version: %1$s</string>
+    <string name="support_intro_error">Error summary: %1$s</string>
+    <string name="support_intro_error_none">Error summary: no error recorded</string>
+    <string name="support_intro_email">Contact email: %1$s</string>
+    <string name="support_intro_email_none">Contact email: not included</string>
+    <string name="support_intro_privacy">No links, video names, file paths, or account names are included. The error summary keeps only the error type, the stage, and the status code.</string>
+    <string name="support_description_label">Problem description (required)</string>
+    <string name="support_description_placeholder">What happened, and what were you doing when it happened?</string>
+    <string name="support_description_helper">Do not paste links, file names, or account names.</string>
+    <string name="support_email_label">Contact email (optional)</string>
+    <string name="support_email_placeholder">you@example.com</string>
+    <string name="support_email_invalid">Enter a valid email address, or leave the field empty.</string>
+    <string name="support_send_button">Send report</string>
+    <string name="support_sending">Sending…</string>
+    <string name="support_sent_title">Report sent</string>
+    <string name="support_sent_body">Thank you. Your report reached the developer.</string>
+    <string name="support_send_another">Send another report</string>
+    <string name="support_failed_title">The report was not sent</string>
+    <string name="support_failed_body">Check your connection and try again.</string>
+    <string name="support_no_auto_send">Nothing is sent in the background. A report leaves the app only when you tap Send.</string>
+
     <!-- Errors & Messages -->
     <string name="error_invalid_url">Please enter a valid http or https link.</string>
     <string name="error_unsupported_source">This source is not currently supported.</string>
@@ -348,7 +376,6 @@
     <string name="error_source_no_audio">Source does not provide an available audio track.</string>
     <string name="error_mp3_encoding_failed">Could not encode audio to MP3. Please select M4A instead.</string>
     <string name="error_rate_limited">Too many requests right now (HTTP 429). Please wait a moment and retry.</string>
-    <string name="subtitles_unavailable_note">Downloaded without subtitles: the subtitle track could not be fetched.</string>
     <string name="error_pinterest_paused">Pinterest support is temporarily paused while extraction is being fixed.</string>
     <string name="share_invalid_link_error">No valid http or https link was found in the shared content.</string>
     <string name="share_unsafe_link_blocked">Blocked an unsafe or local network link from sharing.</string>

@@ -1,0 +1,385 @@
+package com.loadz.ui.screens.support
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loadz.R
+import com.loadz.ui.components.LoadersTopBar
+import com.loadz.ui.theme.LoadersTheme
+
+@Composable
+fun SupportScreen(
+  viewModel: SupportViewModel,
+  onNavigateBack: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+  SupportScreenContent(
+    uiState = uiState,
+    onDescriptionChange = viewModel::setDescription,
+    onContactEmailChange = viewModel::setContactEmail,
+    onSend = viewModel::send,
+    onStartNewReport = viewModel::startNewReport,
+    onNavigateBack = onNavigateBack,
+    modifier = modifier,
+  )
+}
+
+@Composable
+fun SupportScreenContent(
+  uiState: SupportUiState,
+  onDescriptionChange: (String) -> Unit,
+  onContactEmailChange: (String) -> Unit,
+  onSend: () -> Unit,
+  onStartNewReport: () -> Unit,
+  onNavigateBack: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Column(
+    modifier = modifier
+      .fillMaxSize()
+      .background(MaterialTheme.colorScheme.background),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    LoadersTopBar(
+      title = stringResource(R.string.support_title),
+      onNavigateBack = onNavigateBack,
+    )
+
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+      modifier = Modifier
+        .widthIn(max = 720.dp)
+        .fillMaxSize(),
+      contentPadding = PaddingValues(
+        start = 16.dp,
+        top = 16.dp,
+        end = 16.dp,
+        bottom = 24.dp + navBarBottom,
+      ),
+      verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+      item {
+        WhatWillBeSentCard(uiState)
+      }
+
+      if (uiState.sendState == SupportSendState.SENT) {
+        item {
+          StatusCard(
+            isSuccess = true,
+            title = stringResource(R.string.support_sent_title),
+            body = stringResource(R.string.support_sent_body),
+            testTag = "support_sent_card",
+          )
+        }
+        item {
+          TextButton(
+            onClick = onStartNewReport,
+            modifier = Modifier.testTag("support_send_another"),
+          ) {
+            Text(stringResource(R.string.support_send_another))
+          }
+        }
+      } else {
+        item {
+          OutlinedTextField(
+            value = uiState.description,
+            onValueChange = onDescriptionChange,
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("support_description"),
+            label = { Text(stringResource(R.string.support_description_label)) },
+            placeholder = { Text(stringResource(R.string.support_description_placeholder)) },
+            supportingText = { Text(stringResource(R.string.support_description_helper)) },
+            minLines = 6,
+            maxLines = 12,
+            shape = MaterialTheme.shapes.medium,
+            colors = OutlinedTextFieldDefaults.colors(
+              focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+              unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+              focusedBorderColor = MaterialTheme.colorScheme.secondary,
+              unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            ),
+          )
+        }
+
+        item {
+          Column(modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+              value = uiState.contactEmail,
+              onValueChange = onContactEmailChange,
+              modifier = Modifier
+                .fillMaxWidth()
+                .testTag("support_email"),
+              label = { Text(stringResource(R.string.support_email_label)) },
+              placeholder = { Text(stringResource(R.string.support_email_placeholder)) },
+              leadingIcon = {
+                Icon(
+                  imageVector = Icons.Default.Email,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                )
+              },
+              singleLine = true,
+              isError = uiState.emailInvalid,
+              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+              shape = MaterialTheme.shapes.medium,
+              colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                focusedBorderColor = MaterialTheme.colorScheme.secondary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+              ),
+            )
+            if (uiState.emailInvalid) {
+              Text(
+                text = stringResource(R.string.support_email_invalid),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+              )
+            }
+          }
+        }
+
+        item {
+          Button(
+            onClick = onSend,
+            enabled = uiState.canSend,
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+            colors = ButtonDefaults.buttonColors(
+              containerColor = MaterialTheme.colorScheme.primary,
+              contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(min = 52.dp)
+              .testTag("support_send"),
+          ) {
+            if (uiState.sendState == SupportSendState.SENDING) {
+              CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.2.dp,
+                color = MaterialTheme.colorScheme.onPrimary,
+              )
+              Spacer(Modifier.width(8.dp))
+              Text(
+                text = stringResource(R.string.support_sending),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+              )
+            } else {
+              Icon(
+                imageVector = Icons.Default.Send,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(Modifier.width(8.dp))
+              Text(
+                text = stringResource(R.string.support_send_button),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+              )
+            }
+          }
+        }
+
+        if (uiState.sendState == SupportSendState.FAILED) {
+          item {
+            StatusCard(
+              isSuccess = false,
+              title = stringResource(R.string.support_failed_title),
+              body = stringResource(R.string.support_failed_body),
+              testTag = "support_failed_card",
+            )
+          }
+        }
+
+        item {
+          Text(
+            text = stringResource(R.string.support_no_auto_send),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun WhatWillBeSentCard(uiState: SupportUiState) {
+  Surface(
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.surfaceContainerLow,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    Column(
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+      Text(
+        text = stringResource(R.string.support_intro_title),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+      )
+      IntroLine(stringResource(R.string.support_intro_description))
+      IntroLine(stringResource(R.string.support_intro_app_version, uiState.appVersion))
+      IntroLine(stringResource(R.string.support_intro_device, uiState.deviceInfo))
+      val summary = uiState.errorSummary
+      if (summary == null) {
+        IntroLine(stringResource(R.string.support_intro_error_none))
+      } else {
+        IntroLine(stringResource(R.string.support_intro_error, summary))
+      }
+      val email = uiState.contactEmail.trim()
+      if (email.isEmpty()) {
+        IntroLine(stringResource(R.string.support_intro_email_none))
+      } else {
+        IntroLine(stringResource(R.string.support_intro_email, email))
+      }
+      Text(
+        text = stringResource(R.string.support_intro_privacy),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+}
+
+@Composable
+private fun IntroLine(text: String) {
+  Row(verticalAlignment = Alignment.Top) {
+    Text(
+      text = "•",
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.secondary,
+    )
+    Spacer(Modifier.width(8.dp))
+    Text(
+      text = text,
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+  }
+}
+
+@Composable
+private fun StatusCard(
+  isSuccess: Boolean,
+  title: String,
+  body: String,
+  testTag: String,
+) {
+  val container = if (isSuccess) {
+    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+  } else {
+    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+  }
+  val content = if (isSuccess) {
+    MaterialTheme.colorScheme.onSecondaryContainer
+  } else {
+    MaterialTheme.colorScheme.onErrorContainer
+  }
+
+  Surface(
+    shape = MaterialTheme.shapes.large,
+    color = container,
+    modifier = Modifier
+      .fillMaxWidth()
+      .testTag(testTag),
+  ) {
+    Row(
+      modifier = Modifier.padding(16.dp),
+      verticalAlignment = Alignment.Top,
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Icon(
+        imageVector = if (isSuccess) Icons.Default.CheckCircle else Icons.Default.Warning,
+        contentDescription = null,
+        tint = content,
+        modifier = Modifier.size(20.dp),
+      )
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.SemiBold,
+          color = content,
+        )
+        Text(
+          text = body,
+          style = MaterialTheme.typography.bodyMedium,
+          color = content,
+        )
+      }
+    }
+  }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SupportScreenPreview() {
+  LoadersTheme {
+    SupportScreenContent(
+      uiState = SupportUiState(
+        description = "",
+        appVersion = "1.0.0 (1)",
+        deviceInfo = "samsung SM-A525F, Android 14 (API 34)",
+        errorCodeName = "URL_EXPIRED",
+        errorHttpStatus = 403,
+      ),
+      onDescriptionChange = {},
+      onContactEmailChange = {},
+      onSend = {},
+      onStartNewReport = {},
+      onNavigateBack = {},
+    )
+  }
+}

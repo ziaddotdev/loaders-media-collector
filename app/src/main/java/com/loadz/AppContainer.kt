@@ -36,6 +36,7 @@ import com.loadz.engine.youtube.YouTubeDownloadProvider
 import com.loadz.engine.youtube.YouTubeFragmentPolicy
 import com.loadz.media.FfmpegMediaMerger
 import com.loadz.media.MediaStoreSaver
+import com.loadz.support.SupportFormClient
 import com.loadz.updates.OfficialComponentUpdateManager
 
 class AppContainer(context: Context) {
@@ -56,6 +57,7 @@ class AppContainer(context: Context) {
 
   val diagnosticsSettings = DiagnosticsSettings()
   val diagnosticsLog = DiagnosticsLog(settings = diagnosticsSettings)
+  val supportFormClient = SupportFormClient()
   val updateFailureStore = UpdateFailureStore(File(appContext.filesDir, "diagnostics"))
   val networkMonitor = NetworkMonitor(appContext)
   val database = LoadersDatabase.getInstance(appContext)

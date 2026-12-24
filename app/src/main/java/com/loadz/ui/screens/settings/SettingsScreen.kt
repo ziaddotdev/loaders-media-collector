@@ -49,13 +49,18 @@ import com.loadz.ui.navigation.LoadersRoute
 fun SettingsScreen(
   viewModel: SettingsViewModel,
   onNavigateToLicenses: () -> Unit,
+  onNavigateToSupport: () -> Unit = {},
   onShowMessage: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   SettingsRootScreen(
     viewModel = viewModel,
     onNavigate = { route ->
-      if (route == LoadersRoute.Licenses) onNavigateToLicenses()
+      when (route) {
+        LoadersRoute.Licenses -> onNavigateToLicenses()
+        LoadersRoute.Support -> onNavigateToSupport()
+        else -> Unit
+      }
     },
     modifier = modifier,
   )

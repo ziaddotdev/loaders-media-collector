@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Info
@@ -118,6 +119,14 @@ fun SettingsRootScreen(
           ),
           onClick = { onNavigate(LoadersRoute.SettingsAbout) },
           modifier = Modifier.testTag("settings_app_license_row"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsNavRow(
+          icon = Icons.Default.Email,
+          label = stringResource(R.string.settings_support_title),
+          supportingText = stringResource(R.string.settings_support_desc),
+          onClick = { onNavigate(LoadersRoute.Support) },
+          modifier = Modifier.testTag("settings_support_row"),
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         SettingsNavRow(
