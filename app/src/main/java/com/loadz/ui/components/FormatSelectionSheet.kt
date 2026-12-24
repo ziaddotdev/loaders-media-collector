@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MergeType
 import androidx.compose.material.icons.filled.AudioFile
@@ -34,6 +35,8 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.WarningAmber
@@ -91,6 +94,8 @@ import com.loadz.domain.model.FormatKind
 import com.loadz.domain.model.MediaFormatItem
 import com.loadz.domain.model.MediaInfoResult
 import com.loadz.domain.model.QualityPreset
+import com.loadz.domain.model.SubtitleDownloadOptions
+import com.loadz.domain.model.SubtitleMode
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.LocalIsDarkTheme
 import com.loadz.ui.theme.PillShape
@@ -110,6 +115,11 @@ fun FormatSelectionSheet(
   defaultAudioSampleRate: AudioSampleRate = AudioSampleRate.ORIGINAL,
   defaultAudioChannelMode: AudioChannelMode = AudioChannelMode.ORIGINAL,
   supportedAudioFormats: Set<AudioOutputFormat> = setOf(AudioOutputFormat.MP3, AudioOutputFormat.M4A),
+  defaultAutoDownloadSubtitles: Boolean = true,
+  defaultSubtitleMode: SubtitleMode = SubtitleMode.SIDE_CAR,
+  onStartDownloadWithSubtitles: ((ResolvedFormatSelection, QualityPreset, SubtitleDownloadOptions) -> Unit)? = null,
+  showLoadPlaylistAction: Boolean = false,
+  onLoadFullPlaylist: (() -> Unit)? = null,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   ModalBottomSheet(
@@ -131,6 +141,11 @@ fun FormatSelectionSheet(
       defaultAudioSampleRate = defaultAudioSampleRate,
       defaultAudioChannelMode = defaultAudioChannelMode,
       supportedAudioFormats = supportedAudioFormats,
+      defaultAutoDownloadSubtitles = defaultAutoDownloadSubtitles,
+      defaultSubtitleMode = defaultSubtitleMode,
+      onStartDownloadWithSubtitles = onStartDownloadWithSubtitles,
+      showLoadPlaylistAction = showLoadPlaylistAction,
+      onLoadFullPlaylist = onLoadFullPlaylist,
     )
   }
 }
@@ -149,6 +164,11 @@ fun FormatSelectionSheetContent(
   defaultAudioSampleRate: AudioSampleRate = AudioSampleRate.ORIGINAL,
   defaultAudioChannelMode: AudioChannelMode = AudioChannelMode.ORIGINAL,
   supportedAudioFormats: Set<AudioOutputFormat> = setOf(AudioOutputFormat.MP3, AudioOutputFormat.M4A),
+  defaultAutoDownloadSubtitles: Boolean = true,
+  defaultSubtitleMode: SubtitleMode = SubtitleMode.SIDE_CAR,
+  onStartDownloadWithSubtitles: ((ResolvedFormatSelection, QualityPreset, SubtitleDownloadOptions) -> Unit)? = null,
+  showLoadPlaylistAction: Boolean = false,
+  onLoadFullPlaylist: (() -> Unit)? = null,
 ) {
   val context = LocalContext.current
   val haptic = LocalHapticFeedback.current
@@ -191,6 +211,13 @@ fun FormatSelectionSheetContent(
   }
   var includeAudioWithVideo by remember(mediaInfo.sourceUrl) {
     mutableStateOf(true)
+  }
+  val hasSupportedSubtitles = mediaInfo.subtitleInfo.hasSupportedSubtitle
+  var downloadSubtitles by remember(mediaInfo.sourceUrl, defaultAutoDownloadSubtitles, hasSupportedSubtitles) {
+    mutableStateOf(defaultAutoDownloadSubtitles && hasSupportedSubtitles)
+  }
+  var subtitleMode by remember(mediaInfo.sourceUrl, defaultSubtitleMode) {
+    mutableStateOf(defaultSubtitleMode)
   }
 
   val isAudioMode = selectedPreset == QualityPreset.AUDIO_ONLY ||
@@ -342,6 +369,27 @@ fun FormatSelectionSheetContent(
               )
             }
           }
+        }
+        if (showLoadPlaylistAction && onLoadFullPlaylist != null) {
+          Spacer(modifier = Modifier.height(6.dp))
+          AssistChip(
+            onClick = {
+              haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+              onLoadFullPlaylist()
+            },
+            leadingIcon = {
+              Icon(
+                imageVector = Icons.Default.PlaylistPlay,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+              )
+            },
+            label = { Text(stringResource(R.string.playlist_load_full_action)) },
+            shape = PillShape,
+            modifier = Modifier
+              .heightIn(min = 48.dp)
+              .testTag("load_full_playlist_chip"),
+          )
         }
       }
 
@@ -549,38 +597,164 @@ fun FormatSelectionSheetContent(
                 }
               }
             } else {
-              Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .heightIn(min = 52.dp)
-                  .toggleable(
-                    value = includeAudioWithVideo,
-                    role = Role.Switch,
-                    onValueChange = {
-                      haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                      includeAudioWithVideo = it
-                    },
-                  )
-                  .testTag("include_audio_switch"),
-              ) {
-                Row(
-                  modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                  shape = MaterialTheme.shapes.medium,
+                  color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                  border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .toggleable(
+                      value = includeAudioWithVideo,
+                      role = Role.Switch,
+                      onValueChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        includeAudioWithVideo = it
+                      },
+                    )
+                    .testTag("include_audio_switch"),
                 ) {
-                  Text(
-                    text = stringResource(R.string.format_include_audio_label),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                  )
-                  Switch(
-                    checked = includeAudioWithVideo,
-                    onCheckedChange = null,
-                    modifier = Modifier.clearAndSetSemantics {},
-                  )
+                  Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                  ) {
+                    Text(
+                      text = stringResource(R.string.format_include_audio_label),
+                      style = MaterialTheme.typography.bodyMedium,
+                      modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                      checked = includeAudioWithVideo,
+                      onCheckedChange = null,
+                      modifier = Modifier.clearAndSetSemantics {},
+                    )
+                  }
+                }
+
+                // Subtitle availability & options card
+                val subInfo = mediaInfo.subtitleInfo
+                val subtitleStatusText = when {
+                  subInfo.hasArabic && subInfo.isArabicAutoOnly ->
+                    stringResource(R.string.subtitle_status_ar_auto)
+                  subInfo.hasArabic ->
+                    stringResource(R.string.subtitle_status_ar)
+                  subInfo.hasEnglish && subInfo.isEnglishAutoOnly ->
+                    stringResource(R.string.subtitle_status_en_auto)
+                  subInfo.hasEnglish ->
+                    stringResource(R.string.subtitle_status_en)
+                  else ->
+                    stringResource(R.string.subtitle_status_none)
+                }
+                val subSegmentedColors = SegmentedButtonDefaults.colors(
+                  activeContainerColor = MaterialTheme.colorScheme.secondary,
+                  activeContentColor = MaterialTheme.colorScheme.onSecondary,
+                  inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                  inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+                )
+                Surface(
+                  shape = MaterialTheme.shapes.medium,
+                  color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                  border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("format_subtitles_card"),
+                ) {
+                  Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                  ) {
+                    Row(
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .toggleable(
+                          value = downloadSubtitles && hasSupportedSubtitles,
+                          enabled = hasSupportedSubtitles,
+                          role = Role.Switch,
+                          onValueChange = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            downloadSubtitles = it
+                          },
+                        )
+                        .testTag("format_subtitles_switch"),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                      Icon(
+                        imageVector = Icons.Default.Subtitles,
+                        contentDescription = null,
+                        tint = if (hasSupportedSubtitles) {
+                          MaterialTheme.colorScheme.secondary
+                        } else {
+                          MaterialTheme.colorScheme.outline
+                        },
+                        modifier = Modifier.size(20.dp),
+                      )
+                      Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                          text = stringResource(R.string.subtitle_section_title),
+                          style = MaterialTheme.typography.bodyMedium,
+                          fontWeight = FontWeight.Medium,
+                          color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                          text = subtitleStatusText,
+                          style = MaterialTheme.typography.bodySmall,
+                          color = if (hasSupportedSubtitles) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                          } else {
+                            MaterialTheme.colorScheme.outline
+                          },
+                          modifier = Modifier.testTag("format_subtitle_status"),
+                        )
+                      }
+                      Switch(
+                        checked = downloadSubtitles && hasSupportedSubtitles,
+                        enabled = hasSupportedSubtitles,
+                        onCheckedChange = null,
+                        modifier = Modifier.clearAndSetSemantics {},
+                      )
+                    }
+
+                    if (hasSupportedSubtitles && downloadSubtitles) {
+                      SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                          selected = subtitleMode == SubtitleMode.SIDE_CAR,
+                          onClick = { subtitleMode = SubtitleMode.SIDE_CAR },
+                          shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                          colors = subSegmentedColors,
+                          label = {
+                            Text(
+                              text = stringResource(R.string.subtitle_mode_sidecar),
+                              maxLines = 1,
+                              overflow = TextOverflow.Ellipsis,
+                            )
+                          },
+                          modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("format_subtitle_mode_sidecar"),
+                        )
+                        SegmentedButton(
+                          selected = subtitleMode == SubtitleMode.EMBED,
+                          onClick = { subtitleMode = SubtitleMode.EMBED },
+                          shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                          colors = subSegmentedColors,
+                          label = {
+                            Text(
+                              text = stringResource(R.string.subtitle_mode_embed),
+                              maxLines = 1,
+                              overflow = TextOverflow.Ellipsis,
+                            )
+                          },
+                          modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("format_subtitle_mode_embed"),
+                        )
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -831,7 +1005,16 @@ fun FormatSelectionSheetContent(
               onClick = {
                 resolvedSelection?.let {
                   haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                  onStartDownload(it, selectedPreset)
+                  val subOptions = SubtitleDownloadOptions(
+                    enabled = !isAudioMode && downloadSubtitles && hasSupportedSubtitles,
+                    mode = subtitleMode,
+                    languageTag = mediaInfo.subtitleInfo.preferredLanguageTag,
+                  )
+                  if (onStartDownloadWithSubtitles != null) {
+                    onStartDownloadWithSubtitles(it, selectedPreset, subOptions)
+                  } else {
+                    onStartDownload(it, selectedPreset)
+                  }
                 }
               },
               shape = PillShape,

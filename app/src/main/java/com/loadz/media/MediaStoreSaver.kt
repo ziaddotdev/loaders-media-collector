@@ -74,6 +74,101 @@ class MediaStoreSaver(private val context: Context) {
     }
   }
 
+  suspend fun saveSidecarSubtitle(
+    sourceFile: File,
+    desiredBaseName: String,
+    languageTag: String?,
+    subtitleExt: String,
+    settings: AppSettings,
+  ): Result<String> = withContext(Dispatchers.IO) {
+    if (!sourceFile.exists() || sourceFile.length() == 0L) {
+      return@withContext Result.failure(IllegalStateException("Subtitle file is missing or empty"))
+    }
+    val ext = subtitleExt.lowercase().trimStart('.').ifBlank { "srt" }
+    val cleanLang = languageTag?.trim()?.replace(Regex("[^a-zA-Z0-9_-]"), "")?.takeIf { it.isNotEmpty() }
+    val baseWithLang = if (cleanLang != null) {
+      "${Formatters.sanitizeFileName(desiredBaseName)}.$cleanLang"
+    } else {
+      Formatters.sanitizeFileName(desiredBaseName)
+    }
+    val mimeType = mimeTypeForExtension(ext, isAudioOnly = false)
+
+    return@withContext try {
+      when {
+        settings.saveLocationMode == SaveLocationMode.CUSTOM_SAF && !settings.customSafTreeUri.isNullOrBlank() -> {
+          saveToSafTree(sourceFile, Uri.parse(settings.customSafTreeUri), baseWithLang, ext, mimeType)
+        }
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
+          saveSubtitleViaMediaStore(sourceFile, baseWithLang, ext, mimeType, settings.saveLocationMode)
+        }
+        else -> {
+          saveToLegacyPublicOrAppDir(sourceFile, baseWithLang, ext, mimeType, isAudioOnly = false, mode = settings.saveLocationMode)
+        }
+      }
+    } catch (t: Throwable) {
+      Result.failure(t)
+    }
+  }
+
+  @RequiresApi(Build.VERSION_CODES.Q)
+  private fun saveSubtitleViaMediaStore(
+    sourceFile: File,
+    baseName: String,
+    ext: String,
+    mimeType: String,
+    mode: SaveLocationMode,
+  ): Result<String> {
+    val resolver = appContext.contentResolver
+    val candidates = if (mode == SaveLocationMode.MOVIES) {
+      listOf(
+        MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to "${Environment.DIRECTORY_MOVIES}/LOADERS",
+        MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to "${Environment.DIRECTORY_DOWNLOADS}/LOADERS",
+      )
+    } else {
+      listOf(
+        MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to "${Environment.DIRECTORY_DOWNLOADS}/LOADERS",
+      )
+    }
+
+    var lastErr: Throwable? = null
+    for ((collection, relativePath) in candidates) {
+      val nowSeconds = System.currentTimeMillis() / 1000L
+      var insertedUri: Uri? = null
+      for (attempt in 0..5) {
+        val candidateName = if (attempt == 0) "$baseName.$ext" else "$baseName ($attempt).$ext"
+        val values = ContentValues().apply {
+          put(MediaStore.MediaColumns.DISPLAY_NAME, candidateName)
+          put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+          put(MediaStore.MediaColumns.DATE_ADDED, nowSeconds)
+          put(MediaStore.MediaColumns.DATE_MODIFIED, nowSeconds)
+          put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+          put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        insertedUri = runCatching { resolver.insert(collection, values) }.getOrNull()
+        if (insertedUri != null) break
+      }
+      val itemUri = insertedUri ?: continue
+      try {
+        resolver.openOutputStream(itemUri)?.use { out ->
+          FileInputStream(sourceFile).use { input ->
+            input.copyTo(out, bufferSize = 32 * 1024)
+          }
+          out.flush()
+        } ?: error("Cannot open MediaStore output stream")
+        val completeValues = ContentValues().apply {
+          put(MediaStore.MediaColumns.IS_PENDING, 0)
+          put(MediaStore.MediaColumns.DATE_MODIFIED, System.currentTimeMillis() / 1000L)
+        }
+        resolver.update(itemUri, completeValues, null, null)
+        return Result.success(itemUri.toString())
+      } catch (t: Throwable) {
+        runCatching { resolver.delete(itemUri, null, null) }
+        lastErr = t
+      }
+    }
+    return Result.failure(lastErr ?: IllegalStateException("Could not save sidecar subtitle"))
+  }
+
   fun inspectLocalUriMetadata(sourceUri: Uri, fallbackMimeType: String? = null): LocalUriMetadata? {
     if (!sourceUri.scheme.equals("content", ignoreCase = true)) return null
     val resolver = appContext.contentResolver
@@ -654,6 +749,9 @@ class MediaStoreSaver(private val context: Context) {
         "aac" -> "audio/aac"
         "flac" -> "audio/flac"
         "wav" -> "audio/wav"
+        "srt" -> "application/x-subrip"
+        "vtt" -> "text/vtt"
+        "ass" -> "text/plain"
         else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.lowercase())
           ?: if (isAudioOnly) "audio/mp4" else "video/mp4"
       }

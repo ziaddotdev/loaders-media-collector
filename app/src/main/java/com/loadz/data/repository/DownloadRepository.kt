@@ -9,6 +9,7 @@ import com.loadz.domain.model.AudioSampleRate
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
 import com.loadz.domain.model.QualityPreset
+import com.loadz.domain.model.SubtitleMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -23,6 +24,9 @@ class DownloadRepository(private val dao: DownloadTaskDao) {
   }
 
   suspend fun getTask(id: String): DownloadTaskRecord? = dao.getTaskById(id)?.toDomain()
+
+  suspend fun getTasksByPlaylistId(playlistId: String): List<DownloadTaskRecord> =
+    dao.getTasksByPlaylistId(playlistId).map { it.toDomain() }
 
   suspend fun getInterruptedTasks(): List<DownloadTaskRecord> =
     dao.getInterruptedActiveTasks().map { it.toDomain() }
@@ -87,6 +91,13 @@ fun DownloadTaskEntity.toDomain(): DownloadTaskRecord = DownloadTaskRecord(
   audioBitratePreset = runCatching { AudioBitratePreset.valueOf(audioBitratePreset) }.getOrDefault(AudioBitratePreset.ORIGINAL),
   audioSampleRate = runCatching { AudioSampleRate.valueOf(audioSampleRate) }.getOrDefault(AudioSampleRate.ORIGINAL),
   audioChannelMode = runCatching { AudioChannelMode.valueOf(audioChannelMode) }.getOrDefault(AudioChannelMode.ORIGINAL),
+  playlistId = playlistId,
+  playlistTitle = playlistTitle,
+  playlistIndex = playlistIndex,
+  downloadSubtitles = downloadSubtitles,
+  subtitleMode = runCatching { SubtitleMode.valueOf(subtitleMode) }.getOrDefault(SubtitleMode.SIDE_CAR),
+  subtitleLanguage = subtitleLanguage,
+  subtitleSidecarUri = subtitleSidecarUri,
 )
 
 fun DownloadTaskRecord.toEntity(): DownloadTaskEntity = DownloadTaskEntity(
@@ -123,4 +134,11 @@ fun DownloadTaskRecord.toEntity(): DownloadTaskEntity = DownloadTaskEntity(
   audioBitratePreset = audioBitratePreset.name,
   audioSampleRate = audioSampleRate.name,
   audioChannelMode = audioChannelMode.name,
+  playlistId = playlistId,
+  playlistTitle = playlistTitle,
+  playlistIndex = playlistIndex,
+  downloadSubtitles = downloadSubtitles,
+  subtitleMode = subtitleMode.name,
+  subtitleLanguage = subtitleLanguage,
+  subtitleSidecarUri = subtitleSidecarUri,
 )

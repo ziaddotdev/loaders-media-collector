@@ -8,6 +8,7 @@ import com.loadz.R
 import com.loadz.browser.domain.BrowserRepository
 import com.loadz.browser.engine.BrowserWebViewFactory
 import com.loadz.core.AppError
+import com.loadz.core.ErrorCode
 import com.loadz.data.repository.DownloadRepository
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.engine.DownloadEngine
@@ -25,6 +26,7 @@ import com.loadz.domain.model.LanguagePreference
 import com.loadz.domain.model.QualityPreset
 import com.loadz.domain.model.SaveLocationMode
 import com.loadz.domain.model.SearchEngineOption
+import com.loadz.domain.model.SubtitleMode
 import com.loadz.domain.model.ThemeMode
 import com.loadz.domain.updates.ComponentUpdateManager
 import com.loadz.domain.updates.UpdateProgressState
@@ -214,6 +216,14 @@ class SettingsViewModel(
 
   fun setCleanupTempFiles(enabled: Boolean) = viewModelScope.launch {
     settingsDataStore.setCleanupTempFiles(enabled)
+  }
+
+  fun setAutoDownloadSubtitles(enabled: Boolean) = viewModelScope.launch {
+    settingsDataStore.setAutoDownloadSubtitles(enabled)
+  }
+
+  fun setSubtitleMode(mode: SubtitleMode) = viewModelScope.launch {
+    settingsDataStore.setSubtitleMode(mode)
   }
 
   fun setWifiOnlyUpdates(enabled: Boolean) = viewModelScope.launch {

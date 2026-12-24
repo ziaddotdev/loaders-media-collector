@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.loadz.R
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
+import com.loadz.domain.model.PlaylistProgressSummary
+import com.loadz.domain.format.PlaylistAndSubtitleRules
 import com.loadz.download.DownloadQueueManager
 import com.loadz.media.MediaStoreSaver
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +41,7 @@ data class DownloadsUiState(
   val searchQuery: String = "",
   val sort: DownloadSort = DownloadSort.NEWEST,
   val tasks: List<DownloadTaskRecord> = emptyList(),
+  val playlistSummaries: List<PlaylistProgressSummary> = emptyList(),
   val totalTaskCount: Int = 0,
   val totalCompletedCount: Int = 0,
   val filterMatchCountBeforeSearch: Int = 0,
@@ -151,11 +154,14 @@ class DownloadsViewModel(
     val completedTasks = allTasks.filter { it.status == DownloadStatus.COMPLETED }
     val completedIds = completedTasks.map { it.id }.toSet()
 
+    val playlistSummaries = PlaylistAndSubtitleRules.computePlaylistSummaries(allTasks)
+
     DownloadsUiState(
       filter = controls.filter,
       searchQuery = query,
       sort = controls.sort,
       tasks = sorted,
+      playlistSummaries = playlistSummaries,
       totalTaskCount = allTasks.size,
       totalCompletedCount = completedTasks.size,
       filterMatchCountBeforeSearch = filterMatched.size,
@@ -262,6 +268,8 @@ class DownloadsViewModel(
   fun resume(taskId: String) = queueManager.resume(taskId)
   fun retry(taskId: String) = queueManager.retry(taskId)
   fun cancel(taskId: String) = queueManager.cancel(taskId)
+  fun pausePlaylist(playlistId: String) = queueManager.pausePlaylist(playlistId)
+  fun resumePlaylist(playlistId: String) = queueManager.resumePlaylist(playlistId)
 
   fun deleteTask(taskId: String, deleteSavedFile: Boolean) {
     queueManager.deleteTask(taskId, deleteSavedFile)

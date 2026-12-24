@@ -73,6 +73,72 @@ data class MediaInfoResult(
   val requiresMergeHint: Boolean = formats.none { it.kind == FormatKind.VIDEO_WITH_AUDIO } &&
     hasVideoAvailable &&
     hasAudioAvailable,
+  val subtitleInfo: SubtitleInfo = SubtitleInfo(),
+)
+
+data class SubtitleInfo(
+  val availableLanguages: List<String> = emptyList(),
+  val manualLanguages: List<String> = emptyList(),
+  val autoLanguages: List<String> = emptyList(),
+  val hasArabic: Boolean = false,
+  val hasEnglish: Boolean = false,
+  val isArabicAutoOnly: Boolean = false,
+  val isEnglishAutoOnly: Boolean = false,
+  val preferredLanguageTag: String? = null,
+) {
+  val hasSupportedSubtitle: Boolean get() = hasArabic || hasEnglish
+  val hasAnySubtitles: Boolean get() = hasArabic || hasEnglish || availableLanguages.isNotEmpty()
+  val preferredLanguageCode: String?
+    get() = when {
+      hasArabic -> "ar"
+      hasEnglish -> "en"
+      else -> null
+    }
+  val isPreferredAutoOnly: Boolean
+    get() = when (preferredLanguageCode) {
+      "ar" -> isArabicAutoOnly
+      "en" -> isEnglishAutoOnly
+      else -> false
+    }
+}
+
+data class SubtitleDownloadOptions(
+  val enabled: Boolean,
+  val mode: SubtitleMode = SubtitleMode.SIDE_CAR,
+  val languageTag: String? = null,
+)
+
+data class PlaylistEntry(
+  val id: String,
+  val url: String,
+  val title: String,
+  val uploader: String? = null,
+  val durationSeconds: Long? = null,
+  val thumbnailUrl: String? = null,
+  val index: Int = 0,
+)
+
+data class PlaylistInfoResult(
+  val playlistId: String,
+  val title: String,
+  val uploader: String? = null,
+  val sourceUrl: String,
+  val entries: List<PlaylistEntry>,
+)
+
+data class PlaylistProgressSummary(
+  val playlistId: String,
+  val title: String,
+  val total: Int,
+  val completed: Int,
+  val remaining: Int,
+  val pausedOrStopped: Int,
+  val active: Int,
+  val isAnyActive: Boolean,
+  val canPauseAll: Boolean,
+  val canResumeAll: Boolean,
+  val progressPercent: Float,
+  val updatedAt: Long,
 )
 
 data class DownloadRequest(
@@ -99,6 +165,9 @@ data class DownloadRequest(
   val audioBitratePreset: AudioBitratePreset = AudioBitratePreset.ORIGINAL,
   val audioSampleRate: AudioSampleRate = AudioSampleRate.ORIGINAL,
   val audioChannelMode: AudioChannelMode = AudioChannelMode.ORIGINAL,
+  val downloadSubtitles: Boolean = false,
+  val subtitleMode: SubtitleMode = SubtitleMode.SIDE_CAR,
+  val subtitleLanguage: String? = null,
 )
 
 data class DownloadProgressEvent(
@@ -147,6 +216,13 @@ data class DownloadTaskRecord(
   val audioBitratePreset: AudioBitratePreset = AudioBitratePreset.ORIGINAL,
   val audioSampleRate: AudioSampleRate = AudioSampleRate.ORIGINAL,
   val audioChannelMode: AudioChannelMode = AudioChannelMode.ORIGINAL,
+  val playlistId: String? = null,
+  val playlistTitle: String? = null,
+  val playlistIndex: Int? = null,
+  val downloadSubtitles: Boolean = false,
+  val subtitleMode: SubtitleMode = SubtitleMode.SIDE_CAR,
+  val subtitleLanguage: String? = null,
+  val subtitleSidecarUri: String? = null,
 )
 
 data class EngineInfo(

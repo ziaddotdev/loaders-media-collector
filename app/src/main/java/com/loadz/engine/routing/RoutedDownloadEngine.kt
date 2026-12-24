@@ -9,6 +9,7 @@ import com.loadz.domain.model.DownloadRequest
 import com.loadz.domain.model.EngineInfo
 import com.loadz.domain.model.MediaFormatItem
 import com.loadz.domain.model.MediaInfoResult
+import com.loadz.domain.model.PlaylistInfoResult
 import com.loadz.engine.YtDlpDownloadEngine
 import com.loadz.engine.pinterest.PinterestDiagnostics
 import com.loadz.engine.pinterest.PinterestDownloadProvider
@@ -64,6 +65,15 @@ class RoutedDownloadEngine(
     val provider = resolveProvider(url)
     diagnosticsLog.log("Router", "Fresh extract -> ${provider.platformType} (${provider.providerKey})")
     return provider.extractMedia(url, forceRefresh = true)
+  }
+
+  override suspend fun extractPlaylist(url: String): PlaylistInfoResult {
+    if (PlatformRouter.classify(url) == PlatformType.PINTEREST && PinterestFeatureConfig.isTemporarilyPaused) {
+      diagnosticsLog.log("Router", "Pinterest playlist extract blocked (temporarily paused)")
+      throw AppError(ErrorCode.PINTEREST_PAUSED, "Pinterest support is temporarily paused")
+    }
+    diagnosticsLog.log("Router", "Extract playlist -> ${PlatformRouter.classify(url)}")
+    return ytDlpEngine.extractPlaylist(url)
   }
 
   override fun invalidateExtractCache(url: String) {

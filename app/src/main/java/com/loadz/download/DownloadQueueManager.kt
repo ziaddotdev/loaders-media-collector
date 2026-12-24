@@ -27,7 +27,11 @@ import com.loadz.domain.model.FailurePhase
 import com.loadz.domain.updates.UpdateFailureStore
 import com.loadz.domain.model.FormatKind
 import com.loadz.domain.model.MediaInfoResult
+import com.loadz.domain.model.PlaylistEntry
+import com.loadz.domain.model.PlaylistInfoResult
 import com.loadz.domain.model.QualityPreset
+import com.loadz.domain.model.SubtitleDownloadOptions
+import com.loadz.domain.model.SubtitleMode
 import com.loadz.engine.YtDlpDownloadEngine
 import com.loadz.media.FfmpegMediaMerger
 import com.loadz.media.MediaStoreSaver
@@ -185,6 +189,7 @@ class DownloadQueueManager(
     mediaInfo: MediaInfoResult,
     selection: ResolvedFormatSelection,
     preset: QualityPreset,
+    subtitleOptions: SubtitleDownloadOptions? = null,
   ): Result<String> {
     val taskId = UUID.randomUUID().toString()
     val tempDir = SafeNetworkGuard.resolveConfinedChild(
@@ -197,6 +202,19 @@ class DownloadQueueManager(
     if (selection.estimatedTotalBytes != null && availableBytes < requiredBytes) {
       tempDir.deleteRecursively()
       return Result.failure(AppError(ErrorCode.INSUFFICIENT_STORAGE))
+    }
+
+    val settings = settingsDataStore.currentSettings()
+    val effectiveDownloadSubs = if (selection.isAudioOnly) {
+      false
+    } else {
+      subtitleOptions?.enabled ?: settings.autoDownloadSubtitles
+    }
+    val effectiveSubMode = subtitleOptions?.mode ?: settings.subtitleMode
+    val effectiveSubLang = if (effectiveDownloadSubs) {
+      mediaInfo.subtitleInfo.preferredLanguageTag
+    } else {
+      null
     }
 
     val safeBaseName = Formatters.sanitizeFileName(mediaInfo.title)
@@ -235,13 +253,174 @@ class DownloadQueueManager(
       audioBitratePreset = selection.audioBitratePreset,
       audioSampleRate = selection.audioSampleRate,
       audioChannelMode = selection.audioChannelMode,
+      downloadSubtitles = effectiveDownloadSubs && !effectiveSubLang.isNullOrBlank(),
+      subtitleMode = effectiveSubMode,
+      subtitleLanguage = effectiveSubLang,
     )
 
     downloadRepository.upsert(record)
-    diagnosticsLog.log("Queue", "Enqueued task $taskId (${selection.qualityLabel}, expectsAudio=${selection.expectsAudio})")
+    diagnosticsLog.log(
+      "Queue",
+      "Enqueued task $taskId (${selection.qualityLabel}, expectsAudio=${selection.expectsAudio}, sub=${record.subtitleLanguage ?: "none"}/${record.subtitleMode})",
+    )
     DownloadForegroundService.start(appContext)
     launchTaskWorker(record, isResume = false)
     return Result.success(taskId)
+  }
+
+  suspend fun enqueuePlaylist(
+    playlist: PlaylistInfoResult,
+    selectedEntries: List<PlaylistEntry>,
+    preset: QualityPreset,
+    downloadSubtitles: Boolean,
+    subtitleMode: SubtitleMode,
+  ): Result<List<String>> {
+    if (selectedEntries.isEmpty()) {
+      return Result.success(emptyList())
+    }
+    val settings = settingsDataStore.currentSettings()
+    val isAudioOnly = preset == QualityPreset.AUDIO_ONLY
+    val effectiveDownloadSubs = downloadSubtitles && !isAudioOnly
+    val now = System.currentTimeMillis()
+    val playlistId = playlist.playlistId.ifBlank { UUID.randomUUID().toString() }
+    val derivedExtractor = if (
+      playlist.sourceUrl.contains("youtube", ignoreCase = true) ||
+      playlist.sourceUrl.contains("youtu.be", ignoreCase = true)
+    ) {
+      "youtube"
+    } else {
+      "playlist"
+    }
+    val defaultContainer = if (isAudioOnly) {
+      settings.audioOutputFormat.ext
+    } else {
+      "mp4"
+    }
+    val qualityLabel = when (preset) {
+      QualityPreset.AUDIO_ONLY -> settings.audioOutputFormat.name
+      QualityPreset.BEST_MP4 -> "Best MP4"
+      else -> "Best"
+    }
+
+    val records = selectedEntries.mapIndexed { idx, entry ->
+      val taskId = UUID.randomUUID().toString()
+      val tempDir = SafeNetworkGuard.resolveConfinedChild(
+        File(appContext.filesDir, "downloads_temp"),
+        taskId,
+      ).apply { mkdirs() }
+      val safeBaseName = Formatters.sanitizeFileName(entry.title.ifBlank { "video_${idx + 1}" })
+      DownloadTaskRecord(
+        id = taskId,
+        sourceUrl = entry.url,
+        extractorKey = derivedExtractor,
+        title = entry.title.ifBlank { entry.url },
+        thumbnailUrl = entry.thumbnailUrl,
+        durationSeconds = entry.durationSeconds,
+        selectedFormatId = "",
+        videoFormatId = null,
+        audioFormatId = null,
+        container = defaultContainer,
+        qualityLabel = qualityLabel,
+        isAudioOnly = isAudioOnly,
+        requiresMerge = false,
+        outputFileName = safeBaseName,
+        temporaryFilePath = tempDir.absolutePath,
+        finalUri = null,
+        status = DownloadStatus.QUEUED,
+        progressPercent = 0f,
+        downloadedBytes = 0L,
+        estimatedTotalBytes = null,
+        speedBytesPerSecond = null,
+        etaSeconds = null,
+        supportsResume = true,
+        createdAt = now + idx,
+        updatedAt = now + idx,
+        lastErrorCode = null,
+        lastErrorMessage = null,
+        expectsAudio = !isAudioOnly,
+        preset = preset,
+        audioOutputFormat = settings.audioOutputFormat,
+        audioBitratePreset = settings.audioBitratePreset,
+        audioSampleRate = settings.audioSampleRate,
+        audioChannelMode = settings.audioChannelMode,
+        playlistId = playlistId,
+        playlistTitle = playlist.title,
+        playlistIndex = entry.index.takeIf { it > 0 } ?: (idx + 1),
+        downloadSubtitles = effectiveDownloadSubs,
+        subtitleMode = subtitleMode,
+        subtitleLanguage = null,
+      )
+    }
+
+    records.forEach { downloadRepository.upsert(it) }
+    diagnosticsLog.log(
+      "Queue",
+      "Enqueued playlist $playlistId (${records.size} items, preset=$preset, subs=$effectiveDownloadSubs/$subtitleMode)",
+    )
+    DownloadForegroundService.start(appContext)
+    records.forEach { launchTaskWorker(it, isResume = false) }
+    return Result.success(records.map { it.id })
+  }
+
+  fun pausePlaylist(playlistId: String) {
+    scope.launch {
+      val tasks = downloadRepository.getTasksByPlaylistId(playlistId)
+      val toPause = tasks.filter { !it.status.isTerminal && it.status != DownloadStatus.PAUSED }
+      toPause.forEach { task ->
+        downloadEngine.pause(task.id)
+        runningJobs[task.id]?.cancel()
+        runningJobs.remove(task.id)
+        liveProgress.update { it - task.id }
+        val latest = downloadRepository.getTask(task.id) ?: return@forEach
+        if (!latest.status.isTerminal) {
+          downloadRepository.upsert(
+            latest.copy(
+              status = DownloadStatus.PAUSED,
+              speedBytesPerSecond = null,
+              etaSeconds = null,
+              updatedAt = System.currentTimeMillis(),
+            ),
+          )
+        }
+      }
+      diagnosticsLog.log("Queue", "Paused ${toPause.size} tasks in playlist $playlistId")
+    }
+  }
+
+  fun resumePlaylist(playlistId: String) {
+    scope.launch {
+      val tasks = downloadRepository.getTasksByPlaylistId(playlistId)
+        .filter {
+          it.status == DownloadStatus.PAUSED ||
+            it.status == DownloadStatus.FAILED ||
+            it.status == DownloadStatus.CANCELLED ||
+            it.status == DownloadStatus.RESUME_UNSUPPORTED
+        }
+        .sortedBy { it.playlistIndex ?: Int.MAX_VALUE }
+      if (tasks.isEmpty()) return@launch
+
+      val now = System.currentTimeMillis()
+      val updatedList = tasks.map { task ->
+        val canResumePartial = task.status == DownloadStatus.PAUSED &&
+          task.downloadedBytes > 0L &&
+          task.selectedFormatId.isNotBlank()
+        val updated = task.copy(
+          status = DownloadStatus.QUEUED,
+          speedBytesPerSecond = null,
+          etaSeconds = null,
+          lastErrorCode = null,
+          lastErrorMessage = null,
+          updatedAt = now,
+        )
+        downloadRepository.upsert(updated)
+        updated to canResumePartial
+      }
+      DownloadForegroundService.start(appContext)
+      updatedList.forEach { (task, isResume) ->
+        launchTaskWorker(task, isResume = isResume)
+      }
+      diagnosticsLog.log("Queue", "Resumed ${updatedList.size} tasks in playlist $playlistId")
+    }
   }
 
   fun pause(taskId: String) {
@@ -339,6 +518,9 @@ class DownloadQueueManager(
         if (deleteSavedFile && !current.finalUri.isNullOrBlank()) {
           mediaStoreSaver.delete(current.finalUri)
         }
+        if (deleteSavedFile && !current.subtitleSidecarUri.isNullOrBlank()) {
+          mediaStoreSaver.delete(current.subtitleSidecarUri)
+        }
         confinedTaskTempDir(current)?.let { mediaMerger.cleanupTemporaryFiles(it) }
       }
       downloadRepository.deleteTask(taskId)
@@ -392,12 +574,34 @@ class DownloadQueueManager(
     }
 
     val savedUri = saveResult.getOrThrow()
+    var savedSubtitleUri = task.subtitleSidecarUri
+    if (task.downloadSubtitles && task.subtitleMode == SubtitleMode.SIDE_CAR && !task.isAudioOnly) {
+      val sidecarFile = findSidecarSubtitleFile(confinedTaskTempDir(task))
+      if (sidecarFile != null) {
+        val subResult = mediaStoreSaver.saveSidecarSubtitle(
+          sourceFile = sidecarFile,
+          desiredBaseName = task.outputFileName,
+          languageTag = task.subtitleLanguage ?: "ar",
+          subtitleExt = sidecarFile.extension.lowercase(Locale.US).ifBlank { "srt" },
+          settings = settings,
+        )
+        if (subResult.isSuccess) {
+          savedSubtitleUri = subResult.getOrNull()
+        } else {
+          diagnosticsLog.log(
+            "Queue",
+            "Sidecar subtitle save failed for task $taskId: ${subResult.exceptionOrNull()?.message}",
+          )
+        }
+      }
+    }
     if (settings.cleanupTempFiles) {
       confinedTaskTempDir(task)?.let { mediaMerger.cleanupTemporaryFiles(it) }
     }
     downloadRepository.upsert(
       task.copy(
         finalUri = savedUri,
+        subtitleSidecarUri = savedSubtitleUri,
         container = producedExt,
         updatedAt = System.currentTimeMillis(),
       ),
@@ -421,16 +625,43 @@ class DownloadQueueManager(
 
     val candidates = root.listFiles().orEmpty()
       .filter { file ->
+        val lower = file.name.lowercase(Locale.US)
         file.isFile &&
           file.length() > 0L &&
-          !file.name.endsWith(".part", true) &&
-          !file.name.endsWith(".ytdl", true) &&
-          ".temp." !in file.name.lowercase() &&
-          ".tmp." !in file.name.lowercase()
+          !lower.endsWith(".part") &&
+          !lower.endsWith(".ytdl") &&
+          !lower.endsWith(".srt") &&
+          !lower.endsWith(".vtt") &&
+          !lower.endsWith(".ass") &&
+          ".temp." !in lower &&
+          ".tmp." !in lower
       }
     if (candidates.isEmpty()) return null
     return candidates.firstOrNull { it.extension.equals(task.container, ignoreCase = true) }
       ?: candidates.maxByOrNull { it.length() }
+  }
+
+  private fun findSidecarSubtitleFile(root: File?): File? {
+    if (root == null || !root.exists() || !root.isDirectory) return null
+    return root.listFiles().orEmpty()
+      .filter { file ->
+        val lower = file.name.lowercase(Locale.US)
+        file.isFile &&
+          file.length() > 0L &&
+          !lower.endsWith(".part") &&
+          !lower.endsWith(".ytdl") &&
+          ".temp." !in lower &&
+          ".tmp." !in lower &&
+          (lower.endsWith(".srt") || lower.endsWith(".vtt") || lower.endsWith(".ass"))
+      }
+      .maxByOrNull {
+        when (it.extension.lowercase(Locale.US)) {
+          "srt" -> 3
+          "vtt" -> 2
+          "ass" -> 1
+          else -> 0
+        }
+      }
   }
 
   fun getPlayableUriString(task: DownloadTaskRecord): String? {
@@ -658,7 +889,84 @@ class DownloadQueueManager(
       }
     }
 
-    var activeRequest = buildDownloadRequest(currentTask, isResume)
+    var effectiveIsResume = isResume
+    if (currentTask.selectedFormatId.isBlank()) {
+      downloadRepository.updateProgress(
+        id = taskId,
+        status = DownloadStatus.EXTRACTING,
+        progressPercent = currentTask.progressPercent,
+        downloadedBytes = currentTask.downloadedBytes,
+        estimatedTotalBytes = currentTask.estimatedTotalBytes,
+        speedBps = null,
+        etaSeconds = null,
+      )
+      val freshMedia = try {
+        downloadEngine.extractMediaFresh(currentTask.sourceUrl)
+      } catch (c: CancellationException) {
+        throw c
+      } catch (t: Throwable) {
+        failTask(currentTask, AppError.fromEngineThrowable(t))
+        return
+      }
+      val checkAfterExtract = downloadRepository.getTask(taskId) ?: return
+      if (checkAfterExtract.status == DownloadStatus.CANCELLED || checkAfterExtract.status == DownloadStatus.PAUSED) {
+        return
+      }
+      val resolved = FormatSelectionRules.resolvePreset(
+        mediaInfo = freshMedia,
+        preset = currentTask.preset,
+        preferredContainer = settings.preferredContainer,
+        audioOutputFormat = currentTask.audioOutputFormat,
+        includeAudioWithVideo = currentTask.expectsAudio,
+        audioBitratePreset = currentTask.audioBitratePreset,
+        audioSampleRate = currentTask.audioSampleRate,
+        audioChannelMode = currentTask.audioChannelMode,
+      )
+      if (resolved == null) {
+        val code = if (!currentTask.isAudioOnly && currentTask.expectsAudio &&
+          FormatSelectionRules.hasVideoFormats(freshMedia) &&
+          !FormatSelectionRules.hasAnyAudioSource(freshMedia)
+        ) {
+          ErrorCode.SOURCE_NO_AUDIO
+        } else {
+          ErrorCode.NO_SUITABLE_FORMAT
+        }
+        failTask(currentTask, AppError(code, "No matching format available for playlist entry"))
+        return
+      }
+      val resolvedSubLang = if (currentTask.downloadSubtitles && !resolved.isAudioOnly) {
+        freshMedia.subtitleInfo.preferredLanguageTag
+      } else {
+        null
+      }
+      val safeBaseName = Formatters.sanitizeFileName(freshMedia.title.ifBlank { currentTask.title })
+      currentTask = checkAfterExtract.copy(
+        title = freshMedia.title.ifBlank { currentTask.title },
+        extractorKey = freshMedia.extractorKey.ifBlank { currentTask.extractorKey },
+        thumbnailUrl = freshMedia.thumbnailUrl ?: currentTask.thumbnailUrl,
+        durationSeconds = freshMedia.durationSeconds ?: currentTask.durationSeconds,
+        outputFileName = safeBaseName,
+        selectedFormatId = resolved.selectedFormatId,
+        videoFormatId = resolved.videoFormatId,
+        audioFormatId = resolved.audioFormatId,
+        container = resolved.container,
+        qualityLabel = resolved.qualityLabel,
+        isAudioOnly = resolved.isAudioOnly,
+        requiresMerge = resolved.requiresMerge,
+        expectsAudio = resolved.expectsAudio,
+        estimatedTotalBytes = resolved.estimatedTotalBytes,
+        audioOutputFormat = resolved.audioOutputFormat,
+        audioBitratePreset = resolved.audioBitratePreset,
+        audioSampleRate = resolved.audioSampleRate,
+        audioChannelMode = resolved.audioChannelMode,
+        subtitleLanguage = resolvedSubLang,
+        updatedAt = System.currentTimeMillis(),
+      )
+      downloadRepository.upsert(currentTask)
+      effectiveIsResume = false
+    }
+
+    var activeRequest = buildDownloadRequest(currentTask, effectiveIsResume)
     downloadRepository.updateProgress(
       id = taskId,
       status = DownloadStatus.DOWNLOADING,
@@ -669,7 +977,7 @@ class DownloadQueueManager(
       etaSeconds = null,
     )
 
-    var downloadResult = if (isResume) {
+    var downloadResult = if (effectiveIsResume) {
       downloadEngine.resume(activeRequest, progressHandler)
     } else {
       downloadEngine.startDownload(activeRequest, progressHandler)
@@ -821,7 +1129,10 @@ class DownloadQueueManager(
       return
     }
 
-    if (!latest.isAudioOnly && latest.container.equals("mp4", ignoreCase = true)) {
+    val hasEmbeddedSubtitles = latest.downloadSubtitles &&
+      latest.subtitleMode == SubtitleMode.EMBED &&
+      !latest.subtitleLanguage.isNullOrBlank()
+    if (!latest.isAudioOnly && latest.container.equals("mp4", ignoreCase = true) && !hasEmbeddedSubtitles) {
       val producedFile = File(producedPath)
       if (!mediaMerger.isWhatsAppCompatibleVideo(producedFile)) {
         val compatOut = File(producedFile.parentFile, "media.compat.mp4")
@@ -947,6 +1258,11 @@ class DownloadQueueManager(
       estimatedTotalBytes = resolved.estimatedTotalBytes ?: task.estimatedTotalBytes,
       downloadedBytes = if (formatsMatchPrevious) task.downloadedBytes else 0L,
       progressPercent = if (formatsMatchPrevious) task.progressPercent else 0f,
+      subtitleLanguage = if (task.downloadSubtitles && !resolved.isAudioOnly) {
+        task.subtitleLanguage ?: freshMedia.subtitleInfo.preferredLanguageTag
+      } else {
+        null
+      },
       updatedAt = System.currentTimeMillis(),
     )
     downloadRepository.upsert(updatedTask)
@@ -1040,12 +1356,15 @@ class DownloadQueueManager(
       audioBitratePreset = task.audioBitratePreset,
       audioSampleRate = task.audioSampleRate,
       audioChannelMode = task.audioChannelMode,
+      downloadSubtitles = task.downloadSubtitles,
+      subtitleMode = task.subtitleMode,
+      subtitleLanguage = task.subtitleLanguage,
     )
   }
 
   private suspend fun verifyInspectionMatchesTask(
-      task: DownloadTaskRecord,
-      inspection: com.loadz.domain.media.MediaInspectionResult,
+    task: DownloadTaskRecord,
+    inspection: com.loadz.domain.media.MediaInspectionResult,
   ): Boolean {
     if (!inspection.isValid) return false
     return if (task.isAudioOnly) {
@@ -1056,10 +1375,10 @@ class DownloadQueueManager(
   }
 
   private suspend fun finalizeVerifiedDownload(
-      taskId: String,
-      producedPath: String,
-      settings: AppSettings,
-      preComputedInspection: com.loadz.domain.media.MediaInspectionResult? = null,
+    taskId: String,
+    producedPath: String,
+    settings: AppSettings,
+    preComputedInspection: com.loadz.domain.media.MediaInspectionResult? = null,
   ) {
     val latest = downloadRepository.getTask(taskId) ?: return
     val producedFile = File(producedPath)
@@ -1076,6 +1395,16 @@ class DownloadQueueManager(
     }
 
     var savedUri: String? = null
+    var savedSubtitleUri: String? = latest.subtitleSidecarUri
+    val tempDir = confinedTaskTempDir(latest)
+    val sidecarFile = if (latest.downloadSubtitles &&
+      latest.subtitleMode == SubtitleMode.SIDE_CAR &&
+      !latest.isAudioOnly
+    ) {
+      findSidecarSubtitleFile(tempDir)
+    } else {
+      null
+    }
     if (settings.autoSaveToDevice) {
       val saveStartMs = SystemClock.elapsedRealtime()
       val saveResult = mediaStoreSaver.saveToDestination(
@@ -1093,17 +1422,35 @@ class DownloadQueueManager(
         return
       }
       savedUri = saveResult.getOrThrow()
+      if (sidecarFile != null) {
+        val subResult = mediaStoreSaver.saveSidecarSubtitle(
+          sourceFile = sidecarFile,
+          desiredBaseName = latest.outputFileName,
+          languageTag = latest.subtitleLanguage ?: "ar",
+          subtitleExt = sidecarFile.extension.lowercase(Locale.US).ifBlank { "srt" },
+          settings = settings,
+        )
+        if (subResult.isSuccess) {
+          savedSubtitleUri = subResult.getOrNull()
+        } else {
+          diagnosticsLog.log(
+            "Queue",
+            "Sidecar subtitle save failed for task $taskId: ${subResult.exceptionOrNull()?.message}",
+          )
+        }
+      }
       val saveElapsed = (SystemClock.elapsedRealtime() - saveStartMs).coerceAtLeast(0L)
       diagnosticsLog.log("Queue", "Saved task $taskId to MediaStore in ${saveElapsed}ms")
 
       if (settings.cleanupTempFiles) {
-        confinedTaskTempDir(latest)?.let { mediaMerger.cleanupTemporaryFiles(it) }
+        tempDir?.let { mediaMerger.cleanupTemporaryFiles(it) }
       }
     } else {
-      // Auto-save is OFF: keep verified output intact inside app staging dir, clean leftover scraps only
-      val tempDir = confinedTaskTempDir(latest)
+      // Auto-save is OFF: keep verified output (and sidecar subtitle, if any) intact inside app staging dir
       tempDir?.listFiles().orEmpty().forEach { child ->
-        if (child.absolutePath != producedFile.absolutePath) {
+        val keepProduced = child.absolutePath == producedFile.absolutePath
+        val keepSidecar = sidecarFile != null && child.absolutePath == sidecarFile.absolutePath
+        if (!keepProduced && !keepSidecar) {
           runCatching { child.deleteRecursively() }
         }
       }
@@ -1115,6 +1462,7 @@ class DownloadQueueManager(
         container = producedExt,
         qualityLabel = updatedQualityLabel,
         finalUri = savedUri,
+        subtitleSidecarUri = savedSubtitleUri,
         durationSeconds = durationSec,
         status = DownloadStatus.COMPLETED,
         progressPercent = 100f,

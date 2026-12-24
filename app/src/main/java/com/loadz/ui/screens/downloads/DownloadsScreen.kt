@@ -43,12 +43,14 @@ import androidx.compose.material.icons.filled.Downloading
 import androidx.compose.material.icons.filled.FolderCopy
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -60,6 +62,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -94,6 +97,7 @@ import com.loadz.R
 import com.loadz.core.Formatters
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
+import com.loadz.domain.model.PlaylistProgressSummary
 import com.loadz.media.MediaStoreSaver
 import com.loadz.ui.components.DeleteTaskConfirmationDialog
 import com.loadz.ui.components.DownloadStatusBadge
@@ -181,6 +185,8 @@ fun DownloadsScreen(
     onResume = viewModel::resume,
     onRetry = viewModel::retry,
     onCancel = viewModel::cancel,
+    onPausePlaylist = viewModel::pausePlaylist,
+    onResumePlaylist = viewModel::resumePlaylist,
     onOpen = { task ->
       val uri = viewModel.getPlayableUri(task)
       if (uri != null && mediaStoreSaver.exists(uri)) {
@@ -323,6 +329,8 @@ fun DownloadsScreenContent(
   onSaveCopy: ((DownloadTaskRecord) -> Unit)? = null,
   savedLocationForTask: (DownloadTaskRecord) -> String? = { null },
   onSaveToDevice: ((DownloadTaskRecord) -> Unit)? = null,
+  onPausePlaylist: (String) -> Unit = {},
+  onResumePlaylist: (String) -> Unit = {},
 ) {
   val reduceMotion = rememberReduceMotion()
   var sortMenuExpanded by remember { mutableStateOf(false) }
@@ -455,6 +463,8 @@ fun DownloadsScreenContent(
               onSaveCopy = onSaveCopy,
               savedLocationForTask = savedLocationForTask,
               onSaveToDevice = onSaveToDevice,
+              onPausePlaylist = onPausePlaylist,
+              onResumePlaylist = onResumePlaylist,
               selectedTaskId = selectedTaskId,
               onOpenDetails = { selectedTaskId = it.id },
             )
@@ -552,6 +562,8 @@ fun DownloadsScreenContent(
             onSaveCopy = onSaveCopy,
             savedLocationForTask = savedLocationForTask,
             onSaveToDevice = onSaveToDevice,
+            onPausePlaylist = onPausePlaylist,
+            onResumePlaylist = onResumePlaylist,
             onOpenDetails = { selectedTaskId = it.id },
           )
         }
@@ -712,12 +724,27 @@ private fun DownloadsListPane(
   onSaveCopy: ((DownloadTaskRecord) -> Unit)?,
   savedLocationForTask: (DownloadTaskRecord) -> String?,
   onSaveToDevice: ((DownloadTaskRecord) -> Unit)?,
+  onPausePlaylist: (String) -> Unit,
+  onResumePlaylist: (String) -> Unit,
   selectedTaskId: String? = null,
   onOpenDetails: ((DownloadTaskRecord) -> Unit)? = null,
 ) {
+  val visiblePlaylists = remember(uiState.playlistSummaries, uiState.filter, uiState.searchQuery) {
+    if (uiState.searchQuery.isNotBlank()) {
+      emptyList()
+    } else {
+      when (uiState.filter) {
+        DownloadFilter.ALL -> uiState.playlistSummaries
+        DownloadFilter.ACTIVE -> uiState.playlistSummaries.filter { it.canPauseAll || it.canResumeAll }
+        DownloadFilter.COMPLETED -> uiState.playlistSummaries.filter { it.completed > 0 }
+        DownloadFilter.FAILED -> uiState.playlistSummaries.filter { it.pausedOrStopped > 0 }
+      }
+    }
+  }
+
   // Read once for the whole list instead of once per card.
   val reduceMotion = rememberReduceMotion()
-  if (uiState.tasks.isEmpty()) {
+  if (uiState.tasks.isEmpty() && visiblePlaylists.isEmpty()) {
     val isSearchEmpty = uiState.searchQuery.isNotBlank() && uiState.filterMatchCountBeforeSearch > 0
     val emptyIcon = when {
       isSearchEmpty -> Icons.Default.SearchOff
@@ -760,6 +787,16 @@ private fun DownloadsListPane(
       ),
       verticalArrangement = Arrangement.spacedBy(LoadersSpacing.sm),
     ) {
+      if (visiblePlaylists.isNotEmpty()) {
+        items(visiblePlaylists, key = { "playlist_${it.playlistId}" }) { summary ->
+          PlaylistProgressCard(
+            summary = summary,
+            onPauseAll = { onPausePlaylist(summary.playlistId) },
+            onResumeAll = { onResumePlaylist(summary.playlistId) },
+            modifier = Modifier.animateItem(),
+          )
+        }
+      }
       items(uiState.tasks, key = { it.id }) { task ->
         val savedLocation = savedLocationForTask(task)
         val isSelected = selectedTaskId != null && selectedTaskId == task.id
@@ -1007,6 +1044,119 @@ private fun DetailMetaRow(
       maxLines = 3,
       overflow = TextOverflow.Ellipsis,
     )
+  }
+}
+
+@Composable
+private fun PlaylistProgressCard(
+  summary: PlaylistProgressSummary,
+  onPauseAll: () -> Unit,
+  onResumeAll: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val pctInt = summary.progressPercent.toInt().coerceIn(0, 100)
+  Surface(
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.surfaceContainerLow,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+    tonalElevation = 0.dp,
+    shadowElevation = 0.dp,
+    modifier = modifier
+      .fillMaxWidth()
+      .testTag("playlist_summary_${summary.playlistId}"),
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(LoadersSpacing.md),
+      verticalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
+      ) {
+        Icon(
+          imageVector = Icons.Default.PlaylistPlay,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.secondary,
+          modifier = Modifier.size(22.dp),
+        )
+        Text(
+          text = summary.title.ifBlank { stringResource(R.string.playlist_preview_title) },
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.Bold,
+          color = MaterialTheme.colorScheme.onSurface,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f),
+        )
+        Text(
+          text = "$pctInt%",
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = FontWeight.SemiBold,
+          color = MaterialTheme.colorScheme.secondary,
+        )
+      }
+
+      LinearProgressIndicator(
+        progress = { (summary.progressPercent / 100f).coerceIn(0f, 1f) },
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.secondary,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+      )
+
+      Text(
+        text = stringResource(
+          R.string.playlist_progress_counts,
+          summary.completed,
+          summary.remaining,
+          summary.pausedOrStopped,
+        ),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.testTag("playlist_counts_${summary.playlistId}"),
+      )
+
+      if (summary.canPauseAll || summary.canResumeAll) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          if (summary.canPauseAll) {
+            OutlinedButton(
+              onClick = onPauseAll,
+              shape = PillShape,
+              modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("playlist_pause_all_${summary.playlistId}"),
+            ) {
+              Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(Modifier.width(LoadersSpacing.xxs))
+              Text(stringResource(R.string.playlist_pause_all))
+            }
+          }
+          if (summary.canResumeAll) {
+            FilledTonalButton(
+              onClick = onResumeAll,
+              shape = PillShape,
+              colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary,
+              ),
+              modifier = Modifier
+                .heightIn(min = 48.dp)
+                .testTag("playlist_resume_all_${summary.playlistId}"),
+            ) {
+              Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(Modifier.width(LoadersSpacing.xxs))
+              Text(stringResource(R.string.playlist_resume_all))
+            }
+          }
+        }
+      }
+    }
   }
 }
 

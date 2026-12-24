@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.SaveAlt
+import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -46,6 +47,7 @@ import com.loadz.domain.model.AudioSampleRate
 import com.loadz.domain.model.ContainerPreference
 import com.loadz.domain.model.QualityPreset
 import com.loadz.domain.model.SaveLocationMode
+import com.loadz.domain.model.SubtitleMode
 import com.loadz.ui.components.LoadersAdaptiveSpecs
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTooltipIconButton
@@ -191,6 +193,29 @@ fun DownloadsSettingsScreen(
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         SettingsSwitchRow(
+          titleRes = R.string.settings_auto_subtitles_label,
+          supportingRes = R.string.settings_auto_subtitles_desc,
+          leadingIcon = Icons.Outlined.Subtitles,
+          checked = settings.autoDownloadSubtitles,
+          onChange = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            viewModel.setAutoDownloadSubtitles(it)
+          },
+          modifier = Modifier.testTag("settings_auto_subtitles_switch"),
+        )
+        if (settings.autoDownloadSubtitles) {
+          SettingsSegmentedRow(
+            titleRes = R.string.settings_subtitle_mode_label,
+            options = listOf(
+              SubtitleMode.SIDE_CAR to stringResource(R.string.subtitle_mode_sidecar),
+              SubtitleMode.EMBED to stringResource(R.string.subtitle_mode_embed),
+            ),
+            selected = settings.subtitleMode,
+            onSelect = viewModel::setSubtitleMode,
+          )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSwitchRow(
           titleRes = R.string.settings_wifi_only_downloads,
           supportingRes = R.string.settings_wifi_only_downloads_desc,
           leadingIcon = Icons.Outlined.Wifi,
@@ -206,6 +231,7 @@ fun DownloadsSettingsScreen(
         val concurrentStateText = stringResource(R.string.settings_concurrent_state, settings.concurrentDownloads)
         ListItem(
           headlineContent = { Text(stringResource(R.string.settings_concurrent_downloads)) },
+          colors = transparentSettingsListItemColors(),
           trailingContent = {
             Row(
               verticalAlignment = Alignment.CenterVertically,

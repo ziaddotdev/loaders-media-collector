@@ -77,11 +77,15 @@ import com.loadz.R
 import com.loadz.browser.domain.BrowserUrlPolicy
 import com.loadz.core.Formatters
 import com.loadz.domain.format.ResolvedFormatSelection
+import com.loadz.domain.model.PlaylistEntry
 import com.loadz.domain.model.QualityPreset
 import com.loadz.domain.model.SaveLocationMode
+import com.loadz.domain.model.SubtitleDownloadOptions
+import com.loadz.domain.model.SubtitleMode
 import com.loadz.ui.components.AnalyzerPhase
 import com.loadz.ui.components.DownloadTaskCard
 import com.loadz.ui.components.FormatSelectionSheet
+import com.loadz.ui.components.PlaylistPreviewSheet
 import com.loadz.ui.components.LoadersAdaptiveSpecs
 import com.loadz.ui.components.LoadersCard
 import com.loadz.ui.components.LoadersEmptyState
@@ -116,14 +120,23 @@ fun HomeScreen(
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
 
-  var pendingDownload by remember { mutableStateOf<Pair<ResolvedFormatSelection, QualityPreset>?>(null) }
+  var pendingDownload by remember {
+    mutableStateOf<Triple<ResolvedFormatSelection, QualityPreset, SubtitleDownloadOptions?>?>(null)
+  }
+  var pendingPlaylistDownload by remember {
+    mutableStateOf<Pair<List<PlaylistEntry>, Triple<QualityPreset, Boolean, SubtitleMode>>?>(null)
+  }
 
   val notifPermissionLauncher = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.RequestPermission(),
   ) {
-    pendingDownload?.let { (selection, preset) ->
-      viewModel.startDownload(selection, preset)
+    pendingDownload?.let { (selection, preset, subOptions) ->
+      viewModel.startDownload(selection, preset, subOptions)
       pendingDownload = null
+    }
+    pendingPlaylistDownload?.let { (entries, cfg) ->
+      viewModel.startPlaylistDownload(entries, cfg.first, cfg.second, cfg.third)
+      pendingPlaylistDownload = null
     }
   }
 
@@ -180,6 +193,7 @@ fun HomeScreen(
   )
 
   uiState.extractedMedia?.let { mediaInfo ->
+    val playlistUrl = uiState.playlistPromptUrl
     FormatSelectionSheet(
       mediaInfo = mediaInfo,
       defaultPreset = uiState.settings.defaultQualityPreset,
@@ -192,10 +206,22 @@ fun HomeScreen(
           ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
           PackageManager.PERMISSION_GRANTED
         ) {
-          pendingDownload = selection to preset
+          pendingDownload = Triple(selection, preset, null)
           notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
           viewModel.startDownload(selection, preset)
+        }
+      },
+      onStartDownloadWithSubtitles = { selection, preset, subOptions ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+          uiState.settings.notificationsEnabled &&
+          ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+          PackageManager.PERMISSION_GRANTED
+        ) {
+          pendingDownload = Triple(selection, preset, subOptions)
+          notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+          viewModel.startDownload(selection, preset, subOptions)
         }
       },
       defaultAudioFormat = uiState.settings.audioOutputFormat,
@@ -203,6 +229,34 @@ fun HomeScreen(
       defaultAudioSampleRate = uiState.settings.audioSampleRate,
       defaultAudioChannelMode = uiState.settings.audioChannelMode,
       supportedAudioFormats = uiState.supportedAudioFormats,
+      defaultAutoDownloadSubtitles = uiState.settings.autoDownloadSubtitles,
+      defaultSubtitleMode = uiState.settings.subtitleMode,
+      showLoadPlaylistAction = !playlistUrl.isNullOrBlank(),
+      onLoadFullPlaylist = playlistUrl?.let { url ->
+        { viewModel.analyzePlaylist(url) }
+      },
+    )
+  }
+
+  uiState.extractedPlaylist?.let { playlist ->
+    PlaylistPreviewSheet(
+      playlist = playlist,
+      defaultPreset = uiState.settings.defaultQualityPreset,
+      defaultAutoDownloadSubtitles = uiState.settings.autoDownloadSubtitles,
+      defaultSubtitleMode = uiState.settings.subtitleMode,
+      onDismiss = viewModel::dismissPlaylistSheet,
+      onStartPlaylistDownload = { selectedEntries, preset, downloadSubtitles, subtitleMode ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+          uiState.settings.notificationsEnabled &&
+          ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+          PackageManager.PERMISSION_GRANTED
+        ) {
+          pendingPlaylistDownload = selectedEntries to Triple(preset, downloadSubtitles, subtitleMode)
+          notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+          viewModel.startPlaylistDownload(selectedEntries, preset, downloadSubtitles, subtitleMode)
+        }
+      },
     )
   }
 }

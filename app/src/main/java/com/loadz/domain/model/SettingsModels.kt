@@ -24,6 +24,11 @@ enum class ContainerPreference {
   WEBM,
 }
 
+enum class SubtitleMode {
+  SIDE_CAR,
+  EMBED,
+}
+
 enum class AudioOutputFormat(val ext: String) {
   MP3("mp3"),
   M4A("m4a"),
@@ -102,6 +107,8 @@ data class AppSettings(
   val cleanupTempFiles: Boolean = true,
   val wifiOnlyUpdates: Boolean = true,
   val autoCheckUpdates: Boolean = true,
+  val autoDownloadSubtitles: Boolean = true,
+  val subtitleMode: SubtitleMode = SubtitleMode.SIDE_CAR,
   val appLicenseAccepted: Boolean = false,
   val browser: BrowserSettings = BrowserSettings(),
 )

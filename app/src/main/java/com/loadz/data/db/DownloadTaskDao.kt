@@ -22,6 +22,9 @@ interface DownloadTaskDao {
   @Query("SELECT * FROM download_tasks")
   suspend fun getAllTasksOnce(): List<DownloadTaskEntity>
 
+  @Query("SELECT * FROM download_tasks WHERE playlistId = :playlistId ORDER BY playlistIndex ASC, createdAt ASC")
+  suspend fun getTasksByPlaylistId(playlistId: String): List<DownloadTaskEntity>
+
   @Query(
     "SELECT * FROM download_tasks WHERE status IN ('QUEUED', 'EXTRACTING', 'DOWNLOADING', 'MERGING', 'VERIFYING', 'RETRY_WAITING') ORDER BY createdAt ASC",
   )

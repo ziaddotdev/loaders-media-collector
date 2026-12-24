@@ -5,6 +5,7 @@ import com.loadz.domain.model.DownloadRequest
 import com.loadz.domain.model.EngineInfo
 import com.loadz.domain.model.MediaFormatItem
 import com.loadz.domain.model.MediaInfoResult
+import com.loadz.domain.model.PlaylistInfoResult
 import kotlinx.coroutines.flow.Flow
 
 interface DownloadEngine {
@@ -14,6 +15,13 @@ interface DownloadEngine {
   fun getCachedYtDlpVersion(): String? = null
   suspend fun extractMedia(url: String): MediaInfoResult
   suspend fun extractMediaFresh(url: String): MediaInfoResult = extractMedia(url)
+  suspend fun extractPlaylist(url: String): PlaylistInfoResult =
+    PlaylistInfoResult(
+      playlistId = "",
+      title = "",
+      sourceUrl = url,
+      entries = emptyList(),
+    )
   fun invalidateExtractCache(url: String) {}
   suspend fun listFormats(url: String): List<MediaFormatItem>
   suspend fun startDownload(

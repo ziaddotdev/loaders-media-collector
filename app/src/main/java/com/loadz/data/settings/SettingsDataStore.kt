@@ -21,6 +21,7 @@ import com.loadz.domain.model.LanguagePreference
 import com.loadz.domain.model.QualityPreset
 import com.loadz.domain.model.SaveLocationMode
 import com.loadz.domain.model.SearchEngineOption
+import com.loadz.domain.model.SubtitleMode
 import com.loadz.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -50,6 +51,8 @@ class SettingsDataStore(private val context: Context) {
     val CLEANUP_TEMP_FILES = booleanPreferencesKey("cleanup_temp_files")
     val WIFI_ONLY_UPDATES = booleanPreferencesKey("wifi_only_updates")
     val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
+    val AUTO_DOWNLOAD_SUBTITLES = booleanPreferencesKey("auto_download_subtitles")
+    val SUBTITLE_MODE = stringPreferencesKey("subtitle_mode")
     val APP_LICENSE_ACCEPTED = booleanPreferencesKey("app_license_accepted")
     val BROWSER_SEARCH_ENGINE = stringPreferencesKey("browser_search_engine")
     val BROWSER_CUSTOM_SEARCH_TEMPLATE = stringPreferencesKey("browser_custom_search_template")
@@ -82,6 +85,8 @@ class SettingsDataStore(private val context: Context) {
       cleanupTempFiles = prefs[Keys.CLEANUP_TEMP_FILES] ?: true,
       wifiOnlyUpdates = prefs[Keys.WIFI_ONLY_UPDATES] ?: true,
       autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
+      autoDownloadSubtitles = prefs[Keys.AUTO_DOWNLOAD_SUBTITLES] ?: true,
+      subtitleMode = prefs[Keys.SUBTITLE_MODE]?.let { runCatching { SubtitleMode.valueOf(it) }.getOrNull() } ?: SubtitleMode.SIDE_CAR,
       appLicenseAccepted = prefs[Keys.APP_LICENSE_ACCEPTED] ?: false,
       browser = BrowserSettings(
         searchEngine = prefs[Keys.BROWSER_SEARCH_ENGINE]
@@ -176,6 +181,14 @@ class SettingsDataStore(private val context: Context) {
 
   suspend fun setAutoCheckUpdates(enabled: Boolean) {
     context.settingsDataStore.edit { it[Keys.AUTO_CHECK_UPDATES] = enabled }
+  }
+
+  suspend fun setAutoDownloadSubtitles(enabled: Boolean) {
+    context.settingsDataStore.edit { it[Keys.AUTO_DOWNLOAD_SUBTITLES] = enabled }
+  }
+
+  suspend fun setSubtitleMode(mode: SubtitleMode) {
+    context.settingsDataStore.edit { it[Keys.SUBTITLE_MODE] = mode.name }
   }
 
   suspend fun setAppLicenseAccepted(accepted: Boolean) {

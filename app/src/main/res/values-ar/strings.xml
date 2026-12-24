@@ -542,4 +542,32 @@
     <string name="diagnostics_summary">%1$d سطر، %2$s</string>
     <string name="diagnostics_retry">إعادة المحاولة</string>
     <string name="diagnostics_build_error">تعذّر تجهيز التقرير الكامل. اضغط إعادة المحاولة.</string>
+
+    <!-- Playlists -->
+    <string name="playlist_preview_title">معاينة القائمة</string>
+    <string name="playlist_selected_count">محدد %1$d / %2$d</string>
+    <string name="playlist_select_all">تحديد الكل</string>
+    <string name="playlist_deselect_all">إلغاء تحديد الكل</string>
+    <string name="playlist_download_selected_cta">تحميل المحدد (%1$d)</string>
+    <string name="playlist_empty_error">مفيش فيديوهات متاحة للتحميل في القائمة دي.</string>
+    <string name="playlist_load_full_action">تحميل القائمة كاملة</string>
+    <string name="playlist_progress_counts">خلص %1$d · فاضل %2$d · وقف %3$d</string>
+    <string name="playlist_pause_all">إيقاف الكل</string>
+    <string name="playlist_resume_all">متابعة الكل</string>
+    <string name="playlist_enqueued_toast">تم إضافة %1$d فيديو من القائمة</string>
+
+    <!-- Subtitles -->
+    <string name="subtitle_section_title">الترجمة</string>
+    <string name="subtitle_toggle_label">تحميل الترجمة تلقائياً</string>
+    <string name="subtitle_auto_priority_hint">عربي الأول، ولو مش فيه يبقى إنجليزي</string>
+    <string name="subtitle_status_ar">في ترجمة عربي</string>
+    <string name="subtitle_status_ar_auto">في ترجمة عربي (تلقائية)</string>
+    <string name="subtitle_status_en">في ترجمة إنجليزي</string>
+    <string name="subtitle_status_en_auto">في ترجمة إنجليزي (تلقائية)</string>
+    <string name="subtitle_status_none">مفيش ترجمة عربي أو إنجليزي</string>
+    <string name="subtitle_mode_sidecar">ملف جنب الفيديو</string>
+    <string name="subtitle_mode_embed">جوه الفيديو</string>
+    <string name="settings_auto_subtitles_label">تحميل الترجمة مع الفيديو تلقائياً</string>
+    <string name="settings_auto_subtitles_desc">بتنزل عربي لو موجودة، ولو مش فيه بتنزل إنجليزي</string>
+    <string name="settings_subtitle_mode_label">مكان حفظ الترجمة</string>
 </resources>

@@ -43,6 +43,13 @@ data class DownloadTaskEntity(
   val audioBitratePreset: String = "ORIGINAL",
   val audioSampleRate: String = "ORIGINAL",
   val audioChannelMode: String = "ORIGINAL",
+  val playlistId: String? = null,
+  val playlistTitle: String? = null,
+  val playlistIndex: Int? = null,
+  val downloadSubtitles: Boolean = false,
+  val subtitleMode: String = "SIDE_CAR",
+  val subtitleLanguage: String? = null,
+  val subtitleSidecarUri: String? = null,
 )
 
 @Entity(tableName = "component_info")

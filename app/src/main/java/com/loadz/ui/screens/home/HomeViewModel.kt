@@ -14,6 +14,7 @@ import com.loadz.core.SafeNetworkGuard
 import com.loadz.data.repository.DownloadRepository
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.engine.DownloadEngine
+import com.loadz.domain.format.PlaylistAndSubtitleRules
 import com.loadz.domain.format.ResolvedFormatSelection
 import com.loadz.domain.media.MediaMerger
 import com.loadz.domain.model.AppSettings
@@ -23,7 +24,11 @@ import com.loadz.domain.model.ComponentUpdateStatus
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
 import com.loadz.domain.model.MediaInfoResult
+import com.loadz.domain.model.PlaylistEntry
+import com.loadz.domain.model.PlaylistInfoResult
 import com.loadz.domain.model.QualityPreset
+import com.loadz.domain.model.SubtitleDownloadOptions
+import com.loadz.domain.model.SubtitleMode
 import com.loadz.download.DownloadQueueManager
 import com.loadz.media.MediaStoreSaver
 import com.loadz.ui.components.AnalyzerPhase
@@ -68,6 +73,8 @@ data class HomeUiState(
   val isAnalyzing: Boolean = false,
   val analysisPhase: AnalyzerPhase = AnalyzerPhase.Idle,
   val extractedMedia: MediaInfoResult? = null,
+  val extractedPlaylist: PlaylistInfoResult? = null,
+  val playlistPromptUrl: String? = null,
   val errorMessage: String? = null,
   val activeTasks: List<DownloadTaskRecord> = emptyList(),
   val completedCount: Int = 0,
@@ -94,6 +101,8 @@ class HomeViewModel(
   private val clipboardUrlState = MutableStateFlow<String?>(null)
   private val analysisPhaseState = MutableStateFlow(AnalyzerPhase.Idle)
   private val extractedMediaState = MutableStateFlow<MediaInfoResult?>(null)
+  private val extractedPlaylistState = MutableStateFlow<PlaylistInfoResult?>(null)
+  private val playlistPromptUrlState = MutableStateFlow<String?>(null)
   private val errorState = MutableStateFlow<String?>(null)
   private val enqueuedNoticeState = MutableStateFlow<String?>(null)
   private val localSavedNoticeState = MutableStateFlow<String?>(null)
@@ -119,6 +128,8 @@ class HomeViewModel(
     val clipboardUrl: String?,
     val phase: AnalyzerPhase,
     val extractedMedia: MediaInfoResult?,
+    val extractedPlaylist: PlaylistInfoResult?,
+    val playlistPromptUrl: String?,
     val error: String?,
     val sharedLocalMedia: SharedLocalMediaUiState?,
     val localSavedNotice: String?,
@@ -127,8 +138,10 @@ class HomeViewModel(
   private val shareAndLocalFlow = combine(
     sharedLocalMediaState,
     localSavedNoticeState,
-  ) { sharedLocal, savedNotice ->
-    sharedLocal to savedNotice
+    extractedPlaylistState,
+    playlistPromptUrlState,
+  ) { sharedLocal, savedNotice, playlist, promptUrl ->
+    arrayOf(sharedLocal, savedNotice, playlist, promptUrl)
   }
 
   private val draftFlow = combine(
@@ -145,8 +158,12 @@ class HomeViewModel(
     val media = values[3] as MediaInfoResult?
     val err = values[4] as String?
     @Suppress("UNCHECKED_CAST")
-    val sharePair = values[5] as Pair<SharedLocalMediaUiState?, String?>
-    DraftInputState(url, clip, phase, media, err, sharePair.first, sharePair.second)
+    val extra = values[5] as Array<Any?>
+    val sharedLocal = extra[0] as SharedLocalMediaUiState?
+    val savedNotice = extra[1] as String?
+    val playlist = extra[2] as PlaylistInfoResult?
+    val promptUrl = extra[3] as String?
+    DraftInputState(url, clip, phase, media, playlist, promptUrl, err, sharedLocal, savedNotice)
   }
 
   val uiState: StateFlow<HomeUiState> = combine(
@@ -197,6 +214,8 @@ class HomeViewModel(
       isAnalyzing = isBusy,
       analysisPhase = draft.phase,
       extractedMedia = draft.extractedMedia,
+      extractedPlaylist = draft.extractedPlaylist,
+      playlistPromptUrl = draft.playlistPromptUrl,
       errorMessage = draft.error,
       activeTasks = active,
       completedCount = completedCount,
@@ -271,6 +290,8 @@ class HomeViewModel(
     analyzeJob = null
     sharedLocalMediaState.value = null
     extractedMediaState.value = null
+    extractedPlaylistState.value = null
+    playlistPromptUrlState.value = null
     errorState.value = null
     urlInputState.value = candidate
     clipboardUrlState.value = null
@@ -410,11 +431,61 @@ class HomeViewModel(
     analyzeJob = viewModelScope.launch {
       analysisPhaseState.value = AnalyzerPhase.Analyzing
       errorState.value = null
+      playlistPromptUrlState.value = null
       try {
-        val result = downloadEngine.extractMedia(candidate)
-        analysisPhaseState.value = AnalyzerPhase.ResolvingFormats
-        extractedMediaState.value = result
-        analysisPhaseState.value = AnalyzerPhase.Ready
+        if (PlaylistAndSubtitleRules.isDedicatedPlaylistUrl(candidate)) {
+          val playlist = downloadEngine.extractPlaylist(candidate)
+          if (playlist.entries.isEmpty()) {
+            errorState.value = appContext.getString(R.string.playlist_empty_error)
+            analysisPhaseState.value = AnalyzerPhase.Failed
+          } else {
+            extractedMediaState.value = null
+            extractedPlaylistState.value = playlist
+            analysisPhaseState.value = AnalyzerPhase.Ready
+          }
+        } else {
+          val result = downloadEngine.extractMedia(candidate)
+          analysisPhaseState.value = AnalyzerPhase.ResolvingFormats
+          extractedPlaylistState.value = null
+          extractedMediaState.value = result
+          playlistPromptUrlState.value = candidate.takeIf { PlaylistAndSubtitleRules.hasPlaylistParam(it) }
+          analysisPhaseState.value = AnalyzerPhase.Ready
+        }
+      } catch (c: kotlinx.coroutines.CancellationException) {
+        analysisPhaseState.value = AnalyzerPhase.Idle
+        throw c
+      } catch (t: Throwable) {
+        val appErr = AppError.fromEngineThrowable(t)
+        errorState.value = appErr.userMessage(appContext)
+        analysisPhaseState.value = AnalyzerPhase.Failed
+      } finally {
+        analyzeJob = null
+      }
+    }
+  }
+
+  fun analyzePlaylist(url: String) {
+    val candidate = BrowserUrlPolicy.normalizeWebLinkOrNull(url.trim()) ?: url.trim()
+    if (!Formatters.isValidHttpUrl(candidate) || !SafeNetworkGuard.isSafePublicHttpUrl(candidate)) {
+      errorState.value = AppError(ErrorCode.INVALID_URL).userMessage(appContext)
+      analysisPhaseState.value = AnalyzerPhase.Failed
+      return
+    }
+    analyzeJob?.cancel()
+    extractedMediaState.value = null
+    playlistPromptUrlState.value = null
+    analyzeJob = viewModelScope.launch {
+      analysisPhaseState.value = AnalyzerPhase.Analyzing
+      errorState.value = null
+      try {
+        val playlist = downloadEngine.extractPlaylist(candidate)
+        if (playlist.entries.isEmpty()) {
+          errorState.value = appContext.getString(R.string.playlist_empty_error)
+          analysisPhaseState.value = AnalyzerPhase.Failed
+        } else {
+          extractedPlaylistState.value = playlist
+          analysisPhaseState.value = AnalyzerPhase.Ready
+        }
       } catch (c: kotlinx.coroutines.CancellationException) {
         analysisPhaseState.value = AnalyzerPhase.Idle
         throw c
@@ -430,16 +501,29 @@ class HomeViewModel(
 
   fun dismissFormatSheet() {
     extractedMediaState.value = null
+    playlistPromptUrlState.value = null
     if (analysisPhaseState.value == AnalyzerPhase.Ready) {
       analysisPhaseState.value = AnalyzerPhase.Idle
     }
   }
 
-  fun startDownload(selection: ResolvedFormatSelection, preset: QualityPreset) {
+  fun dismissPlaylistSheet() {
+    extractedPlaylistState.value = null
+    if (analysisPhaseState.value == AnalyzerPhase.Ready) {
+      analysisPhaseState.value = AnalyzerPhase.Idle
+    }
+  }
+
+  fun startDownload(
+    selection: ResolvedFormatSelection,
+    preset: QualityPreset,
+    subtitleOptions: SubtitleDownloadOptions? = null,
+  ) {
     val media = extractedMediaState.value ?: return
     extractedMediaState.value = null
+    playlistPromptUrlState.value = null
     viewModelScope.launch {
-      val result = queueManager.enqueueDownload(media, selection, preset)
+      val result = queueManager.enqueueDownload(media, selection, preset, subtitleOptions)
       if (result.isFailure) {
         val err = result.exceptionOrNull()
         val msg = if (err is AppError) err.userMessage(appContext) else err?.message
@@ -448,6 +532,40 @@ class HomeViewModel(
       } else {
         urlInputState.value = ""
         enqueuedNoticeState.value = media.title
+        analysisPhaseState.value = AnalyzerPhase.Idle
+      }
+    }
+  }
+
+  fun startPlaylistDownload(
+    selectedEntries: List<PlaylistEntry>,
+    preset: QualityPreset,
+    downloadSubtitles: Boolean,
+    subtitleMode: SubtitleMode,
+  ) {
+    val playlist = extractedPlaylistState.value ?: return
+    extractedPlaylistState.value = null
+    if (selectedEntries.isEmpty()) {
+      analysisPhaseState.value = AnalyzerPhase.Idle
+      return
+    }
+    viewModelScope.launch {
+      val result = queueManager.enqueuePlaylist(
+        playlist = playlist,
+        selectedEntries = selectedEntries,
+        preset = preset,
+        downloadSubtitles = downloadSubtitles,
+        subtitleMode = subtitleMode,
+      )
+      if (result.isFailure) {
+        val err = result.exceptionOrNull()
+        val msg = if (err is AppError) err.userMessage(appContext) else err?.message
+        errorState.value = msg
+        analysisPhaseState.value = AnalyzerPhase.Failed
+      } else {
+        urlInputState.value = ""
+        val msg = appContext.getString(R.string.playlist_enqueued_toast, selectedEntries.size)
+        enqueuedNoticeState.value = msg
         analysisPhaseState.value = AnalyzerPhase.Idle
       }
     }

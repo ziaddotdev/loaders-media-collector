@@ -9,6 +9,7 @@ import com.loadz.core.ErrorCode
 import com.loadz.core.Formatters
 import com.loadz.domain.engine.DownloadEngine
 import com.loadz.domain.format.FormatSelectionRules
+import com.loadz.domain.format.PlaylistAndSubtitleRules
 import com.loadz.domain.media.AudioConversionOptions
 import com.loadz.domain.media.MediaMerger
 import com.loadz.domain.model.AudioOutputFormat
@@ -20,6 +21,8 @@ import com.loadz.domain.model.LogLevel
 import com.loadz.domain.model.FormatKind
 import com.loadz.domain.model.MediaFormatItem
 import com.loadz.domain.model.MediaInfoResult
+import com.loadz.domain.model.PlaylistInfoResult
+import com.loadz.domain.model.SubtitleMode
 import com.loadz.engine.routing.PlatformRouter
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -177,6 +180,47 @@ class YtDlpDownloadEngine(
     return extractMediaInternal(url = url, forceRefresh = true)
   }
 
+  override suspend fun extractPlaylist(url: String): PlaylistInfoResult = withContext(Dispatchers.IO) {
+    val normalized = normalizeUrl(url) ?: throw AppError(ErrorCode.INVALID_URL)
+    val info = initialize()
+    if (!info.isInitialized) {
+      throw AppError(ErrorCode.ENGINE_INCOMPATIBLE, info.initError)
+    }
+    val startMs = SystemClock.elapsedRealtime()
+    try {
+      val primaryReq = buildPlaylistExtractRequest(normalized, useFallbackYoutubeClients = false)
+      val primaryResp = runCatching {
+        YoutubeDL.getInstance().execute(primaryReq, "loaders_playlist_${System.nanoTime()}", null)
+      }.getOrNull()
+      val primaryParsed = primaryResp?.out?.let {
+        PlaylistAndSubtitleRules.parsePlaylistJson(it, normalized)
+      }
+      val chosen = if (primaryParsed != null && primaryParsed.entries.isNotEmpty()) {
+        primaryParsed
+      } else if (isYouTubeUrl(normalized)) {
+        diagnosticsLog.log("YouTube", "Retrying playlist extraction with fallback player clients")
+        val fallbackReq = buildPlaylistExtractRequest(normalized, useFallbackYoutubeClients = true)
+        val fallbackResp = YoutubeDL.getInstance().execute(fallbackReq, "loaders_playlist_fb_${System.nanoTime()}", null)
+        PlaylistAndSubtitleRules.parsePlaylistJson(fallbackResp.out, normalized)
+      } else {
+        primaryParsed ?: PlaylistInfoResult(
+          playlistId = PlaylistAndSubtitleRules.extractPlaylistIdFromUrl(normalized) ?: normalized.hashCode().toString(),
+          title = "",
+          sourceUrl = normalized,
+          entries = emptyList(),
+        )
+      }
+      val elapsed = (SystemClock.elapsedRealtime() - startMs).coerceAtLeast(0L)
+      diagnosticsLog.log("Engine", "Extracted playlist in ${elapsed}ms entries=${chosen.entries.size}")
+      chosen
+    } catch (t: Throwable) {
+      if (t is CancellationException) throw t
+      val elapsed = (SystemClock.elapsedRealtime() - startMs).coerceAtLeast(0L)
+      diagnosticsLog.log("Engine", "Playlist extraction failed after ${elapsed}ms: ${t.message}")
+      throw AppError.fromEngineThrowable(t)
+    }
+  }
+
   override fun invalidateExtractCache(url: String) {
     val normalized = normalizeUrl(url) ?: url.trim()
     extractCache.remove(normalized)
@@ -285,52 +329,64 @@ class YtDlpDownloadEngine(
 
     var usedFallback = false
     try {
-      val primaryInfo = runCatching {
-        YoutubeDL.getInstance().getInfo(buildExtractRequest(normalizedUrl, useFallbackYoutubeClients = false))
+      val primaryMedia = runCatching {
+        extractSingleVideoViaJson(normalizedUrl, useFallbackYoutubeClients = false)
       }.getOrNull()
 
-      val primaryFormats = primaryInfo?.let { mapVideoFormats(it) }.orEmpty()
+      val primaryFormats = primaryMedia?.formats.orEmpty()
       val needsYoutubeFallback = isYouTubeUrl(normalizedUrl) && (
-        primaryInfo == null ||
+        primaryMedia == null ||
           primaryFormats.isEmpty() ||
           primaryFormats.none { it.kind == FormatKind.AUDIO_ONLY } ||
           primaryFormats.none { it.kind == FormatKind.AUDIO_ONLY || it.kind == FormatKind.VIDEO_WITH_AUDIO }
       )
 
       val fallbackReason = when {
-        primaryInfo == null -> "primary extractor failed"
+        primaryMedia == null -> "primary extractor failed"
         primaryFormats.isEmpty() -> "no formats returned"
         primaryFormats.none { it.kind == FormatKind.AUDIO_ONLY } -> "missing audio-only stream"
         else -> "missing playable audio/muxed track"
       }
 
-      val fallbackInfo = if (needsYoutubeFallback) {
+      val fallbackMedia = if (needsYoutubeFallback) {
         usedFallback = true
         diagnosticsLog.log("YouTube", "Switching to fallback player clients during extract: reason=$fallbackReason")
         runCatching {
-          YoutubeDL.getInstance().getInfo(buildExtractRequest(normalizedUrl, useFallbackYoutubeClients = true))
+          extractSingleVideoViaJson(normalizedUrl, useFallbackYoutubeClients = true)
         }.getOrElse { fallbackErr ->
-          if (primaryInfo == null) throw fallbackErr else null
+          if (primaryMedia == null) throw fallbackErr else null
         }
       } else {
         null
       }
 
-      val chosenInfo = primaryInfo ?: fallbackInfo
-        ?: YoutubeDL.getInstance().getInfo(buildExtractRequest(normalizedUrl, useFallbackYoutubeClients = false))
-      val fallbackFormats = fallbackInfo?.let { mapVideoFormats(it) }.orEmpty()
-      val mappedFormats = mergeExtractedFormats(primaryFormats, fallbackFormats)
+      val chosen = primaryMedia ?: fallbackMedia
+        ?: run {
+          val legacyInfo = YoutubeDL.getInstance().getInfo(buildExtractRequest(normalizedUrl, useFallbackYoutubeClients = false))
+          MediaInfoResult(
+            sourceUrl = normalizedUrl,
+            extractorKey = legacyInfo.extractorKey?.takeIf { it.isNotBlank() }
+              ?: legacyInfo.extractor?.takeIf { it.isNotBlank() }
+              ?: "generic",
+            title = legacyInfo.title?.takeIf { it.isNotBlank() } ?: "media_${System.currentTimeMillis()}",
+            uploader = legacyInfo.uploader?.takeIf { it.isNotBlank() },
+            thumbnailUrl = legacyInfo.thumbnail?.takeIf { it.isNotBlank() },
+            durationSeconds = legacyInfo.duration.takeIf { it > 0 }?.toLong(),
+            formats = mapVideoFormats(legacyInfo),
+          )
+        }
+      val fallbackFormats = fallbackMedia?.formats.orEmpty()
+      val mappedFormats = mergeExtractedFormats(primaryFormats.ifEmpty { chosen.formats }, fallbackFormats)
+      val mergedSubtitleInfo = if (chosen.subtitleInfo.hasAnySubtitles) {
+        chosen.subtitleInfo
+      } else {
+        fallbackMedia?.subtitleInfo ?: chosen.subtitleInfo
+      }
 
-      val result = MediaInfoResult(
+      val result = chosen.copy(
         sourceUrl = normalizedUrl,
-        extractorKey = chosenInfo.extractorKey?.takeIf { it.isNotBlank() }
-          ?: chosenInfo.extractor?.takeIf { it.isNotBlank() }
-          ?: "generic",
-        title = chosenInfo.title?.takeIf { it.isNotBlank() } ?: "media_${System.currentTimeMillis()}",
-        uploader = chosenInfo.uploader?.takeIf { it.isNotBlank() },
-        thumbnailUrl = chosenInfo.thumbnail?.takeIf { it.isNotBlank() },
-        durationSeconds = chosenInfo.duration.takeIf { it > 0 }?.toLong(),
         formats = mappedFormats,
+        subtitleInfo = mergedSubtitleInfo,
       )
       extractCache[normalizedUrl] = result
       val elapsed = (SystemClock.elapsedRealtime() - startMs).coerceAtLeast(0L)
@@ -658,6 +714,17 @@ class YtDlpDownloadEngine(
       }
       if (!request.isAudioOnly) {
         addOption("--merge-output-format", request.container.ifBlank { "mp4" })
+        if (request.downloadSubtitles && !request.subtitleLanguage.isNullOrBlank()) {
+          val subLang = request.subtitleLanguage.trim()
+          addOption("--write-subs")
+          addOption("--write-auto-subs")
+          addOption("--sub-langs", subLang)
+          addOption("--sub-format", "srt/vtt/best")
+          addOption("--convert-subs", "srt")
+          if (request.subtitleMode == SubtitleMode.EMBED) {
+            addOption("--embed-subs")
+          }
+        }
       }
     }
 
@@ -711,6 +778,44 @@ class YtDlpDownloadEngine(
         addOption("--remote-components", "ejs:github")
       }
     }
+  }
+
+  private fun buildPlaylistExtractRequest(url: String, useFallbackYoutubeClients: Boolean): YoutubeDLRequest {
+    return YoutubeDLRequest(url).apply {
+      addOption("--cache-dir", ytDlpCacheDir().absolutePath)
+      addOption("--flat-playlist")
+      addOption("--dump-single-json")
+      addOption("--skip-download")
+      addOption("--socket-timeout", "25")
+      addOption("--no-warnings")
+      if (useFallbackYoutubeClients) {
+        addOption("--extractor-args", FALLBACK_YOUTUBE_EXTRACTOR_ARGS)
+      } else {
+        addOption("--remote-components", "ejs:github")
+      }
+    }
+  }
+
+  private fun extractSingleVideoViaJson(url: String, useFallbackYoutubeClients: Boolean): MediaInfoResult {
+    val req = buildExtractRequest(url, useFallbackYoutubeClients).apply {
+      addOption("--dump-single-json")
+      addOption("--skip-download")
+    }
+    val resp = YoutubeDL.getInstance().execute(req, "loaders_extract_${System.nanoTime()}", null)
+    val parsed = PlaylistAndSubtitleRules.parseSingleVideoJson(resp.out, url)
+    if (parsed != null) return parsed
+    val legacy = YoutubeDL.getInstance().getInfo(buildExtractRequest(url, useFallbackYoutubeClients))
+    return MediaInfoResult(
+      sourceUrl = url,
+      extractorKey = legacy.extractorKey?.takeIf { it.isNotBlank() }
+        ?: legacy.extractor?.takeIf { it.isNotBlank() }
+        ?: "generic",
+      title = legacy.title?.takeIf { it.isNotBlank() } ?: "media_${System.currentTimeMillis()}",
+      uploader = legacy.uploader?.takeIf { it.isNotBlank() },
+      thumbnailUrl = legacy.thumbnail?.takeIf { it.isNotBlank() },
+      durationSeconds = legacy.duration.takeIf { it > 0 }?.toLong(),
+      formats = mapVideoFormats(legacy),
+    )
   }
 
   private fun isYouTubeUrl(url: String): Boolean {
@@ -920,11 +1025,11 @@ class YtDlpDownloadEngine(
   }
 
   private suspend fun finalizeVideoCandidate(
-      request: DownloadRequest,
-      candidateFile: File,
-      tempDir: File,
-      onProgress: suspend (DownloadProgressEvent) -> Unit,
-      preInspected: com.loadz.domain.media.MediaInspectionResult? = null,
+    request: DownloadRequest,
+    candidateFile: File,
+    tempDir: File,
+    onProgress: suspend (DownloadProgressEvent) -> Unit,
+    preInspected: com.loadz.domain.media.MediaInspectionResult? = null,
   ): Result<String> {
     val info = preInspected ?: mediaMerger.inspect(candidateFile)
     if (!info.isValid || !info.hasVideoTrack) {
@@ -937,9 +1042,12 @@ class YtDlpDownloadEngine(
       return Result.failure(AppError(ErrorCode.SOURCE_NO_AUDIO, "Source video has no audio track"))
     }
 
+    val preserveEmbeddedSubs = request.downloadSubtitles &&
+      request.subtitleMode == SubtitleMode.EMBED &&
+      !request.subtitleLanguage.isNullOrBlank()
     val targetsMp4 = request.container.equals("mp4", ignoreCase = true) ||
       !request.container.equals("webm", ignoreCase = true)
-    if (targetsMp4 && !mediaMerger.isWhatsAppCompatibleVideo(candidateFile)) {
+    if (targetsMp4 && !preserveEmbeddedSubs && !mediaMerger.isWhatsAppCompatibleVideo(candidateFile)) {
       diagnosticsLog.log(
         "Download",
         "Normalizing ${candidateFile.name} (v=${info.videoCodec ?: "?"}, a=${info.audioCodec ?: "?"}) for universal MP4/WhatsApp compatibility",

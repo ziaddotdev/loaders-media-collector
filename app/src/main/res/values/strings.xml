@@ -542,4 +542,32 @@
     <string name="diagnostics_summary">%1$d lines, %2$s</string>
     <string name="diagnostics_retry">Retry</string>
     <string name="diagnostics_build_error">Could not build the full report. Tap retry to try again.</string>
+
+    <!-- Playlists -->
+    <string name="playlist_preview_title">Playlist preview</string>
+    <string name="playlist_selected_count">%1$d / %2$d selected</string>
+    <string name="playlist_select_all">Select all</string>
+    <string name="playlist_deselect_all">Deselect all</string>
+    <string name="playlist_download_selected_cta">Download selected (%1$d)</string>
+    <string name="playlist_empty_error">No downloadable videos found in this playlist.</string>
+    <string name="playlist_load_full_action">Load full playlist</string>
+    <string name="playlist_progress_counts">Done %1$d · Left %2$d · Stopped %3$d</string>
+    <string name="playlist_pause_all">Pause all</string>
+    <string name="playlist_resume_all">Resume all</string>
+    <string name="playlist_enqueued_toast">Added %1$d videos from playlist</string>
+
+    <!-- Subtitles -->
+    <string name="subtitle_section_title">Subtitles</string>
+    <string name="subtitle_toggle_label">Download subtitles automatically</string>
+    <string name="subtitle_auto_priority_hint">Arabic first, then English</string>
+    <string name="subtitle_status_ar">Arabic subtitles available</string>
+    <string name="subtitle_status_ar_auto">Arabic subtitles (auto-generated)</string>
+    <string name="subtitle_status_en">English subtitles available</string>
+    <string name="subtitle_status_en_auto">English subtitles (auto-generated)</string>
+    <string name="subtitle_status_none">No Arabic or English subtitles</string>
+    <string name="subtitle_mode_sidecar">File next to video</string>
+    <string name="subtitle_mode_embed">Inside video</string>
+    <string name="settings_auto_subtitles_label">Auto-download subtitles</string>
+    <string name="settings_auto_subtitles_desc">Download Arabic subtitles when available, otherwise English</string>
+    <string name="settings_subtitle_mode_label">Subtitle placement</string>
 </resources>
