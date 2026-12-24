@@ -123,7 +123,7 @@ class ReportLeakGateTest {
         exceptionType = "java.io.IOException",
         message = "Failed $hostileUrl email=alice@example.com phone=+201099887766 local=01099887766 path=/storage/emulated/0/DCIM/secret.mp4 data=/data/data/other.app/file.db token=$hostileToken",
         frames = listOf(
-          "com.example.updates.OfficialComponentUpdateManager.downloadUpdate(OfficialComponentUpdateManager.kt:412) $hostileUrl",
+          "com.loadz.updates.OfficialComponentUpdateManager.downloadUpdate(OfficialComponentUpdateManager.kt:412) $hostileUrl",
         ),
         causes = listOf(
           "java.io.IOException: Authorization: Bearer $hostileToken Cookie: SID=secret",
@@ -137,7 +137,7 @@ class ReportLeakGateTest {
           tag = "Download",
           message = "bad input $hostileUrl token=$hostileToken email=bob@test.org phone=+201122334455 path=/data/data/com.other/x.bin",
           stack = listOf(
-            "com.example.download.DownloadQueueManager.failTask(DownloadQueueManager.kt:120) /storage/sdcard0/Movies/x.mp4",
+            "com.loadz.download.DownloadQueueManager.failTask(DownloadQueueManager.kt:120) /storage/sdcard0/Movies/x.mp4",
           ),
         ),
       ),

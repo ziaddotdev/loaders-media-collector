@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.view.ViewGroup
 import android.webkit.ValueCallback
+import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -66,7 +67,6 @@ import com.loadz.browser.engine.BrowserChromeClient
 import com.loadz.browser.engine.BrowserDownloadListener
 import com.loadz.browser.engine.BrowserWebViewClient
 import com.loadz.browser.engine.BrowserWebViewFactory
-import com.loadz.browser.engine.BrowserWebViewPool
 import com.loadz.browser.engine.PendingDirectDownload
 import com.loadz.core.Formatters
 import com.loadz.domain.format.ResolvedFormatSelection
@@ -89,7 +89,6 @@ fun BrowserScreen(
   onNavigateBack: () -> Unit,
   modifier: Modifier = Modifier,
   applyBottomBarPadding: Boolean = true,
-  webViewPool: BrowserWebViewPool = remember { BrowserWebViewPool() },
 ) {
   val context = LocalContext.current
   val isDark = LocalIsDarkTheme.current
@@ -105,6 +104,7 @@ fun BrowserScreen(
   var pendingFileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
   var pendingSaveAsDownload by remember { mutableStateOf<PendingDirectDownload?>(null) }
 
+  val webViewPool = remember { mutableMapOf<String, WebView>() }
   val backProgress = remember { Animatable(0f) }
 
   val fileChooserLauncher = rememberLauncherForActivityResult(
@@ -149,7 +149,7 @@ fun BrowserScreen(
   LaunchedEffect(uiState.evictTabIds) {
     if (uiState.evictTabIds.isNotEmpty()) {
       uiState.evictTabIds.forEach { tabId ->
-        webViewPool.destroy(tabId)
+        BrowserWebViewFactory.destroyWebView(webViewPool.remove(tabId))
       }
       viewModel.consumeEvictions(uiState.evictTabIds)
     }
@@ -159,10 +159,10 @@ fun BrowserScreen(
     viewModel.commands.collect { command ->
       when (command) {
         is BrowserCommand.LoadUrl -> {
-          webViewPool.get(command.tabId)?.loadUrl(command.url)
+          webViewPool[command.tabId]?.loadUrl(command.url)
         }
         is BrowserCommand.ReloadTab -> {
-          val wv = webViewPool.get(command.tabId)
+          val wv = webViewPool[command.tabId]
           if (wv != null) {
             if (wv.url.isNullOrBlank()) {
               uiState.tabs.firstOrNull { it.id == command.tabId }?.url?.let { wv.loadUrl(it) }
@@ -171,33 +171,20 @@ fun BrowserScreen(
             }
           }
         }
-        is BrowserCommand.StopTab -> webViewPool.get(command.tabId)?.stopLoading()
-        is BrowserCommand.GoBack -> webViewPool.get(command.tabId)?.let { if (it.canGoBack()) it.goBack() }
-        is BrowserCommand.GoForward -> webViewPool.get(command.tabId)?.let { if (it.canGoForward()) it.goForward() }
+        is BrowserCommand.StopTab -> webViewPool[command.tabId]?.stopLoading()
+        is BrowserCommand.GoBack -> webViewPool[command.tabId]?.let { if (it.canGoBack()) it.goBack() }
+        is BrowserCommand.GoForward -> webViewPool[command.tabId]?.let { if (it.canGoForward()) it.goForward() }
       }
     }
   }
 
-  // The WebViews themselves outlive this screen: they live in webViewPool, owned by the Activity.
-  // Only the file-chooser callback belongs to this composition.
   DisposableEffect(Unit) {
     onDispose {
       pendingFileCallback?.onReceiveValue(null)
       pendingFileCallback = null
+      webViewPool.values.forEach { BrowserWebViewFactory.destroyWebView(it) }
+      webViewPool.clear()
     }
-  }
-
-  // Drop WebViews whose tab was closed while this screen was not composed.
-  LaunchedEffect(uiState.tabs.map { it.id }) {
-    webViewPool.retainOnly(uiState.tabs.map { it.id }.toSet())
-  }
-
-  // The page stays loaded while this screen is off screen, but it must not keep playing audio or
-  // burning timers behind another tab, so the active WebView is paused and resumed with the tab.
-  DisposableEffect(activeTab?.id) {
-    val tabId = activeTab?.id
-    tabId?.let { webViewPool.get(it)?.onResume() }
-    onDispose { tabId?.let { webViewPool.get(it)?.onPause() } }
   }
 
   val activeCanGoBack = activeTab?.url != null && activeTab.canGoBack
@@ -207,7 +194,7 @@ fun BrowserScreen(
       progress.collect { event ->
         backProgress.snapTo(event.progress)
       }
-      val activeWebView = activeTab?.id?.let { webViewPool.get(it) }
+      val activeWebView = activeTab?.id?.let { webViewPool[it] }
       if (activeWebView != null && activeWebView.canGoBack()) {
         activeWebView.goBack()
       } else {
@@ -312,7 +299,7 @@ fun BrowserScreen(
         key(activeTab.id) {
           AndroidView(
             factory = { viewContext ->
-              val existing = webViewPool.get(activeTab.id)
+              val existing = webViewPool[activeTab.id]
               if (existing != null) {
                 (existing.parent as? ViewGroup)?.removeView(existing)
                 existing
@@ -346,7 +333,7 @@ fun BrowserScreen(
                       viewModel.onPageError(tabId, desc)
                     },
                     onRenderProcessGoneCallback = {
-                      webViewPool.destroy(tabId)
+                      BrowserWebViewFactory.destroyWebView(webViewPool.remove(tabId))
                       viewModel.onRenderProcessGone(tabId)
                     },
                   )
@@ -375,7 +362,7 @@ fun BrowserScreen(
                       onUnsupportedDownloadUrl = { viewModel.onUnsupportedDirectDownload() },
                     ),
                   )
-                  webViewPool.put(tabId, this)
+                  webViewPool[tabId] = this
                   loadUrl(tabUrl)
                 }
               }
@@ -664,6 +651,8 @@ fun BrowserScreen(
       defaultAudioSampleRate = uiState.settings.audioSampleRate,
       defaultAudioChannelMode = uiState.settings.audioChannelMode,
       supportedAudioFormats = uiState.supportedAudioFormats,
+      defaultAutoDownloadSubtitles = uiState.settings.autoDownloadSubtitles,
+      defaultSubtitleMode = uiState.settings.subtitleMode,
     )
   }
 }

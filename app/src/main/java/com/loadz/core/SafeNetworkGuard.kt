@@ -4,6 +4,7 @@ import android.net.Uri
 import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
+import okhttp3.Response
 import java.io.File
 import java.io.IOException
 import java.net.Inet6Address

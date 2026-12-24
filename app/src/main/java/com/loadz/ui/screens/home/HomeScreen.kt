@@ -446,7 +446,6 @@ fun HomeScreenContent(
               onShare = {},
               onRequestDelete = {},
               modifier = Modifier.animateItem(),
-              reduceMotion = reduceMotion,
             )
           }
         } else {

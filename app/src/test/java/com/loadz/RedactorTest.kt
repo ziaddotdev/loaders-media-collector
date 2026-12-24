@@ -112,7 +112,7 @@ class RedactorTest {
   @Test
   fun filtersReflectAndHandlerFramesWhileKeepingAppFrames() {
     val trace = arrayOf(
-      StackTraceElement("com.example.updates.OfficialComponentUpdateManager", "downloadUpdate", "OfficialComponentUpdateManager.kt", 412),
+      StackTraceElement("com.loadz.updates.OfficialComponentUpdateManager", "downloadUpdate", "OfficialComponentUpdateManager.kt", 412),
       StackTraceElement("java.lang.reflect.Method", "invoke", "Method.java", -2),
       StackTraceElement("android.os.Handler", "dispatchMessage", "Handler.java", 106),
       StackTraceElement("android.app.ActivityThread", "main", "ActivityThread.java", 7000),

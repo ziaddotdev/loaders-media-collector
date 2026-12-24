@@ -105,6 +105,7 @@ fun AboutSettingsScreen(
           },
           leadingContent = { Icon(Icons.Outlined.VerifiedUser, contentDescription = null) },
           trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+          colors = transparentSettingsListItemColors(),
           modifier = Modifier
             .fillMaxWidth()
             .clickable { showAppLicenseDialog = true }
@@ -117,6 +118,7 @@ fun AboutSettingsScreen(
           supportingContent = { Text(AppLicenseInfo.REPO_URL) },
           leadingContent = { Icon(Icons.Outlined.Code, contentDescription = null) },
           trailingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
+          colors = transparentSettingsListItemColors(),
           modifier = Modifier
             .fillMaxWidth()
             .clickable {
@@ -133,6 +135,7 @@ fun AboutSettingsScreen(
           supportingContent = { Text(stringResource(R.string.settings_licenses_desc)) },
           leadingContent = { Icon(Icons.Outlined.Description, contentDescription = null) },
           trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+          colors = transparentSettingsListItemColors(),
           modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onNavigateToLicenses)
@@ -143,6 +146,7 @@ fun AboutSettingsScreen(
         ListItem(
           headlineContent = { Text(stringResource(R.string.settings_privacy_title)) },
           leadingContent = { Icon(Icons.Outlined.PrivacyTip, contentDescription = null) },
+          colors = transparentSettingsListItemColors(),
           modifier = Modifier
             .fillMaxWidth()
             .clickable { showPrivacyDialog = true }

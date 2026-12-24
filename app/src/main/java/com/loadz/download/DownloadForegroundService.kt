@@ -207,9 +207,9 @@ class DownloadForegroundService : Service() {
     const val EXTRA_TASK_ID = "extra_task_id"
     const val EXTRA_OPEN_DOWNLOADS = "extra_open_downloads"
 
-    private const val ACTION_PAUSE = "com.example.download.ACTION_PAUSE"
-    private const val ACTION_RESUME = "com.example.download.ACTION_RESUME"
-    private const val ACTION_CANCEL = "com.example.download.ACTION_CANCEL"
+    private const val ACTION_PAUSE = "com.loadz.download.ACTION_PAUSE"
+    private const val ACTION_RESUME = "com.loadz.download.ACTION_RESUME"
+    private const val ACTION_CANCEL = "com.loadz.download.ACTION_CANCEL"
 
     fun start(context: Context) {
       val intent = Intent(context, DownloadForegroundService::class.java)

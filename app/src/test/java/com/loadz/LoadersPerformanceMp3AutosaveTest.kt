@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.room.Room
@@ -64,6 +65,7 @@ import com.loadz.ui.screens.settings.SimpleUpdateStatus
 import com.loadz.ui.screens.settings.SimpleUpdateUiState
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.updates.OfficialComponentUpdateManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay

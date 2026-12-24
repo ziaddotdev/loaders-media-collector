@@ -18,6 +18,8 @@ import com.loadz.domain.format.FormatSelectionRules
 import com.loadz.domain.media.MediaInspectionResult
 import com.loadz.domain.media.MediaMerger
 import com.loadz.domain.model.AppSettings
+import com.loadz.domain.model.ComponentRecord
+import com.loadz.domain.model.ComponentType
 import com.loadz.domain.model.ComponentUpdateStatus
 import com.loadz.domain.model.ComponentUpdateStrategy
 import com.loadz.domain.model.ContainerPreference

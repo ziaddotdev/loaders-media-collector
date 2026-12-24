@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,8 +71,6 @@ import com.loadz.core.AppLicenseVariant
 import com.loadz.domain.model.LanguagePreference
 import com.loadz.ui.theme.LocalIsDarkTheme
 import com.loadz.ui.theme.PillShape
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -97,22 +94,16 @@ fun AppLicenseDialog(
     mutableStateOf(AppLicenseInfo.defaultVariantFor(initialLanguage))
   }
 
-  // Load the bundled licence texts off the main thread: reading two asset files inside
-  // composition stalled the first frame of a dialog that shows on a cold start.
-  val displayedTexts = remember(context) { mutableStateMapOf<AppLicenseVariant, String>() }
-  var bundledTextsLoading by remember { mutableStateOf(true) }
-
-  LaunchedEffect(context) {
-    val loaded = withContext(Dispatchers.IO) {
-      AppLicenseVariant.entries.mapNotNull { variant ->
-        val text = AppLicenseInfo.loadBundledLicenseText(context, variant)
-        if (text.isEmpty()) null else variant to text
-      }.toMap()
+  // Load bundled full licence texts immediately offline (never blocks on network)
+  val displayedTexts = remember(context) {
+    mutableStateMapOf<AppLicenseVariant, String>().apply {
+      AppLicenseVariant.entries.forEach { variant ->
+        val bundled = AppLicenseInfo.loadBundledLicenseText(context, variant)
+        if (bundled.isNotEmpty()) {
+          put(variant, bundled)
+        }
+      }
     }
-    loaded.forEach { (variant, text) ->
-      if (displayedTexts[variant] == null) displayedTexts[variant] = text
-    }
-    bundledTextsLoading = false
   }
 
   // Optional silent background refresh: updates displayed text only if remote differs and is non-empty
@@ -290,22 +281,13 @@ fun AppLicenseDialog(
                     .verticalScroll(scrollState)
                     .padding(14.dp),
                 ) {
-                  if (currentText.isEmpty() && bundledTextsLoading) {
-                    CircularProgressIndicator(
-                      modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(22.dp),
-                      strokeWidth = 2.dp,
+                  SelectionContainer {
+                    Text(
+                      text = currentText,
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurface,
+                      modifier = Modifier.testTag("app_license_text_content"),
                     )
-                  } else {
-                    SelectionContainer {
-                      Text(
-                        text = currentText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.testTag("app_license_text_content"),
-                      )
-                    }
                   }
                 }
               }

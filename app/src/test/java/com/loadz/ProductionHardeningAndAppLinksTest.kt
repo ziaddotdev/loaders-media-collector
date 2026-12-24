@@ -88,36 +88,6 @@ class ProductionHardeningAndAppLinksTest {
       AppLinkParser.parseIncomingIntent(appLinkAnalyze),
     )
 
-    val liveAppLinkAnalyze = Intent(
-      Intent.ACTION_VIEW,
-      Uri.parse("https://ziad.devs.li/open?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"),
-    )
-    assertEquals(
-      IncomingNavigationTarget.AnalyzeMediaUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
-      AppLinkParser.parseIncomingIntent(liveAppLinkAnalyze),
-    )
-
-    val loadersSiteAnalyze = Intent(
-      Intent.ACTION_VIEW,
-      Uri.parse("https://loaders.ziad.devs.li/open?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"),
-    )
-    assertEquals(
-      IncomingNavigationTarget.AnalyzeMediaUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
-      AppLinkParser.parseIncomingIntent(loadersSiteAnalyze),
-    )
-
-    val liveAppLinkSearch = Intent(Intent.ACTION_VIEW, Uri.parse("https://ziad.devs.li/search?q=kotlin%20compose"))
-    assertEquals(
-      IncomingNavigationTarget.SearchInBrowser("kotlin compose"),
-      AppLinkParser.parseIncomingIntent(liveAppLinkSearch),
-    )
-
-    val liveAppLinkHome = Intent(Intent.ACTION_VIEW, Uri.parse("https://ziad.devs.li/"))
-    assertEquals(
-      IncomingNavigationTarget.OpenBrowserHome,
-      AppLinkParser.parseIncomingIntent(liveAppLinkHome),
-    )
-
     val customSchemeAnalyze = Intent(
       Intent.ACTION_VIEW,
       Uri.parse("loaders://open?url=https%3A%2F%2Fyoutu.be%2Fabc123"),

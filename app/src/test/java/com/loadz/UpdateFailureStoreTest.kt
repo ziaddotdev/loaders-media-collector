@@ -60,7 +60,7 @@ class UpdateFailureStoreTest {
     val store = UpdateFailureStore(dir)
 
     val hugeMessage = "error detail ".repeat(200)
-    val manyFrames = (1..80).map { "com.example.worker.Step$it.run(Step.kt:$it)" }
+    val manyFrames = (1..80).map { "com.loadz.worker.Step$it.run(Step.kt:$it)" }
     val manyCauses = (1..10).map { "java.io.IOException: cause $it ${"detail ".repeat(40)}" }
 
     store.write(

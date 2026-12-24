@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
@@ -25,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -32,6 +34,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.loadz.ui.components.LoadersSpacing
+
+@Composable
+internal fun transparentSettingsListItemColors() = ListItemDefaults.colors(
+  containerColor = Color.Transparent,
+)
 
 @Composable
 fun SettingsNavRow(
@@ -46,6 +53,7 @@ fun SettingsNavRow(
     supportingContent = supportingText?.let { text -> { Text(text) } },
     leadingContent = { Icon(icon, contentDescription = null) },
     trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+    colors = transparentSettingsListItemColors(),
     modifier = modifier
       .fillMaxWidth()
       .clickable(onClick = onClick),
@@ -94,6 +102,7 @@ fun SettingsSwitchRow(
         modifier = Modifier.clearAndSetSemantics {},
       )
     },
+    colors = transparentSettingsListItemColors(),
     modifier = modifier
       .fillMaxWidth()
       .heightIn(min = 56.dp)
@@ -131,6 +140,7 @@ fun <T> SettingsSegmentedRow(
     ListItem(
       headlineContent = { Text(stringResource(titleRes), style = MaterialTheme.typography.bodyLarge) },
       leadingContent = leadingIcon?.let { icon -> { Icon(icon, contentDescription = null) } },
+      colors = transparentSettingsListItemColors(),
       modifier = Modifier.fillMaxWidth(),
     )
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -161,6 +171,7 @@ fun SettingsPickerRow(
     supportingContent = { Text(currentLabel) },
     leadingContent = leadingIcon?.let { icon -> { Icon(icon, contentDescription = null) } },
     trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+    colors = transparentSettingsListItemColors(),
     modifier = modifier
       .fillMaxWidth()
       .clickable(onClick = onClick),
@@ -206,6 +217,7 @@ fun <T> SettingsChoiceSheet(
               modifier = Modifier.clearAndSetSemantics {},
             )
           },
+          colors = transparentSettingsListItemColors(),
           modifier = Modifier
             .fillMaxWidth()
             .selectable(
@@ -234,8 +246,3 @@ fun <T> SettingsChoiceSheet(
     }
   }
 }
-
-@Composable
-internal fun transparentSettingsListItemColors() = androidx.compose.material3.ListItemDefaults.colors(
-  containerColor = androidx.compose.ui.graphics.Color.Transparent,
-)

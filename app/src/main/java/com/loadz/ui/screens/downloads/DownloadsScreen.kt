@@ -73,7 +73,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -162,12 +161,6 @@ fun DownloadsScreen(
     onPauseOrDispose {}
   }
 
-  // Availability checks only run while this screen is visible.
-  DisposableEffect(Unit) {
-    viewModel.setScreenVisible(true)
-    onDispose { viewModel.setScreenVisible(false) }
-  }
-
   LaunchedEffect(uiState.actionMessage) {
     uiState.actionMessage?.let {
       onShowMessage(it)
@@ -251,7 +244,7 @@ fun DownloadsScreen(
         }
       }
     },
-    savedLocationForTask = { task -> uiState.savedLocations[task.id] },
+    savedLocationForTask = { task -> mediaStoreSaver.describeSavedLocation(task.finalUri) },
     onRequestDelete = { deleteCandidate = it },
     modifier = modifier,
   )
@@ -742,8 +735,6 @@ private fun DownloadsListPane(
     }
   }
 
-  // Read once for the whole list instead of once per card.
-  val reduceMotion = rememberReduceMotion()
   if (uiState.tasks.isEmpty() && visiblePlaylists.isEmpty()) {
     val isSearchEmpty = uiState.searchQuery.isNotBlank() && uiState.filterMatchCountBeforeSearch > 0
     val emptyIcon = when {
@@ -798,7 +789,7 @@ private fun DownloadsListPane(
         }
       }
       items(uiState.tasks, key = { it.id }) { task ->
-        val savedLocation = savedLocationForTask(task)
+        val savedLocation = remember(task.finalUri) { savedLocationForTask(task) }
         val isSelected = selectedTaskId != null && selectedTaskId == task.id
         DownloadTaskCard(
           task = task,
@@ -815,7 +806,6 @@ private fun DownloadsListPane(
           hasPendingLocalFile = task.id in uiState.stagedLocalTaskIds,
           onSaveToDevice = onSaveToDevice,
           onOpenDetails = onOpenDetails,
-          reduceMotion = reduceMotion,
           modifier = Modifier
             .animateItem()
             .then(

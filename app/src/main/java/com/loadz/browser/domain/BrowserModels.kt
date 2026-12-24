@@ -3,6 +3,7 @@ package com.loadz.browser.domain
 import android.net.Uri
 import com.loadz.core.Formatters
 import com.loadz.domain.model.BrowserSettings
+import com.loadz.domain.model.SearchEngineOption
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Locale

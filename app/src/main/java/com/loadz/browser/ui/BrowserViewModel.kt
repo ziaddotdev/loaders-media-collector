@@ -59,6 +59,7 @@ data class BrowserUiState(
   val evictTabIds: List<String> = emptyList(),
   val bookmarks: List<BrowserBookmarkItem> = emptyList(),
   val recentHistory: List<BrowserHistoryItem> = emptyList(),
+  val allHistory: List<BrowserHistoryItem> = emptyList(),
   val isActivePageBookmarked: Boolean = false,
   val settings: AppSettings = AppSettings(),
   val isAnalyzingMedia: Boolean = false,
@@ -135,6 +136,7 @@ class BrowserViewModel(
     tabManager.evictTabEvents,
     browserRepository.observeBookmarks(),
     browserRepository.observeRecentHistory(limit = 10),
+    browserRepository.observeHistory(),
     settingsDataStore.settingsFlow,
     directDownloadManager.tasks,
     transientFlow,
@@ -146,10 +148,12 @@ class BrowserViewModel(
     val bookmarks = vals[2] as List<BrowserBookmarkItem>
     @Suppress("UNCHECKED_CAST")
     val recentHistory = vals[3] as List<BrowserHistoryItem>
-    val settings = vals[4] as AppSettings
     @Suppress("UNCHECKED_CAST")
-    val directDownloads = vals[5] as List<DirectDownloadTask>
-    val transient = vals[6] as TransientState
+    val allHistory = vals[4] as List<BrowserHistoryItem>
+    val settings = vals[5] as AppSettings
+    @Suppress("UNCHECKED_CAST")
+    val directDownloads = vals[6] as List<DirectDownloadTask>
+    val transient = vals[7] as TransientState
 
     val active = tabSnap.activeTab
     val activeUrl = active?.url?.trim()
@@ -161,6 +165,7 @@ class BrowserViewModel(
       evictTabIds = evictions,
       bookmarks = bookmarks,
       recentHistory = recentHistory,
+      allHistory = allHistory,
       isActivePageBookmarked = isBookmarked,
       settings = settings,
       isAnalyzingMedia = transient.analyzing,
@@ -181,17 +186,6 @@ class BrowserViewModel(
       isPrivateProfileIsolated = false,
     ),
   )
-
-  /**
-   * Full history, collected only by the history screen. It used to be part of [uiState], which
-   * meant every recorded visit rebuilt the whole browser screen state and recomposed it.
-   */
-  val allHistory: StateFlow<List<BrowserHistoryItem>> = browserRepository.observeHistory()
-    .stateIn(
-      scope = viewModelScope,
-      started = SharingStarted.WhileSubscribed(5_000),
-      initialValue = emptyList(),
-    )
 
   init {
     viewModelScope.launch {

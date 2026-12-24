@@ -23,6 +23,7 @@ import com.loadz.browser.domain.usecase.AnalyzeCurrentPageUseCase
 import com.loadz.browser.domain.usecase.RecordVisitUseCase
 import com.loadz.browser.engine.BrowserDownloadListener
 import com.loadz.browser.tabs.BrowserTabManager
+import com.loadz.browser.ui.BrowserBookmarksScreen
 import com.loadz.browser.ui.BrowserHistoryScreen
 import com.loadz.browser.ui.BrowserHomeContent
 import com.loadz.core.AppError

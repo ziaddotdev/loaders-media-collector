@@ -3,6 +3,7 @@ package com.loadz.domain.updates
 import com.loadz.core.Redactor
 import com.loadz.domain.model.FailurePhase
 import com.loadz.domain.model.UpdateFailure
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.concurrent.locks.ReentrantLock

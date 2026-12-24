@@ -51,9 +51,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,6 +60,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -85,7 +85,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.loadz.browser.engine.BrowserWebViewPool
 import com.loadz.browser.ui.BrowserBookmarksScreen
 import com.loadz.browser.ui.BrowserHistoryScreen
 import com.loadz.browser.ui.BrowserScreen
@@ -158,14 +157,9 @@ class MainActivity : ComponentActivity() {
       }
       val settings by container.settingsDataStore.settingsFlow
         .collectAsStateWithLifecycle(initialValue = AppSettings())
-      // Kept as a State object and read through derivedStateOf: a download progress tick updates
-      // the list many times a second and must not recompose the whole app shell. Only a change
-      // in the active count invalidates readers.
-      val tasksState = container.downloadQueueManager.tasksFlow
+      val tasks by container.downloadQueueManager.tasksFlow
         .collectAsStateWithLifecycle(initialValue = emptyList())
-      val activeCount by remember {
-        derivedStateOf { tasksState.value.count { it.status.isActiveWork } }
-      }
+      val activeCount = tasks.count { it.status.isActiveWork }
 
       val incomingTarget by pendingIncomingTarget.collectAsStateWithLifecycle()
       val openDownloads by pendingOpenDownloads.collectAsStateWithLifecycle()
@@ -176,9 +170,7 @@ class MainActivity : ComponentActivity() {
         ThemeMode.DARK -> true
       }
 
-      // Re-applies the system bar styling only when the dark value actually changes, instead of
-      // on every recomposition of this content (which a running download triggers constantly).
-      LaunchedEffect(useDark) {
+      SideEffect {
         val statusBar = if (useDark) {
           SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         } else {
@@ -195,14 +187,6 @@ class MainActivity : ComponentActivity() {
       val reduceMotion = rememberReduceMotion()
       val rootScope = rememberCoroutineScope()
 
-      // Owned by the Activity's composition, not by a destination, so the browser keeps its
-      // WebViews (and the loaded page) while the user moves between screens. Cleared when the
-      // Activity itself is destroyed, which is what keeps the Activity context from leaking.
-      val webViewPool = remember { BrowserWebViewPool() }
-      DisposableEffect(Unit) {
-        onDispose { webViewPool.destroyAll() }
-      }
-
       LocalizedAppWrapper(language = settings.language) {
         LoadersTheme(
           themeMode = settings.themeMode,
@@ -218,7 +202,6 @@ class MainActivity : ComponentActivity() {
               openDownloadsRequested = openDownloads,
               onOpenDownloadsConsumed = { pendingOpenDownloads.value = false },
               reduceMotion = reduceMotion,
-              webViewPool = webViewPool,
             )
 
             if (isAppReady && !settings.appLicenseAccepted) {
@@ -340,7 +323,6 @@ fun LoadersAppShell(
   openDownloadsRequested: Boolean,
   onOpenDownloadsConsumed: () -> Unit,
   reduceMotion: Boolean = rememberReduceMotion(),
-  webViewPool: BrowserWebViewPool = remember { BrowserWebViewPool() },
 ) {
   val navController = rememberNavController()
   val backStackEntry by navController.currentBackStackEntryAsState()
@@ -542,6 +524,8 @@ fun LoadersAppShell(
                   Text(
                     text = stringResource(tab.labelRes),
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
                   )
                 },
                 modifier = Modifier.testTag(tab.testTag),
@@ -578,6 +562,8 @@ fun LoadersAppShell(
                   Text(
                     text = stringResource(tab.labelRes),
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
                   )
                 },
                 modifier = Modifier.testTag(tab.testTag),
@@ -819,14 +805,13 @@ fun LoadersAppShell(
               onOpenHistory = { navController.navigate(LoadersRoute.BrowserHistory) },
               onNavigateBack = { navigateTab(LoadersRoute.Home) },
               applyBottomBarPadding = !showBottomNavBar,
-              webViewPool = webViewPool,
             )
           }
 
           composable<LoadersRoute.BrowserHistory> {
-            val historyItems by browserViewModel.allHistory.collectAsStateWithLifecycle()
+            val browserUiState by browserViewModel.uiState.collectAsStateWithLifecycle()
             BrowserHistoryScreen(
-              historyItems = historyItems,
+              historyItems = browserUiState.allHistory,
               onOpenUrl = { url ->
                 browserViewModel.openUrlInActiveTab(url)
                 navController.popBackStack()
@@ -865,51 +850,47 @@ private fun TabIcon(
 ) {
   val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
   val label = stringResource(tab.labelRes)
-  if (tab.route == LoadersRoute.Downloads) {
-    // Keep the icon slot locked to 32dp in both idle and running states so the label and tap target never shift.
-    Box(
-      contentAlignment = Alignment.Center,
-      modifier = Modifier.size(32.dp),
-    ) {
-      if (badgeCount > 0) {
-        val countText = if (badgeCount > 99) "99+" else badgeCount.toString()
-        val countFontSize = when {
-          badgeCount > 99 -> 9.sp
-          badgeCount >= 10 -> 11.sp
-          else -> 14.sp
-        }
-        val activeColor = MaterialTheme.colorScheme.secondary
-        val countColor = MaterialTheme.colorScheme.onSecondary
-        ExpressiveMorphingActivityIndicator(
-          color = activeColor,
-          reduceMotion = reduceMotion,
-          indicatorSize = ExpressiveIndeterminateSpecs.ACTIVITY_INDICATOR_SIZE,
-          modifier = Modifier
-            .requiredSize(ExpressiveIndeterminateSpecs.ACTIVITY_INDICATOR_SIZE)
-            .semantics { contentDescription = "$label ($countText)" }
-            .testTag("downloads_activity_ring"),
-        ) {
-          Text(
-            text = countText,
-            color = countColor,
-            maxLines = 1,
-            softWrap = false,
-            style = TextStyle(
-              fontSize = countFontSize,
-              lineHeight = countFontSize,
-              fontWeight = FontWeight.Bold,
-              textAlign = TextAlign.Center,
-              platformStyle = PlatformTextStyle(includeFontPadding = false),
-            ),
-            modifier = Modifier.testTag("downloads_activity_count"),
-          )
-        }
-      } else {
-        Icon(icon, contentDescription = label)
+  // Keep every tab's icon slot locked to the same 32dp box so all icons, pills, and labels stay aligned.
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier = Modifier.size(32.dp),
+  ) {
+    if (tab.route == LoadersRoute.Downloads && badgeCount > 0) {
+      val countText = if (badgeCount > 99) "99+" else badgeCount.toString()
+      val countFontSize = when {
+        badgeCount > 99 -> 9.sp
+        badgeCount >= 10 -> 11.sp
+        else -> 14.sp
       }
+      val activeColor = MaterialTheme.colorScheme.secondary
+      val countColor = MaterialTheme.colorScheme.onSecondary
+      ExpressiveMorphingActivityIndicator(
+        color = activeColor,
+        reduceMotion = reduceMotion,
+        indicatorSize = ExpressiveIndeterminateSpecs.ACTIVITY_INDICATOR_SIZE,
+        modifier = Modifier
+          .requiredSize(ExpressiveIndeterminateSpecs.ACTIVITY_INDICATOR_SIZE)
+          .semantics { contentDescription = "$label ($countText)" }
+          .testTag("downloads_activity_ring"),
+      ) {
+        Text(
+          text = countText,
+          color = countColor,
+          maxLines = 1,
+          softWrap = false,
+          style = TextStyle(
+            fontSize = countFontSize,
+            lineHeight = countFontSize,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+          ),
+          modifier = Modifier.testTag("downloads_activity_count"),
+        )
+      }
+    } else {
+      Icon(icon, contentDescription = label)
     }
-  } else {
-    Icon(icon, contentDescription = label)
   }
 }
 

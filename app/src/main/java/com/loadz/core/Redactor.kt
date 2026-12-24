@@ -190,7 +190,7 @@ object Redactor {
       if (cls.startsWith("java.lang.reflect.") || cls.startsWith("android.os.Handler")) {
         continue
       }
-      val isAppFrame = cls.startsWith("com.ziadev.loaders") || cls.startsWith("com.example")
+      val isAppFrame = cls.startsWith("com.ziadev.loaders") || cls.startsWith("com.loadz")
       if (isAppFrame || index < 3) {
         result.add(redactStackFrame(element))
         if (result.size >= maxFrames) break

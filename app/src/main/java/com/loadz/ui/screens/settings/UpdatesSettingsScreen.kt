@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SystemUpdate
@@ -163,14 +162,12 @@ fun UpdatesSettingsScreen(
           val statusIcon = when (updates.status) {
             SimpleUpdateStatus.UPDATE_AVAILABLE -> Icons.Outlined.SystemUpdate
             SimpleUpdateStatus.UNAVAILABLE -> Icons.Outlined.CloudOff
-            SimpleUpdateStatus.FAILED -> Icons.Outlined.ErrorOutline
             SimpleUpdateStatus.CHECKING, SimpleUpdateStatus.UPDATING -> Icons.Outlined.Refresh
             SimpleUpdateStatus.UP_TO_DATE -> Icons.Outlined.CheckCircle
           }
           val statusTint = when (updates.status) {
             SimpleUpdateStatus.UPDATE_AVAILABLE -> if (isDark) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
             SimpleUpdateStatus.UNAVAILABLE -> MaterialTheme.colorScheme.onSurfaceVariant
-            SimpleUpdateStatus.FAILED -> MaterialTheme.colorScheme.error
             SimpleUpdateStatus.CHECKING, SimpleUpdateStatus.UPDATING -> MaterialTheme.colorScheme.onSurface
             SimpleUpdateStatus.UP_TO_DATE -> MaterialTheme.colorScheme.tertiary
           }
@@ -187,7 +184,6 @@ fun UpdatesSettingsScreen(
               }
             }
             SimpleUpdateStatus.UNAVAILABLE -> stringResource(R.string.settings_update_status_unavailable)
-            SimpleUpdateStatus.FAILED -> stringResource(R.string.settings_update_status_failed)
             SimpleUpdateStatus.UP_TO_DATE -> stringResource(R.string.settings_update_status_up_to_date)
           }
 

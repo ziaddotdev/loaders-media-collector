@@ -171,6 +171,7 @@ fun BrowserSettingsScreen(
         ListItem(
           headlineContent = { Text(stringResource(R.string.settings_browser_clear_history)) },
           leadingContent = { Icon(Icons.Outlined.History, contentDescription = null) },
+          colors = transparentSettingsListItemColors(),
           modifier = Modifier
             .fillMaxWidth()
             .clickable { showClearHistoryDialog = true }
@@ -182,6 +183,7 @@ fun BrowserSettingsScreen(
           headlineContent = { Text(stringResource(R.string.settings_browser_clear_site_data)) },
           supportingContent = { Text(stringResource(R.string.settings_browser_clear_site_data_desc)) },
           leadingContent = { Icon(Icons.Outlined.DeleteSweep, contentDescription = null) },
+          colors = transparentSettingsListItemColors(),
           modifier = Modifier
             .fillMaxWidth()
             .clickable { showClearSiteDataDialog = true }
