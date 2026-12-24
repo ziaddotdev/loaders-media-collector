@@ -648,7 +648,7 @@ class YtDlpDownloadEngine(
       attempt++
       diagnosticsLog.log(
         "Download",
-        "Transient ${mapped.code} on task ${request.taskId}; backing off ${delayMs}ms before retry #$attempt (keeping .part files)",
+        "Transient ${mapped?.code} on task ${request.taskId}; backing off ${delayMs}ms before retry #$attempt (keeping .part files)",
       )
       onProgress(
         DownloadProgressEvent(
