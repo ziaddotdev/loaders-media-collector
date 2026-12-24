@@ -115,6 +115,7 @@ object SupportReportBuilder {
     ErrorCode.ENGINE_INCOMPATIBLE,
     ErrorCode.UPDATE_CHECK_FAILED,
     ErrorCode.CHECKSUM_MISMATCH,
+    ErrorCode.PINTEREST_PAUSED,
     -> SupportPhase.ENGINE
 
     ErrorCode.URL_EXPIRED,
