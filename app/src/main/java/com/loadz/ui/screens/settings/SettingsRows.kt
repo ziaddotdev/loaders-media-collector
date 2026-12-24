@@ -234,3 +234,8 @@ fun <T> SettingsChoiceSheet(
     }
   }
 }
+
+@Composable
+internal fun transparentSettingsListItemColors() = androidx.compose.material3.ListItemDefaults.colors(
+  containerColor = androidx.compose.ui.graphics.Color.Transparent,
+)
