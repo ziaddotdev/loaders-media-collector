@@ -46,11 +46,13 @@ class PinterestMediaResolver(
       throw AppError(ErrorCode.UNSUPPORTED_SOURCE, "Not an official Pinterest host")
     }
 
-    if (!PlatformRouter.isPinterestShortHost(initialHost)) {
-      val upgraded = forceHttps(normalized)
+    val upgraded = forceHttps(normalized)
+    if (!isShortLinkUrl(upgraded)) {
+      // A normal Pinterest link keeps the page the user pasted, but a pin goes to the engine in its
+      // canonical /pin/<id>/ form so share parameters (n=, epik=, nic=) never reach yt-dlp.
       return@withContext ResolvedPinterestUrl(
         originalUrl = normalized,
-        canonicalUrl = upgraded,
+        canonicalUrl = canonicalPinUrl(upgraded) ?: upgraded,
         wasShortened = false,
         hops = 0,
       )
@@ -123,13 +125,18 @@ class PinterestMediaResolver(
       currentUrl = nextUrl
       hops++
 
-      if (PlatformRouter.isPinterestHost(nextHost) && !PlatformRouter.isPinterestShortHost(nextHost)) {
+      if (!isShortLinkUrl(nextUrl)) {
+        // pin.it now answers with a redirect to api.pinterest.com/url_shortener/<code>/redirect/,
+        // and that hop is still a redirector, not the page. Stopping on it (the old condition: any
+        // Pinterest host that is not pin.it) handed yt-dlp a url_shortener URL, which its Pinterest
+        // extractor matched as a board ("url_shortener" as username, the code as board slug) and
+        // answered with HTTP 404 from the board API.
         break
       }
     }
 
     val finalHost = PlatformRouter.extractHost(currentUrl)
-    if (finalHost == null || !PlatformRouter.isPinterestHost(finalHost) || PlatformRouter.isPinterestShortHost(finalHost)) {
+    if (finalHost == null || !PlatformRouter.isPinterestHost(finalHost) || isShortLinkUrl(currentUrl)) {
       PinterestDiagnostics.logFailure(
         diagnosticsLog,
         PinterestErrorCode.PINTEREST_SHORTLINK_REDIRECT_FAILED,
@@ -139,14 +146,55 @@ class PinterestMediaResolver(
       throw AppError(ErrorCode.INVALID_URL, "Pinterest redirect did not resolve to an official pin page")
     }
 
+    val canonical = canonicalPinUrl(currentUrl)
+    if (canonical == null && isPinterestRootUrl(currentUrl)) {
+      // Pinterest sends a short code it cannot match to its home page. Say that instead of handing
+      // the engine a URL that can only fail with an extractor error.
+      PinterestDiagnostics.logFailure(
+        diagnosticsLog,
+        PinterestErrorCode.PINTEREST_SHORTLINK_REDIRECT_FAILED,
+        normalized,
+        "short_link_landed_on_home",
+      )
+      throw AppError(ErrorCode.INVALID_URL, "Pinterest short link does not point to a pin")
+    }
+
     diagnosticsLog.log("Pinterest", "Resolved short URL across $hops hop(s)")
     ResolvedPinterestUrl(
       originalUrl = normalized,
-      canonicalUrl = currentUrl,
+      canonicalUrl = canonical ?: currentUrl,
       wasShortened = true,
       hops = hops,
     )
   }
+
+  /**
+   * True for a URL that still has to be followed before it names a page: the pin.it short host, or the
+   * api.pinterest.com/url_shortener/<code>/redirect/ hop that pin.it redirects to.
+   */
+  internal fun isShortLinkUrl(url: String): Boolean {
+    val host = PlatformRouter.extractHost(url) ?: return false
+    if (PlatformRouter.isPinterestShortHost(host)) return true
+    if (!PlatformRouter.isPinterestHost(host)) return false
+    return pathOf(url).startsWith(SHORTENER_PATH_PREFIX)
+  }
+
+  /** The canonical `https://www.pinterest.com/pin/<id>/` form, or null when the URL is not a pin. */
+  internal fun canonicalPinUrl(url: String): String? {
+    val host = PlatformRouter.extractHost(url) ?: return null
+    if (!PlatformRouter.isPinterestHost(host)) return null
+    val id = PIN_PATH_REGEX.find(pathOf(url))?.groupValues?.getOrNull(1) ?: return null
+    return "https://www.pinterest.com/pin/$id/"
+  }
+
+  private fun isPinterestRootUrl(url: String): Boolean {
+    val path = pathOf(url)
+    return path.isEmpty() || path == "/"
+  }
+
+  private fun pathOf(url: String): String =
+    runCatching { URI(url.trim()).path.orEmpty() }.getOrDefault("")
+
 
   private fun forceHttps(url: String): String {
     return if (url.startsWith("http://", ignoreCase = true)) {
@@ -175,6 +223,10 @@ class PinterestMediaResolver(
 
   companion object {
     private const val MAX_REDIRECT_HOPS = 5
+    private const val SHORTENER_PATH_PREFIX = "/url_shortener/"
+
+    /** Numeric pin ids only: that is the form the engine's Pinterest extractor accepts. */
+    private val PIN_PATH_REGEX = Regex("""^/pin/(?:[\w-]+--)?(\d+)/?$""")
     private const val USER_AGENT =
       "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
   }
