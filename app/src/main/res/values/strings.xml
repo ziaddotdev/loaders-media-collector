@@ -225,7 +225,7 @@
     <string name="settings_privacy_body">LOADERS processes links and downloads directly on your device. No account is required, and no links or download history are collected by a LOADERS server. Update checks contact only official verified release endpoints. You are responsible for ensuring you have the right or permission to download content; LOADERS does not bypass DRM or paid access controls.</string>
 
     <!-- App License Dialog -->
-    <string name="license_dialog_title">App licence</string>
+    <string name="license_dialog_title">App license</string>
     <string name="license_dialog_subtitle">GNU General Public License, version 3 — the full text is bundled in the app.</string>
     <string name="license_chip_date">29 June 2007</string>
     <string name="license_chip_bundled">Bundled</string>
@@ -239,7 +239,7 @@
     <string name="license_open_repo_link">Repository</string>
     <string name="license_accept_action">Agree</string>
     <string name="license_decline_exit">Decline &amp; exit</string>
-    <string name="license_accepted_toast">Licence accepted</string>
+    <string name="license_accepted_toast">License accepted</string>
 
     <!-- Components & Updates -->
     <string name="components_title">Engine Components</string>
@@ -275,12 +275,12 @@
     <string name="update_blocked_active_download">Cannot update engine while a download is active.</string>
 
     <!-- Licenses -->
-    <string name="licenses_title">Licenses &amp; Licence</string>
-    <string name="licenses_hero_eyebrow">App licence</string>
+    <string name="licenses_title">Licenses &amp; License</string>
+    <string name="licenses_hero_eyebrow">App license</string>
     <string name="licenses_hero_title">LOADERS is free software under GPL-3.0</string>
-    <string name="licenses_hero_body">LOADERS is released under the GNU General Public License, version 3. The full licence text is bundled in the app and readable offline.</string>
+    <string name="licenses_hero_body">LOADERS is released under the GNU General Public License, version 3. The full license text is bundled in the app and readable offline.</string>
     <string name="licenses_chip_bundled">Bundled — works offline</string>
-    <string name="licenses_read_licence">Read the licence</string>
+    <string name="licenses_read_licence">Read the license</string>
     <string name="licenses_open_repo">Repository</string>
     <string name="licenses_section_engine">Engine components</string>
     <string name="licenses_section_engine_note">Bundled in the APK</string>
@@ -357,25 +357,25 @@
     <string name="support_no_auto_send">Nothing is sent in the background. A report leaves the app only when you tap Send.</string>
 
     <!-- Errors & Messages -->
-    <string name="error_invalid_url">Please enter a valid http or https link.</string>
-    <string name="error_unsupported_source">This source is not currently supported.</string>
-    <string name="error_private_or_restricted">This content is private, age-restricted, or requires access the app does not provide.</string>
-    <string name="error_extract_failed">Could not extract available formats from this link.</string>
-    <string name="error_no_suitable_format">No suitable video and audio format was found.</string>
+    <string name="error_invalid_url">Enter a valid http or https link.</string>
+    <string name="error_unsupported_source">This source is not supported. Try a direct video or media link instead.</string>
+    <string name="error_private_or_restricted">This content is private or age-restricted, so it cannot be downloaded. Open it in the browser to check.</string>
+    <string name="error_extract_failed">Could not read this link. Check that it opens in the browser, then retry.</string>
+    <string name="error_no_suitable_format">No downloadable video or audio format was found. Try another quality preset.</string>
     <string name="error_url_expired">Media URL expired; re-analyzing link…</string>
-    <string name="error_insufficient_storage">Not enough free storage space available.</string>
+    <string name="error_insufficient_storage">Not enough free space. Free up storage and retry.</string>
     <string name="error_storage_save_failed">Could not save the file to the chosen destination folder. Try Downloads/LOADERS or re-select the folder.</string>
-    <string name="error_network_lost">Network connection lost.</string>
+    <string name="error_network_lost">Network connection lost. Reconnect, then retry.</string>
     <string name="error_wifi_required">Waiting for Wi-Fi connection per your settings.</string>
     <string name="error_merge_failed">Failed to merge video and audio tracks. Temporary files were kept so you can retry.</string>
-    <string name="error_verify_failed">Output file verification failed (missing audio or video track).</string>
-    <string name="error_resume_unsupported">This source does not support resuming partial downloads.</string>
+    <string name="error_verify_failed">The finished file is missing an audio or video track. Retry the download.</string>
+    <string name="error_resume_unsupported">This source cannot resume a partial download. Retry to start over.</string>
     <string name="error_engine_incompatible">The source blocked this request or requires a newer update. Check for updates in Settings and retry.</string>
-    <string name="error_update_check_failed">Could not verify component update from official source.</string>
-    <string name="error_checksum_mismatch">Downloaded update failed SHA-256 integrity verification and was discarded.</string>
-    <string name="error_source_no_audio">Source does not provide an available audio track.</string>
+    <string name="error_update_check_failed">Could not verify the component update from its official source. Try again later.</string>
+    <string name="error_checksum_mismatch">The downloaded update failed its SHA-256 check and was discarded. Retry the update.</string>
+    <string name="error_source_no_audio">This source has no audio track for this video. Turn off "Include audio" to download video only.</string>
     <string name="error_mp3_encoding_failed">Could not encode audio to MP3. Please select M4A instead.</string>
-    <string name="error_rate_limited">Too many requests right now (HTTP 429). Please wait a moment and retry.</string>
+    <string name="error_rate_limited">Too many requests right now (HTTP 429). Wait a minute, then retry.</string>
     <string name="subtitles_unavailable_note">Downloaded without subtitles: the subtitle track could not be fetched.</string>
     <string name="error_pinterest_paused">Pinterest support is temporarily paused while extraction is being fixed.</string>
     <string name="share_invalid_link_error">No valid http or https link was found in the shared content.</string>
