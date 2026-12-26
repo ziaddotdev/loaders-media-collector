@@ -257,24 +257,6 @@ fun DownloadsScreen(
     },
     savedLocationForTask = { task -> mediaStoreSaver.describeSavedLocation(task.finalUri) },
     onRequestDelete = { deleteCandidate = it },
-    onOpenExternally = { task ->
-      val uri = viewModel.getPlayableUri(task)
-      if (uri != null && mediaStoreSaver.exists(uri)) {
-        val result = mediaStoreSaver.openMedia(
-          launcherContext = context,
-          uriString = uri,
-          containerExt = task.container,
-          isAudioOnly = task.isAudioOnly,
-          title = task.title,
-        )
-        if (result.isFailure) {
-          onShowMessage(noPlayerMsg)
-        }
-      } else {
-        viewModel.refreshAvailability()
-        onShowMessage(fileMissingMsg)
-      }
-    },
     modifier = modifier,
   )
 
