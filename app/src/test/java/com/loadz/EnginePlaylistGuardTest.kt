@@ -61,12 +61,12 @@ class EnginePlaylistGuardTest {
   }
 
   @Test
-  fun `extract request asks for one item so a multi-video post still parses`() {
+  fun `extract request leaves a playlist link alone so its entries can be listed`() {
     val command = engine()
       .buildExtractRequest("https://x.com/SpaceX/status/2135491927021932996", useFallbackYoutubeClients = false)
       .buildCommand()
 
-    assertEquals("1", valueOf(command, "--playlist-items"))
+    assertFalse(command.contains("--playlist-items"))
     assertTrue(command.contains("--no-playlist"))
     assertTrue(command.contains("--no-warnings"))
   }
@@ -81,13 +81,22 @@ class EnginePlaylistGuardTest {
   }
 
   @Test
+  fun `a real playlist link keeps its playlist on download`() {
+    val command = downloadRequest("https://www.youtube.com/watch?v=aqz-KE-bpKQ&list=PL1234567890").commandLine()
+
+    assertFalse(command.contains("--playlist-items"))
+  }
+
+  @Test
   fun `pinterest is not paused by default`() {
     assertFalse(PinterestFeatureConfig.isTemporarilyPaused)
   }
 
-  private fun downloadRequest() = DownloadRequest(
+  private fun downloadRequest(
+    sourceUrl: String = "https://x.com/SpaceX/status/2135491927021932996",
+  ) = DownloadRequest(
     taskId = "t-x-multi",
-    sourceUrl = "https://x.com/SpaceX/status/2135491927021932996",
+    sourceUrl = sourceUrl,
     title = "SpaceX clip",
     extractorKey = "twitter",
     thumbnailUrl = null,

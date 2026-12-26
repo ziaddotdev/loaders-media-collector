@@ -897,9 +897,12 @@ class YtDlpDownloadEngine(
       addOption("-o", outputTemplate)
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
       addOption("--no-playlist")
-      // A source that answers with more than one item (a tweet with several videos is one) makes
-      // yt-dlp download one file per item, while the queue tracks a single file per task.
-      addOption("--playlist-items", PLAYLIST_ITEMS)
+      // A post that carries several videos answers with one item per video, and the queue tracks one
+      // file per task, so only the first item is fetched. A real playlist link (list=...) is left
+      // alone: its entries are downloaded one by one from the playlist screen.
+      if (PlaylistAndSubtitleRules.extractPlaylistIdFromUrl(request.sourceUrl) == null) {
+        addOption("--playlist-items", PLAYLIST_ITEMS)
+      }
       addOption("--newline")
       addOption("--continue")
       addOption("--no-mtime")
@@ -948,7 +951,6 @@ class YtDlpDownloadEngine(
     return YoutubeDLRequest(url).apply {
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
       addOption("--no-playlist")
-      addOption("--playlist-items", PLAYLIST_ITEMS)
       addOption("--socket-timeout", "25")
       addOption("--no-warnings")
       if (useFallbackYoutubeClients) {
@@ -983,7 +985,23 @@ class YtDlpDownloadEngine(
     val resp = YoutubeDL.getInstance().execute(req, "loaders_extract_${System.nanoTime()}", null)
     val parsed = PlaylistAndSubtitleRules.parseSingleVideoJson(resp.out, url)
     if (parsed != null) return parsed
-    val legacy = YoutubeDL.getInstance().getInfo(buildExtractRequest(url, useFallbackYoutubeClients))
+    // A single post can resolve to a playlist when it carries more than one video, and a playlist
+    // object has no formats of its own. A real playlist link keeps its playlist (the screen lists
+    // the entries); a post is fetched as its first item so it still downloads instead of failing.
+    val firstItemOnly = looksLikePlaylist(resp.out) &&
+      PlaylistAndSubtitleRules.extractPlaylistIdFromUrl(url) == null
+    if (firstItemOnly) {
+      diagnosticsLog.log("Engine", "Source resolved to a playlist; extracting its first item")
+      val firstItemReq = req.apply { addOption("--playlist-items", PLAYLIST_ITEMS) }
+      val firstItemResp = YoutubeDL.getInstance().execute(firstItemReq, "loaders_extract_first_${System.nanoTime()}", null)
+      PlaylistAndSubtitleRules.parseSingleVideoJson(firstItemResp.out, url)?.let { return it }
+    }
+    // getInfo runs --dump-json, which prints one object per item, so the single-item guard has to be
+    // on this request too or the mapper fails to parse the multi-item output.
+    val legacyReq = buildExtractRequest(url, useFallbackYoutubeClients).apply {
+      if (firstItemOnly) addOption("--playlist-items", PLAYLIST_ITEMS)
+    }
+    val legacy = YoutubeDL.getInstance().getInfo(legacyReq)
     return MediaInfoResult(
       sourceUrl = url,
       extractorKey = legacy.extractorKey?.takeIf { it.isNotBlank() }
@@ -996,6 +1014,9 @@ class YtDlpDownloadEngine(
       formats = mapVideoFormats(legacy),
     )
   }
+
+  private fun looksLikePlaylist(json: String): Boolean =
+    json.contains("\"_type\"") && json.contains("playlist")
 
   private fun isYouTubeUrl(url: String): Boolean {
     return PlatformRouter.isYouTubeUrl(url)
