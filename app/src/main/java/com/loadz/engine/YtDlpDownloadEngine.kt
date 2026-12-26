@@ -807,43 +807,13 @@ class YtDlpDownloadEngine(
     useFallbackYoutubeClients: Boolean,
     onProgress: suspend (DownloadProgressEvent) -> Unit,
   ): Result<Unit> {
-    val ytRequest = YoutubeDLRequest(request.sourceUrl).apply {
-      addOption("-f", formatSelector)
-      addOption("-o", outputTemplate)
-      addOption("--cache-dir", ytDlpCacheDir().absolutePath)
-      addOption("--no-playlist")
-      addOption("--newline")
-      addOption("--continue")
-      addOption("--no-mtime")
-      addOption("--no-warnings")
-      addOption("--socket-timeout", "25")
-      addOption("--retries", "3")
-      addOption("--fragment-retries", "3")
-      addOption("--concurrent-fragments", concurrentFragments.toString())
-      if (useFallbackYoutubeClients) {
-        addOption("--extractor-args", FALLBACK_YOUTUBE_EXTRACTOR_ARGS)
-      } else {
-        addOption("--remote-components", "ejs:github")
-      }
-      if (!request.isAudioOnly) {
-        addOption("--merge-output-format", request.container.ifBlank { "mp4" })
-        // Sidecar subtitles are fetched separately, as a best-effort step after the media lands
-        // (see withBestEffortSubtitles). Only EMBED mode still rides along with the media command,
-        // because the track has to be muxed into the same output file.
-        if (request.downloadSubtitles &&
-          request.subtitleMode == SubtitleMode.EMBED &&
-          !request.subtitleLanguage.isNullOrBlank()
-        ) {
-          val subLang = request.subtitleLanguage.trim()
-          addOption("--write-subs")
-          addOption("--write-auto-subs")
-          addOption("--sub-langs", subLang)
-          addOption("--sub-format", "srt/vtt/best")
-          addOption("--convert-subs", "srt")
-          addOption("--embed-subs")
-        }
-      }
-    }
+    val ytRequest = buildDownloadRequest(
+      request = request,
+      formatSelector = formatSelector,
+      outputTemplate = outputTemplate,
+      concurrentFragments = concurrentFragments,
+      useFallbackYoutubeClients = useFallbackYoutubeClients,
+    )
 
     val attemptProcessId = "${request.taskId}_${System.nanoTime()}"
     activeProcessIds[request.taskId] = attemptProcessId
@@ -883,10 +853,74 @@ class YtDlpDownloadEngine(
     }
   }
 
-  private fun buildExtractRequest(url: String, useFallbackYoutubeClients: Boolean): YoutubeDLRequest {
+  /**
+   * The request the engine uses for a download. Internal so a unit test can assert the exact
+   * options that go to yt-dlp instead of trusting a copy of them.
+   */
+  internal fun buildDownloadRequest(
+    request: DownloadRequest,
+    formatSelector: String,
+    outputTemplate: String,
+    concurrentFragments: Int,
+    useFallbackYoutubeClients: Boolean,
+  ): YoutubeDLRequest {
+    return YoutubeDLRequest(request.sourceUrl).apply {
+      addOption("-f", formatSelector)
+      addOption("-o", outputTemplate)
+      addOption("--cache-dir", ytDlpCacheDir().absolutePath)
+      addOption("--no-playlist")
+      // A source that answers with more than one item (a tweet with several videos is one) makes
+      // yt-dlp download one file per item, while the queue tracks a single file per task.
+      addOption("--playlist-items", PLAYLIST_ITEMS)
+      addOption("--newline")
+      addOption("--continue")
+      addOption("--no-mtime")
+      addOption("--no-warnings")
+      addOption("--socket-timeout", "25")
+      addOption("--retries", "3")
+      addOption("--fragment-retries", "3")
+      addOption("--concurrent-fragments", concurrentFragments.toString())
+      if (useFallbackYoutubeClients) {
+        addOption("--extractor-args", FALLBACK_YOUTUBE_EXTRACTOR_ARGS)
+      } else {
+        addOption("--remote-components", "ejs:github")
+      }
+      if (!request.isAudioOnly) {
+        addOption("--merge-output-format", request.container.ifBlank { "mp4" })
+        // Sidecar subtitles are fetched separately, as a best-effort step after the media lands
+        // (see withBestEffortSubtitles). Only EMBED mode still rides along with the media command,
+        // because the track has to be muxed into the same output file.
+        if (request.downloadSubtitles &&
+          request.subtitleMode == SubtitleMode.EMBED &&
+          !request.subtitleLanguage.isNullOrBlank()
+        ) {
+          val subLang = request.subtitleLanguage.trim()
+          addOption("--write-subs")
+          addOption("--write-auto-subs")
+          addOption("--sub-langs", subLang)
+          addOption("--sub-format", "srt/vtt/best")
+          addOption("--convert-subs", "srt")
+          addOption("--embed-subs")
+        }
+      }
+    }
+  }
+
+  /**
+   * The request the engine uses for extraction. Internal for the same reason as
+   * [buildDownloadRequest].
+   *
+   * `--playlist-items 1` is not cosmetic. `YoutubeDL.getInfo` parses yt-dlp's `--dump-json` output
+   * with a single-object mapper, and for a source that resolves to a playlist yt-dlp prints one JSON
+   * object per item: the parse then fails with "Unable to parse video information" and the app shows
+   * a generic extraction failure. Asking for one item keeps the output a single object, which is
+   * what makes a multi-video tweet downloadable at all.
+   */
+  internal fun buildExtractRequest(url: String, useFallbackYoutubeClients: Boolean): YoutubeDLRequest {
     return YoutubeDLRequest(url).apply {
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
       addOption("--no-playlist")
+      addOption("--playlist-items", PLAYLIST_ITEMS)
       addOption("--socket-timeout", "25")
       addOption("--no-warnings")
       if (useFallbackYoutubeClients) {
@@ -1309,6 +1343,9 @@ class YtDlpDownloadEngine(
   companion object {
     private const val TEMP_BASE_NAME = "media"
     private const val CONCURRENT_FRAGMENTS_DEFAULT = 4
+
+    /** Only the first item of a multi-item source is fetched; see [buildExtractRequest]. */
+    internal const val PLAYLIST_ITEMS = "1"
     private val TRANSIENT_RETRY_BACKOFF_MS = longArrayOf(1500L, 3500L)
     private val RATE_LIMIT_BACKOFF_MS = longArrayOf(5000L, 20000L, 60000L)
     private val SUBTITLE_RATE_LIMIT_BACKOFF_MS = longArrayOf(5000L, 20000L, 60000L)

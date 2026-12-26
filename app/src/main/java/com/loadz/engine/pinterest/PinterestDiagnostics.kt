@@ -19,11 +19,16 @@ enum class PinterestErrorCode {
 
 object PinterestFeatureConfig {
   /**
-   * Central safety gate while live Pin extraction/playback cannot be verified end-to-end
-   * on physical devices in this build environment. Other platforms remain active.
+   * Emergency stop for Pinterest support. It was set to `true` while live Pin extraction could not be
+   * verified; that gate is now off because the engine's own extractor does work: yt-dlp 2025.11.12
+   * (the version bundled in youtubedl-android 0.18.1) lists the real formats of a video Pin and
+   * downloads a complete file with video and audio. Verified against public Pins on 26 Dec 2026.
+   *
+   * Flip this back to `true` only to switch Pinterest off again; it blocks extraction and downloads
+   * before any network work starts.
    */
   @Volatile
-  var isTemporarilyPaused: Boolean = true
+  var isTemporarilyPaused: Boolean = false
 }
 
 object PinterestDiagnostics {
