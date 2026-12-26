@@ -23,6 +23,7 @@ import com.loadz.browser.tabs.BrowserTabState
 import com.loadz.core.AppError
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.format.ResolvedFormatSelection
+import com.loadz.engine.cookies.BrowserCookieStore
 import com.loadz.domain.model.AppSettings
 import com.loadz.domain.model.AudioOutputFormat
 import com.loadz.domain.model.BrowserHomePageMode
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 sealed interface BrowserCommand {
@@ -82,6 +84,7 @@ class BrowserViewModel(
   private val addBookmarkUseCase: AddBookmarkUseCase,
   private val mediaHandoff: BrowserMediaHandoff,
   private val directDownloadManager: DirectFileDownloadManager,
+  private val cookieStore: BrowserCookieStore,
 ) : ViewModel() {
 
   private val _commands = MutableSharedFlow<BrowserCommand>(extraBufferCapacity = 16)
@@ -352,6 +355,17 @@ class BrowserViewModel(
     }
   }
 
+  /**
+   * Keeps the cookies of the page the in-app browser is on, so a site the user signed in to can be
+   * downloaded. Incognito tabs are skipped: their cookies are meant to disappear with the tab.
+   */
+  fun onPageCookies(url: String, cookieHeader: String?, userAgent: String?, isIncognito: Boolean = false) {
+    if (isIncognito || cookieHeader.isNullOrBlank()) return
+    viewModelScope.launch(Dispatchers.IO) {
+      runCatching { cookieStore.saveFromBrowser(url, cookieHeader, userAgent) }
+    }
+  }
+
   fun onHistoryUpdated(tabId: String, url: String, title: String?, canGoBack: Boolean, canGoForward: Boolean) {
     val cleanTitle = title?.trim()?.takeIf { it.isNotEmpty() && it != url }
     tabManager.updateTab(tabId) { tab ->
@@ -565,6 +579,7 @@ class BrowserViewModel(
     private val addBookmarkUseCase: AddBookmarkUseCase,
     private val mediaHandoff: BrowserMediaHandoff,
     private val directDownloadManager: DirectFileDownloadManager,
+    private val cookieStore: BrowserCookieStore,
   ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -578,6 +593,7 @@ class BrowserViewModel(
         addBookmarkUseCase = addBookmarkUseCase,
         mediaHandoff = mediaHandoff,
         directDownloadManager = directDownloadManager,
+        cookieStore = cookieStore,
       ) as T
     }
   }

@@ -21,6 +21,8 @@ import com.loadz.domain.model.MediaFormatItem
 import com.loadz.domain.model.MediaInfoResult
 import com.loadz.domain.model.PlaylistInfoResult
 import com.loadz.domain.model.SubtitleMode
+import com.loadz.engine.cookies.BrowserCookieStore
+import com.loadz.engine.cookies.NetscapeCookies
 import com.loadz.engine.routing.PlatformRouter
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -56,6 +58,9 @@ class YtDlpDownloadEngine(
 ) : DownloadEngine {
 
   private val appContext = context.applicationContext
+  private val cookieStore = BrowserCookieStore(appContext, diagnosticsLog)
+
+  @Volatile private var cookiePurgeDone = false
   private val initMutex = Mutex()
   private val extractScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val extractMutex = Mutex()
@@ -780,6 +785,7 @@ class YtDlpDownloadEngine(
   ) {
     val outputTemplate = File(tempDir, "$TEMP_BASE_NAME.%(ext)s").absolutePath
     val subtitleRequest = YoutubeDLRequest(request.sourceUrl).apply {
+      attachBrowserCookies(request.sourceUrl)
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
       addOption("--skip-download")
       addOption("--no-playlist")
@@ -882,6 +888,23 @@ class YtDlpDownloadEngine(
   }
 
   /**
+   * Hands yt-dlp the cookies the in-app browser holds for this link's site, with the same user agent
+   * that browser used, so a page the user signed in to downloads instead of answering 403. No cookie
+   * value is ever logged: only the host and how many cookies were attached.
+   */
+  private fun YoutubeDLRequest.attachBrowserCookies(url: String) {
+    if (!cookiePurgeDone) {
+      cookiePurgeDone = true
+      runCatching { cookieStore.purgeStale() }
+    }
+    val file = runCatching { cookieStore.cookieFileForUrl(url) }.getOrNull() ?: return
+    addOption("--cookies", file.absolutePath)
+    cookieStore.browserUserAgent()?.let { addOption("--user-agent", it) }
+    val count = NetscapeCookies.count(runCatching { file.readText() }.getOrDefault(""))
+    diagnosticsLog.log("Cookies", "using $count cookies for ${BrowserCookieStore.hostOf(url) ?: "unknown host"}")
+  }
+
+  /**
    * The request the engine uses for a download. Internal so a unit test can assert the exact
    * options that go to yt-dlp instead of trusting a copy of them.
    */
@@ -893,6 +916,7 @@ class YtDlpDownloadEngine(
     useFallbackYoutubeClients: Boolean,
   ): YoutubeDLRequest {
     return YoutubeDLRequest(request.sourceUrl).apply {
+      attachBrowserCookies(request.sourceUrl)
       addOption("-f", formatSelector)
       addOption("-o", outputTemplate)
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
@@ -953,6 +977,7 @@ class YtDlpDownloadEngine(
    */
   internal fun buildExtractRequest(url: String, useFallbackYoutubeClients: Boolean): YoutubeDLRequest {
     return YoutubeDLRequest(url).apply {
+      attachBrowserCookies(url)
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
       addOption("--no-playlist")
       addOption("--socket-timeout", "25")
@@ -967,6 +992,7 @@ class YtDlpDownloadEngine(
 
   private fun buildPlaylistExtractRequest(url: String, useFallbackYoutubeClients: Boolean): YoutubeDLRequest {
     return YoutubeDLRequest(url).apply {
+      attachBrowserCookies(url)
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
       addOption("--flat-playlist")
       addOption("--dump-single-json")

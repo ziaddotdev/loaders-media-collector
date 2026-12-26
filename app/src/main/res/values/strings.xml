@@ -382,6 +382,7 @@
     <string name="error_private_or_restricted">This content is private or age-restricted, so it cannot be downloaded. Open it in the browser to check.</string>
     <string name="error_extract_failed">Could not read this link. Check that it opens in the browser, then retry.</string>
     <string name="error_no_suitable_format">No downloadable video or audio format was found. Try another quality preset.</string>
+    <string name="error_login_required">This site refused the request (403). It probably needs a sign-in: open the link in the browser, sign in there, then try again.</string>
     <string name="error_url_expired">Media URL expired; re-analyzing link…</string>
     <string name="error_insufficient_storage">Not enough free space. Free up storage and retry.</string>
     <string name="error_storage_save_failed">Could not save the file to the chosen destination folder. Try Downloads/LOADERS or re-select the folder.</string>

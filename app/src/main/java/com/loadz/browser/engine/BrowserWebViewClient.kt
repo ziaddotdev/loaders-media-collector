@@ -24,6 +24,7 @@ class BrowserWebViewClient(
   private val onSslErrorCallback: (host: String) -> Unit,
   private val onPageErrorCallback: (description: String) -> Unit,
   private val onRenderProcessGoneCallback: (didCrash: Boolean) -> Unit,
+  private val onPageCookiesCallback: (url: String, cookieHeader: String?, userAgent: String?) -> Unit = { _, _, _ -> },
 ) : WebViewClient() {
 
   override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -66,6 +67,12 @@ class BrowserWebViewClient(
   override fun onPageFinished(view: WebView?, url: String?) {
     super.onPageFinished(view, url)
     val safeUrl = url?.takeIf { BrowserUrlPolicy.isHttpOrHttps(it) } ?: return
+    // The page the user is on is the page whose cookies are worth keeping: after a sign-in this is
+    // what makes the downloader see the same session the browser does.
+    runCatching {
+      val cookieHeader = android.webkit.CookieManager.getInstance().getCookie(safeUrl)
+      onPageCookiesCallback(safeUrl, cookieHeader, view?.settings?.userAgentString)
+    }
     onPageFinishedCallback(
       safeUrl,
       view?.title,

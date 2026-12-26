@@ -382,6 +382,7 @@ fun LoadersAppShell(
       addBookmarkUseCase = container.addBookmarkUseCase,
       mediaHandoff = container.browserMediaHandoff,
       directDownloadManager = container.directFileDownloadManager,
+      cookieStore = container.browserCookieStore,
     ),
   )
 

@@ -10,6 +10,7 @@ enum class ErrorCode {
   EXTRACT_FAILED,
   NO_SUITABLE_FORMAT,
   URL_EXPIRED,
+  LOGIN_REQUIRED,
   INSUFFICIENT_STORAGE,
   STORAGE_SAVE_FAILED,
   NETWORK_LOST,
@@ -39,6 +40,7 @@ data class AppError(
       ErrorCode.EXTRACT_FAILED -> R.string.error_extract_failed
       ErrorCode.NO_SUITABLE_FORMAT -> R.string.error_no_suitable_format
       ErrorCode.URL_EXPIRED -> R.string.error_url_expired
+      ErrorCode.LOGIN_REQUIRED -> R.string.error_login_required
       ErrorCode.INSUFFICIENT_STORAGE -> R.string.error_insufficient_storage
       ErrorCode.STORAGE_SAVE_FAILED -> R.string.error_storage_save_failed
       ErrorCode.NETWORK_LOST -> R.string.error_network_lost
@@ -87,14 +89,18 @@ data class AppError(
         "http range" in msg || "416" in msg || "cannot resume" in msg -> ErrorCode.RESUME_UNSUPPORTED
         isBotChallenge -> ErrorCode.ENGINE_INCOMPATIBLE
         "429" in msg || "too many requests" in msg || "rate limit" in msg -> ErrorCode.RATE_LIMITED
-        "403" in msg || "forbidden" in msg || "expired" in msg || "410" in msg -> ErrorCode.URL_EXPIRED
+        // A refused page is almost always a sign-in wall on these sites, so the message tells the
+        // user what to do about it instead of claiming the link expired.
+        "403" in msg || "forbidden" in msg || "login required" in msg ||
+          "cookies are needed" in msg || "use --cookies" in msg ||
+          "sign in" in msg || "logged in" in msg -> ErrorCode.LOGIN_REQUIRED
+        "expired" in msg || "410" in msg -> ErrorCode.URL_EXPIRED
         "requested format is not available" in msg || "no video formats" in msg ||
           "requested format not available" in msg || "no video could be found" in msg ||
           "no media could be found" in msg || "there is no video" in msg -> ErrorCode.NO_SUITABLE_FORMAT
         "private video" in msg || "is private" in msg || "members-only" in msg ||
-          "login required" in msg || "cookies are needed" in msg || "use --cookies" in msg ||
-          "drm" in msg || "protected" in msg || AGE_RESTRICTED_REGEX.containsMatchIn(msg) ||
-          ("sign in" in msg && !isBotChallenge) -> ErrorCode.PRIVATE_OR_RESTRICTED
+          "drm" in msg || "protected" in msg || AGE_RESTRICTED_REGEX.containsMatchIn(msg) ->
+          ErrorCode.PRIVATE_OR_RESTRICTED
         "unable to resolve host" in msg || "network" in msg || "timed out" in msg ||
           "connection" in msg || "eof" in msg || "ssl" in msg -> ErrorCode.NETWORK_LOST
         "libmp3lame" in msg || "mp3 encoding" in msg -> ErrorCode.MP3_ENCODING_FAILED

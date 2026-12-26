@@ -989,7 +989,10 @@ class DownloadQueueManager(
 
     var reExtractedOnce = false
     val firstErr = downloadResult.exceptionOrNull()
-    if (firstErr is AppError && (firstErr.code == ErrorCode.URL_EXPIRED || firstErr.code == ErrorCode.NO_SUITABLE_FORMAT)) {
+    if (firstErr is AppError &&
+      (firstErr.code == ErrorCode.URL_EXPIRED || firstErr.code == ErrorCode.LOGIN_REQUIRED ||
+        firstErr.code == ErrorCode.NO_SUITABLE_FORMAT)
+    ) {
       reExtractedOnce = true
       val rebuilt = tryReExtractAndRebuild(
         task = currentTask,

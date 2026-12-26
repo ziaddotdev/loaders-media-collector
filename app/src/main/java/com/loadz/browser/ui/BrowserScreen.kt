@@ -336,6 +336,9 @@ fun BrowserScreen(
                       BrowserWebViewFactory.destroyWebView(webViewPool.remove(tabId))
                       viewModel.onRenderProcessGone(tabId)
                     },
+                    onPageCookiesCallback = { url, cookieHeader, userAgent ->
+                      viewModel.onPageCookies(url, cookieHeader, userAgent, activeTab.isIncognito)
+                    },
                   )
                   webChromeClient = BrowserChromeClient(
                     onProgressChangedCallback = { progress -> viewModel.onProgressChanged(tabId, progress) },

@@ -29,6 +29,7 @@ import com.loadz.domain.updates.app.AppUpdateStore
 import com.loadz.download.DownloadQueueManager
 import java.io.File
 import com.loadz.engine.BundledYtDlpRestorer
+import com.loadz.engine.cookies.BrowserCookieStore
 import com.loadz.engine.YtDlpDownloadEngine
 import com.loadz.engine.pinterest.PinterestAudioValidator
 import com.loadz.engine.pinterest.PinterestDownloadProvider
@@ -61,6 +62,7 @@ class AppContainer(context: Context) {
 
   val diagnosticsSettings = DiagnosticsSettings()
   val diagnosticsLog = DiagnosticsLog(settings = diagnosticsSettings)
+  val browserCookieStore = BrowserCookieStore(appContext, diagnosticsLog)
   val supportFormClient = SupportFormClient()
   val updateFailureStore = UpdateFailureStore(File(appContext.filesDir, "diagnostics"))
   val networkMonitor = NetworkMonitor(appContext)
