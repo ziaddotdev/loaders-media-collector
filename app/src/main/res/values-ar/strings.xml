@@ -720,4 +720,9 @@
     <string name="app_update_retrying">بيحاول تاني (%1$d/%2$d)…</string>
     <string name="app_update_failed_partial_kept">الشبكة قطعت قبل ما التنزيل يخلص. فيه جزء متحمّل محفوظ، وتقدر تكمّل بعدين.</string>
     <string name="player_no_external_app">مفيش تطبيق تاني على الجهاز يقدر يفتح الملف ده.</string>
+    <string name="player_show_subtitles">إظهار الترجمة</string>
+    <string name="player_hide_subtitles">إخفاء الترجمة</string>
+    <string name="player_pick_subtitle">اختار ملف ترجمة</string>
+    <string name="player_lock_rotation">اقفل اتجاه الشاشة</string>
+    <string name="player_unlock_rotation">افتح اتجاه الشاشة</string>
 </resources>

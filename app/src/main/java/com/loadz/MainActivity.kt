@@ -676,6 +676,7 @@ fun LoadersAppShell(
             val playerRoute = entry.toRoute<LoadersRoute.Player>()
             val playerViewModel: PlayerViewModel = viewModel(
               factory = PlayerViewModel.Factory(
+                appContext = navController.context.applicationContext,
                 downloadRepository = container.downloadRepository,
                 queueManager = container.downloadQueueManager,
                 mediaStoreSaver = container.mediaStoreSaver,

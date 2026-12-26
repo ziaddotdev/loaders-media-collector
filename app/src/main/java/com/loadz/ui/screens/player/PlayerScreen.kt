@@ -1,8 +1,15 @@
 package com.loadz.ui.screens.player
 
 import android.app.Activity
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.graphics.Color as AndroidColor
+import android.provider.Settings
 import android.view.ViewGroup
 import androidx.annotation.OptIn
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,9 +28,12 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -64,11 +74,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.loadz.R
@@ -131,11 +144,48 @@ private fun PlaybackScreen(
   var playbackFailed by remember(media.uri) { mutableStateOf(false) }
   var noExternalPlayer by remember(media.uri) { mutableStateOf(false) }
 
+  var extraSubtitleUris by remember(media.uri) { mutableStateOf<List<String>>(emptyList()) }
+  var subtitlesVisible by remember(media.uri) { mutableStateOf(true) }
+  var orientationLocked by remember(media.uri) { mutableStateOf(false) }
+
   val player = remember(media.uri) {
     ExoPlayer.Builder(context).build().apply {
-      setMediaItem(MediaItem.fromUri(media.uri))
+      setMediaItem(buildMediaItem(media.uri, media.subtitleUris))
       prepare()
       playWhenReady = true
+    }
+  }
+
+  // A subtitle picked from the device is added to the same item without losing the position.
+  LaunchedEffect(extraSubtitleUris) {
+    if (extraSubtitleUris.isEmpty()) return@LaunchedEffect
+    val position = player.currentPosition
+    val wasPlaying = player.isPlaying
+    player.setMediaItem(buildMediaItem(media.uri, media.subtitleUris + extraSubtitleUris))
+    player.prepare()
+    player.seekTo(position)
+    player.playWhenReady = wasPlaying
+  }
+
+  LaunchedEffect(subtitlesVisible) {
+    player.trackSelectionParameters = player.trackSelectionParameters
+      .buildUpon()
+      .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesVisible)
+      .build()
+  }
+
+  val subtitlePicker = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.OpenDocument(),
+  ) { picked ->
+    if (picked != null) {
+      runCatching {
+        context.contentResolver.takePersistableUriPermission(
+          picked,
+          Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        )
+      }
+      extraSubtitleUris = extraSubtitleUris + picked.toString()
+      subtitlesVisible = true
     }
   }
 
@@ -164,6 +214,31 @@ private fun PlaybackScreen(
     }
     lifecycleOwner.lifecycle.addObserver(observer)
     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+  }
+
+  // Fullscreen turns a video sideways; audio never rotates.
+  LaunchedEffect(isFullscreen, orientationLocked) {
+    val activity = context as? Activity ?: return@LaunchedEffect
+    activity.requestedOrientation = when {
+      media.isAudioOnly -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+      !isFullscreen -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+      orientationLocked -> {
+        val landscape =
+          activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (landscape) {
+          ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        } else {
+          ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+      }
+      autoRotateEnabled(context) -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+      else -> ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+    }
+  }
+  DisposableEffect(Unit) {
+    onDispose {
+      (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
   }
 
   // Fullscreen hides the system bars and gives the player the whole window.
@@ -233,6 +308,22 @@ private fun PlaybackScreen(
       PlayerControls(
         player = player,
         isAudioOnly = media.isAudioOnly,
+        subtitlesAvailable = (media.subtitleUris + extraSubtitleUris).isNotEmpty(),
+        subtitlesVisible = subtitlesVisible,
+        onToggleSubtitles = { subtitlesVisible = !subtitlesVisible },
+        onPickSubtitle = {
+          subtitlePicker.launch(
+            arrayOf(
+              "application/x-subrip",
+              "text/vtt",
+              "text/plain",
+              "application/octet-stream",
+              "*/*",
+            ),
+          )
+        },
+        orientationLocked = orientationLocked,
+        onToggleOrientationLock = { orientationLocked = !orientationLocked },
         onOpenExternally = { noExternalPlayer = !onOpenExternally() },
         modifier = Modifier
           .align(Alignment.BottomCenter)
@@ -301,6 +392,21 @@ private fun VideoSurface(
         this.player = player
         // The controls are Compose, shared with the audio screen, so PlayerView draws only.
         useController = false
+        // Readable subtitles: a soft dark plate, a sensible size, and lifted above the controls.
+        subtitleView?.setStyle(
+          CaptionStyleCompat(
+            AndroidColor.WHITE,
+            AndroidColor.argb(150, 0, 0, 0),
+            AndroidColor.TRANSPARENT,
+            CaptionStyleCompat.EDGE_TYPE_NONE,
+            AndroidColor.WHITE,
+            null,
+          ),
+        )
+        subtitleView?.setApplyEmbeddedStyles(false)
+        subtitleView?.setApplyEmbeddedFontSizes(false)
+        subtitleView?.setFractionalTextSize(0.055f)
+        subtitleView?.setBottomPaddingFraction(0.22f)
         setBackgroundColor(android.graphics.Color.BLACK)
         layoutParams = ViewGroup.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT,
@@ -349,6 +455,12 @@ private fun AudioArtwork(media: PlayableMedia, modifier: Modifier = Modifier) {
 private fun PlayerControls(
   player: Player,
   isAudioOnly: Boolean,
+  subtitlesAvailable: Boolean,
+  subtitlesVisible: Boolean,
+  onToggleSubtitles: () -> Unit,
+  onPickSubtitle: () -> Unit,
+  orientationLocked: Boolean,
+  onToggleOrientationLock: () -> Unit,
   onOpenExternally: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -492,6 +604,67 @@ private fun PlayerControls(
             contentDescription = stringResource(R.string.action_open_external),
             modifier = Modifier.size(20.dp),
           )
+        }
+      }
+
+      if (!isAudioOnly) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xxs),
+        ) {
+          IconButton(
+            onClick = onToggleSubtitles,
+            enabled = subtitlesAvailable,
+            modifier = Modifier
+              .size(40.dp)
+              .testTag("player_subtitle_toggle_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Default.Subtitles,
+              contentDescription = stringResource(
+                if (subtitlesVisible) R.string.player_hide_subtitles else R.string.player_show_subtitles,
+              ),
+              tint = if (subtitlesVisible && subtitlesAvailable) {
+                MaterialTheme.colorScheme.secondary
+              } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+              },
+              modifier = Modifier.size(20.dp),
+            )
+          }
+          IconButton(
+            onClick = onPickSubtitle,
+            modifier = Modifier
+              .size(40.dp)
+              .testTag("player_pick_subtitle_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Default.Subtitles,
+              contentDescription = stringResource(R.string.player_pick_subtitle),
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+          IconButton(
+            onClick = onToggleOrientationLock,
+            modifier = Modifier
+              .size(40.dp)
+              .testTag("player_orientation_lock_button"),
+          ) {
+            Icon(
+              imageVector = if (orientationLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+              contentDescription = stringResource(
+                if (orientationLocked) {
+                  R.string.player_unlock_rotation
+                } else {
+                  R.string.player_lock_rotation
+                },
+              ),
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              modifier = Modifier.size(20.dp),
+            )
+          }
         }
       }
 
@@ -647,4 +820,30 @@ private fun formatClock(totalSeconds: Long): String {
   } else {
     String.format(java.util.Locale.US, "%d:%02d", minutes, seconds)
   }
+}
+
+private fun autoRotateEnabled(context: android.content.Context): Boolean = runCatching {
+  Settings.System.getInt(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 1) == 1
+}.getOrDefault(true)
+
+private fun subtitleMimeType(uri: String): String? = when (uri.substringAfterLast('.', "").lowercase()) {
+  "srt" -> MimeTypes.APPLICATION_SUBRIP
+  "vtt" -> MimeTypes.TEXT_VTT
+  "ass", "ssa" -> MimeTypes.TEXT_SSA
+  else -> null
+}
+
+/** One media item that already carries every subtitle file found next to it. */
+private fun buildMediaItem(mediaUri: String, subtitleUris: List<String>): MediaItem {
+  val configurations = subtitleUris.distinct().mapNotNull { uri ->
+    val mime = subtitleMimeType(uri) ?: return@mapNotNull null
+    MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(uri))
+      .setMimeType(mime)
+      .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+      .build()
+  }
+  return MediaItem.Builder()
+    .setUri(mediaUri)
+    .setSubtitleConfigurations(configurations)
+    .build()
 }
