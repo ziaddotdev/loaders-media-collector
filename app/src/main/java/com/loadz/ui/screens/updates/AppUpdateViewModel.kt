@@ -8,21 +8,60 @@ import com.loadz.domain.updates.app.AppUpdateChecker
 import com.loadz.domain.updates.app.AppUpdateFailure
 import com.loadz.domain.updates.app.AppUpdateInstaller
 import com.loadz.domain.updates.app.AppUpdateState
+import com.loadz.domain.updates.app.AppUpdateStore
+import com.loadz.domain.updates.app.AppVersion
+import com.loadz.domain.updates.app.KnownRelease
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class AppUpdateViewModel(
   private val checker: AppUpdateChecker,
   private val installer: AppUpdateInstaller,
+  private val store: AppUpdateStore,
   private val installedVersionName: String,
 ) : ViewModel() {
 
   private val state = MutableStateFlow<AppUpdateState>(AppUpdateState.Idle)
   val uiState: StateFlow<AppUpdateState> = state.asStateFlow()
 
-  private var downloadJob: kotlinx.coroutines.Job? = null
+  private val partialBytesState = MutableStateFlow(0L)
+
+  /** Bytes already on disk for the release we know about, so the screen can offer Resume. */
+  val partialBytes: StateFlow<Long> = partialBytesState.asStateFlow()
+
+  private var known: KnownRelease? = null
+
+  /**
+   * The banner text: the newest release we have seen that is still newer than the installed build.
+   * It comes from the saved record, so it is there the moment the app opens, and it stays until an
+   * install actually catches up with it.
+   */
+  val bannerVersion: StateFlow<String?> = combine(store.knownRelease, state) { saved, _ ->
+    known = saved
+    val candidate = saved ?: return@combine null
+    if (AppVersion.isNewer(candidate.versionName, installedVersionName)) candidate.versionName else null
+  }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+  init {
+    viewModelScope.launch {
+      store.knownRelease.collect { saved ->
+        known = saved
+        partialBytesState.value = saved?.let { installer.partialBytes(it.toRelease()) } ?: 0L
+        if (saved != null && !AppVersion.isNewer(saved.versionName, installedVersionName)) {
+          // The installed build caught up: nothing left to offer.
+          store.clear()
+          installer.clearPartial(saved.toRelease())
+          partialBytesState.value = 0L
+        }
+      }
+    }
+  }
 
   fun check() {
     val current = state.value
@@ -31,28 +70,55 @@ class AppUpdateViewModel(
       state.value = AppUpdateState.Checking
       checker.latestRelease(installedVersionName).fold(
         onSuccess = { release ->
-          state.value = if (release == null) AppUpdateState.UpToDate else AppUpdateState.Available(release)
+          if (release == null) {
+            store.clear()
+            partialBytesState.value = 0L
+            state.value = AppUpdateState.UpToDate
+          } else {
+            store.save(release, System.currentTimeMillis())
+            partialBytesState.value = installer.partialBytes(release)
+            state.value = AppUpdateState.Available(release)
+          }
         },
+        // A failed check keeps whatever we already knew: the banner does not disappear because
+        // the phone is offline.
         onFailure = { state.value = AppUpdateState.Failed(AppUpdateFailure.NETWORK) },
       )
     }
   }
 
-  fun download() {
-    val release = (state.value as? AppUpdateState.Available)?.release
+  private var downloadJob: Job? = null
+
+  private fun releaseToOffer(): AppRelease? =
+    (state.value as? AppUpdateState.Available)?.release
       ?: (state.value as? AppUpdateState.Failed)?.release
-      ?: return
+      ?: known?.toRelease()
+
+  /** Picks up where a stopped download left off, or starts one when there is nothing to resume. */
+  fun resumeOrDownload() {
+    val release = releaseToOffer() ?: return
+    download(resume = installer.partialBytes(release) > 0L)
+  }
+
+  fun download(resume: Boolean = false) {
+    val release = releaseToOffer() ?: return
     if (downloadJob?.isActive == true) return
     downloadJob = viewModelScope.launch {
-      state.value = AppUpdateState.Downloading(release, 0f, 0L, release.apkSizeBytes)
-      val downloaded = installer.download(release) { downloadedBytes, totalBytes ->
-        val percent = if (totalBytes != null && totalBytes > 0L) {
-          (downloadedBytes.toFloat() / totalBytes.toFloat() * 100f).coerceIn(0f, 100f)
-        } else {
-          0f
-        }
-        state.value = AppUpdateState.Downloading(release, percent, downloadedBytes, totalBytes)
-      }
+      val startBytes = if (resume) installer.partialBytes(release) else 0L
+      state.value = AppUpdateState.Downloading(release, 0f, startBytes, release.apkSizeBytes)
+      val downloaded = installer.download(
+        release = release,
+        onProgress = { downloadedBytes, totalBytes ->
+          val percent = if (totalBytes != null && totalBytes > 0L) {
+            (downloadedBytes.toFloat() / totalBytes.toFloat() * 100f).coerceIn(0f, 100f)
+          } else {
+            0f
+          }
+          state.value = AppUpdateState.Downloading(release, percent, downloadedBytes, totalBytes)
+        },
+        resume = resume,
+      )
+      partialBytesState.value = installer.partialBytes(release)
       val file = downloaded.getOrElse { error ->
         state.value = AppUpdateState.Failed(
           failure = (error as? AppUpdateChecker.UpdateError)?.failure ?: AppUpdateFailure.DOWNLOAD_FAILED,
@@ -101,14 +167,12 @@ class AppUpdateViewModel(
   class Factory(
     private val checker: AppUpdateChecker,
     private val installer: AppUpdateInstaller,
+    private val store: AppUpdateStore,
     private val installedVersionName: String,
   ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-      return AppUpdateViewModel(checker, installer, installedVersionName) as T
+      return AppUpdateViewModel(checker, installer, store, installedVersionName) as T
     }
   }
 }
-
-/** Shown on Home while a newer release is known. */
-data class AppUpdateBanner(val versionName: String)

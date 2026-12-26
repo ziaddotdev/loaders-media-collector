@@ -711,4 +711,10 @@
     <string name="app_update_no_silent_install">أندرويد مش بيسمح بتثبيت تطبيق من غير متجر بشكل صامت، فآخر خطوة دايمًا دوسة منك على Install.</string>
     <string name="home_app_update_banner_action">حدّث</string>
     <string name="app_update_checking_short">اتأكد إن فيه نسخة أحدث</string>
+    <string name="app_update_resume_cta">استكمال التنزيل</string>
+    <string name="player_play">تشغيل</string>
+    <string name="player_pause">إيقاف مؤقت</string>
+    <string name="player_rewind">رجوع 10 ثواني</string>
+    <string name="player_forward">تقديم 10 ثواني</string>
+    <string name="player_audio_only_note">صوت فقط</string>
 </resources>

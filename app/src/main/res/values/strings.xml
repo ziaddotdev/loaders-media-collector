@@ -681,4 +681,10 @@
     <string name="app_update_no_silent_install">Android does not allow installing an app silently outside an app store, so the last step is always your tap on Install.</string>
     <string name="home_app_update_banner_action">Update</string>
     <string name="app_update_checking_short">Check for a newer version</string>
+    <string name="app_update_resume_cta">Resume download</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_rewind">Back 10 seconds</string>
+    <string name="player_forward">Forward 10 seconds</string>
+    <string name="player_audio_only_note">Audio only</string>
 </resources>

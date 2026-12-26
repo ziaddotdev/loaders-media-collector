@@ -33,21 +33,79 @@ class AppUpdateInstaller(
 
   fun apkFileFor(release: AppRelease): File = File(updatesDir(), "loaders-${release.versionName}.apk")
 
+  fun partialFileFor(release: AppRelease): File =
+    File(updatesDir(), "loaders-${release.versionName}.apk.part")
+
+  private fun metaFileFor(release: AppRelease): File =
+    File(updatesDir(), "loaders-${release.versionName}.apk.meta")
+
+  /** How many bytes of this release are already on disk, 0 when nothing usable is there. */
+  fun partialBytes(release: AppRelease): Long {
+    val partial = partialFileFor(release)
+    return if (partial.isFile && partial.length() > 0L) partial.length() else 0L
+  }
+
+  fun clearPartial(release: AppRelease) {
+    partialFileFor(release).delete()
+    metaFileFor(release).delete()
+  }
+
+  private fun readMeta(release: AppRelease): Pair<String?, String?> {
+    val file = metaFileFor(release)
+    if (!file.isFile) return null to null
+    return runCatching {
+      val lines = file.readLines()
+      val etag = lines.getOrNull(0)?.takeIf { it.isNotBlank() && it != "-" }
+      val lastModified = lines.getOrNull(1)?.takeIf { it.isNotBlank() && it != "-" }
+      etag to lastModified
+    }.getOrDefault(null to null)
+  }
+
+  private fun writeMeta(release: AppRelease, etag: String?, lastModified: String?) {
+    runCatching {
+      metaFileFor(release).writeText("${etag ?: "-"}\n${lastModified ?: "-"}\n")
+    }
+  }
+
+  /**
+   * Downloads the APK. With [resume] and a partial file on disk it asks for the rest of the file
+   * with a Range request, and only accepts the answer when the server confirms it is the same
+   * file (If-Range). A server that ignores the range restarts the download instead of appending
+   * to a file it no longer matches.
+   */
   suspend fun download(
     release: AppRelease,
     onProgress: (downloaded: Long, total: Long?) -> Unit,
+    resume: Boolean = false,
   ): Result<File> = withContext(Dispatchers.IO) {
     val target = apkFileFor(release)
-    val partial = File(target.parentFile, target.name + ".part")
-    partial.delete()
-    target.delete()
-    val request = Request.Builder()
+    val partial = partialFileFor(release)
+    var alreadyThere = if (resume) partialBytes(release) else 0L
+    if (alreadyThere <= 0L) {
+      clearPartial(release)
+      target.delete()
+      alreadyThere = 0L
+    }
+    val requestBuilder = Request.Builder()
       .url(release.apkUrl)
       .header("Accept", "application/octet-stream")
       .header("User-Agent", "LOADERS-Android")
-      .build()
+    if (alreadyThere > 0L) {
+      requestBuilder.header("Range", "bytes=$alreadyThere-")
+      val (etag, lastModified) = readMeta(release)
+      when {
+        etag != null -> requestBuilder.header("If-Range", etag)
+        lastModified != null -> requestBuilder.header("If-Range", lastModified)
+      }
+    }
     try {
-      client.newCall(request).execute().use { response ->
+      client.newCall(requestBuilder.build()).execute().use { response ->
+        if (response.code == 416) {
+          // Nothing left to ask for, or the file changed underneath: start over next time.
+          clearPartial(release)
+          diagnosticsLog.log("AppUpdate", "server refused the resume range (416)")
+          return@withContext Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.PARTIAL_FILE))
+        }
         if (!response.isSuccessful) {
           diagnosticsLog.log("AppUpdate", "APK download answered ${response.code}")
           return@withContext Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.DOWNLOAD_FAILED))
@@ -55,10 +113,20 @@ class AppUpdateInstaller(
         val body = response.body ?: return@withContext Result.failure(
           AppUpdateChecker.UpdateError(AppUpdateFailure.DOWNLOAD_FAILED),
         )
-        val total = body.contentLength().takeIf { it > 0L } ?: release.apkSizeBytes
-        var downloaded = 0L
+        val appending = alreadyThere > 0L && response.code == 206
+        if (alreadyThere > 0L && !appending) {
+          // The server sent the whole file again; keep the bytes it actually sent.
+          partial.delete()
+          alreadyThere = 0L
+        }
+        if (!appending) {
+          writeMeta(release, response.header("ETag"), response.header("Last-Modified"))
+        }
+        val remaining = body.contentLength().takeIf { it > 0L }
+        val total = remaining?.let { it + alreadyThere } ?: release.apkSizeBytes
+        var downloaded = alreadyThere
         body.byteStream().use { input ->
-          partial.outputStream().use { output ->
+          java.io.FileOutputStream(partial, appending).use { output ->
             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
             while (true) {
               val read = input.read(buffer)
@@ -71,23 +139,21 @@ class AppUpdateInstaller(
           }
         }
         if (downloaded <= 0L) {
-          partial.delete()
           return@withContext Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.PARTIAL_FILE))
         }
-        if (total != null && downloaded != total) {
-          partial.delete()
-          diagnosticsLog.log("AppUpdate", "APK stopped at $downloaded of $total bytes")
+        if (total != null && downloaded < total) {
+          // Keep what arrived: the next attempt resumes from here.
+          diagnosticsLog.log("AppUpdate", "APK stopped at $downloaded of $total bytes; kept for resume")
           return@withContext Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.PARTIAL_FILE))
         }
         if (!partial.renameTo(target)) {
-          partial.delete()
           return@withContext Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.PARTIAL_FILE))
         }
+        clearPartial(release)
         diagnosticsLog.log("AppUpdate", "downloaded ${release.versionName} ($downloaded bytes)")
         Result.success(target)
       }
     } catch (t: Throwable) {
-      partial.delete()
       diagnosticsLog.log("AppUpdate", "APK download failed: ${t.javaClass.simpleName}")
       Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.DOWNLOAD_FAILED))
     }

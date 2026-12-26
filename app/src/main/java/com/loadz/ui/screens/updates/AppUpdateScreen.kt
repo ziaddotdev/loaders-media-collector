@@ -59,6 +59,7 @@ fun AppUpdateScreen(
   modifier: Modifier = Modifier,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val partialBytes by viewModel.partialBytes.collectAsStateWithLifecycle()
 
   LaunchedEffect(Unit) {
     if (state is AppUpdateState.Idle) viewModel.check()
@@ -101,9 +102,13 @@ fun AppUpdateScreen(
           installedVersion = viewModel.installedVersion,
           sizeBytes = current.release.apkSizeBytes,
           notes = current.release.notes,
-          primaryLabel = stringResource(R.string.app_update_download_cta),
+          primaryLabel = if (partialBytes > 0L) {
+            stringResource(R.string.app_update_resume_cta)
+          } else {
+            stringResource(R.string.app_update_download_cta)
+          },
           primaryTag = "app_update_download_button",
-          onPrimary = viewModel::download,
+          onPrimary = viewModel::resumeOrDownload,
           secondaryLabel = stringResource(R.string.app_update_recheck),
           onSecondary = viewModel::check,
         )
@@ -132,7 +137,14 @@ fun AppUpdateScreen(
 
         is AppUpdateState.Failed -> FailureCard(
           failure = current.failure,
-          onRetry = { if (current.release != null) viewModel.download() else viewModel.check() },
+          canResume = partialBytes > 0L,
+          onRetry = {
+            if (current.release != null || partialBytes > 0L) {
+              viewModel.resumeOrDownload()
+            } else {
+              viewModel.check()
+            }
+          },
         )
       }
 
@@ -500,7 +512,11 @@ private fun PermissionCard(
 }
 
 @Composable
-private fun FailureCard(failure: AppUpdateFailure, onRetry: () -> Unit) {
+private fun FailureCard(
+  failure: AppUpdateFailure,
+  canResume: Boolean,
+  onRetry: () -> Unit,
+) {
   val messageRes = when (failure) {
     AppUpdateFailure.NETWORK -> R.string.app_update_failed_network
     AppUpdateFailure.PARTIAL_FILE -> R.string.app_update_failed_partial
@@ -538,7 +554,11 @@ private fun FailureCard(failure: AppUpdateFailure, onRetry: () -> Unit) {
           .heightIn(min = 48.dp)
           .testTag("app_update_retry_button"),
       ) {
-        Text(stringResource(R.string.app_update_recheck))
+        Text(
+          stringResource(
+            if (canResume) R.string.app_update_resume_cta else R.string.app_update_recheck,
+          ),
+        )
       }
     }
   }

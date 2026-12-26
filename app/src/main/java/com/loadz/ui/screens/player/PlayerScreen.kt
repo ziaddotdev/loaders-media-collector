@@ -8,18 +8,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -27,12 +31,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,11 +76,11 @@ import com.loadz.ui.components.LoadersEmptyState
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTopBar
 import com.loadz.ui.theme.PillShape
+import kotlinx.coroutines.delay
 
 /**
- * Plays a downloaded file inside the app from its saved location, so watching something never
- * leaves LOADERS. Video fills the screen area with the full set of controls; an audio-only
- * download plays as audio with artwork and the same controls.
+ * Plays a downloaded file inside the app from its saved location. Video and audio share one
+ * screen and one set of controls; audio simply shows its artwork where the video frame would be.
  */
 @Composable
 fun PlayerScreen(
@@ -148,7 +155,8 @@ private fun PlaybackScreen(
     }
   }
 
-  // Stop playback when the app goes to the background instead of playing on unseen.
+  // Stop playback when the app goes to the background instead of playing on unseen. This is the
+  // same rule for audio and video: there is no background service and no notification controls.
   DisposableEffect(lifecycleOwner, player) {
     val observer = LifecycleEventObserver { _, event ->
       if (event == Lifecycle.Event.ON_STOP) player.pause()
@@ -157,7 +165,7 @@ private fun PlaybackScreen(
     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
   }
 
-  // Fullscreen hides the system bars and gives the video the whole window.
+  // Fullscreen hides the system bars and gives the player the whole window.
   LaunchedEffect(isFullscreen) {
     val window = (context as? Activity)?.window ?: return@LaunchedEffect
     val controller = WindowCompat.getInsetsController(window, view)
@@ -178,23 +186,21 @@ private fun PlaybackScreen(
 
   Scaffold(
     modifier = modifier.fillMaxSize(),
-    containerColor = if (isFullscreen) Color.Black else MaterialTheme.colorScheme.background,
+    containerColor = Color.Black,
     topBar = {
       if (!isFullscreen) {
         LoadersTopBar(
           title = media.title,
           onNavigateBack = onBack,
           actions = {
-            if (!media.isAudioOnly) {
-              IconButton(
-                onClick = onToggleFullscreen,
-                modifier = Modifier.testTag("player_fullscreen_button"),
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Fullscreen,
-                  contentDescription = stringResource(R.string.player_fullscreen),
-                )
-              }
+            IconButton(
+              onClick = onToggleFullscreen,
+              modifier = Modifier.testTag("player_fullscreen_button"),
+            ) {
+              Icon(
+                imageVector = Icons.Default.Fullscreen,
+                contentDescription = stringResource(R.string.player_fullscreen),
+              )
             }
             IconButton(
               onClick = onOpenExternally,
@@ -214,20 +220,23 @@ private fun PlaybackScreen(
     Box(
       modifier = Modifier
         .fillMaxSize()
-        .padding(contentPadding),
+        .padding(contentPadding)
+        .background(Color.Black),
     ) {
       if (media.isAudioOnly) {
-        AudioOnlyBody(
-          media = media,
-          player = player,
-          modifier = Modifier.fillMaxSize(),
-        )
+        AudioArtwork(media = media, modifier = Modifier.fillMaxSize())
       } else {
-        VideoBody(
-          player = player,
-          modifier = Modifier.fillMaxSize(),
-        )
+        VideoSurface(player = player, modifier = Modifier.fillMaxSize())
       }
+
+      PlayerControls(
+        player = player,
+        isAudioOnly = media.isAudioOnly,
+        modifier = Modifier
+          .align(Alignment.BottomCenter)
+          .fillMaxWidth()
+          .padding(LoadersSpacing.sm),
+      )
 
       if (isFullscreen) {
         IconButton(
@@ -254,7 +263,7 @@ private fun PlaybackScreen(
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun VideoBody(
+private fun VideoSurface(
   player: Player,
   modifier: Modifier = Modifier,
 ) {
@@ -262,8 +271,8 @@ private fun VideoBody(
     factory = { ctx ->
       PlayerView(ctx).apply {
         this.player = player
-        useController = true
-        setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+        // The controls are Compose, shared with the audio screen, so PlayerView draws only.
+        useController = false
         setBackgroundColor(android.graphics.Color.BLACK)
         layoutParams = ViewGroup.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT,
@@ -278,79 +287,182 @@ private fun VideoBody(
   )
 }
 
+@Composable
+private fun AudioArtwork(media: PlayableMedia, modifier: Modifier = Modifier) {
+  Box(
+    modifier = modifier
+      .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+      .testTag("player_audio_artwork"),
+    contentAlignment = Alignment.Center,
+  ) {
+    if (!media.thumbnailUrl.isNullOrBlank()) {
+      AsyncImage(
+        model = media.thumbnailUrl,
+        contentDescription = media.title,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+          .fillMaxSize()
+          .padding(LoadersSpacing.lg),
+      )
+    } else {
+      // No artwork: a large, tidy icon instead of an empty screen.
+      Icon(
+        imageVector = Icons.Default.AudioFile,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(140.dp),
+      )
+    }
+  }
+}
+
 @OptIn(UnstableApi::class)
 @Composable
-private fun AudioOnlyBody(
-  media: PlayableMedia,
+private fun PlayerControls(
   player: Player,
+  isAudioOnly: Boolean,
   modifier: Modifier = Modifier,
 ) {
-  Column(modifier = modifier) {
-    Box(
-      modifier = Modifier
-        .weight(1f)
-        .fillMaxWidth()
-        .padding(LoadersSpacing.lg),
-      contentAlignment = Alignment.Center,
+  var isPlaying by remember { mutableStateOf(player.isPlaying) }
+  var positionMs by remember { mutableLongStateOf(0L) }
+  var durationMs by remember { mutableLongStateOf(0L) }
+  var isDragging by remember { mutableStateOf(false) }
+  var dragPositionMs by remember { mutableLongStateOf(0L) }
+
+  DisposableEffect(player) {
+    val listener = object : Player.Listener {
+      override fun onIsPlayingChanged(playing: Boolean) {
+        isPlaying = playing
+      }
+    }
+    player.addListener(listener)
+    onDispose { player.removeListener(listener) }
+  }
+
+  LaunchedEffect(player) {
+    while (true) {
+      if (!isDragging) {
+        positionMs = player.currentPosition.coerceAtLeast(0L)
+        durationMs = player.duration.takeIf { it > 0L } ?: 0L
+        isPlaying = player.isPlaying
+      }
+      delay(400)
+    }
+  }
+
+  val seekMax = durationMs.coerceAtLeast(1L).toFloat()
+  val shownPosition = if (isDragging) dragPositionMs else positionMs
+
+  Surface(
+    color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f),
+    shape = MaterialTheme.shapes.large,
+    tonalElevation = 0.dp,
+    shadowElevation = 0.dp,
+    modifier = modifier.testTag("player_controls"),
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = LoadersSpacing.sm, vertical = LoadersSpacing.xs),
+      verticalArrangement = Arrangement.spacedBy(LoadersSpacing.xxs),
     ) {
-      Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(LoadersSpacing.md),
+      Slider(
+        value = shownPosition.coerceIn(0L, seekMax.toLong()).toFloat(),
+        onValueChange = { value ->
+          isDragging = true
+          dragPositionMs = value.toLong()
+        },
+        onValueChangeFinished = {
+          player.seekTo(dragPositionMs)
+          positionMs = dragPositionMs
+          isDragging = false
+        },
+        valueRange = 0f..seekMax,
+        colors = SliderDefaults.colors(
+          thumbColor = MaterialTheme.colorScheme.secondary,
+          activeTrackColor = MaterialTheme.colorScheme.secondary,
+          inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ),
+        modifier = Modifier
+          .fillMaxWidth()
+          .testTag("player_seek_bar"),
+      )
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xxs),
       ) {
-        if (!media.thumbnailUrl.isNullOrBlank()) {
-          AsyncImage(
-            model = media.thumbnailUrl,
-            contentDescription = media.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-              .size(220.dp)
-              .background(
-                MaterialTheme.colorScheme.surfaceContainerHigh,
-                MaterialTheme.shapes.large,
-              )
-              .testTag("player_audio_artwork"),
-          )
-        } else {
-          Icon(
-            imageVector = Icons.Default.AudioFile,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(96.dp),
-          )
-        }
         Text(
-          text = media.title,
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onSurface,
+          text = formatClock(shownPosition / 1000L),
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.testTag("player_position_text"),
+        )
+
+        Row(
+          modifier = Modifier.weight(1f),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.Center,
+        ) {
+          IconButton(
+            onClick = { player.seekTo((player.currentPosition - SKIP_MS).coerceAtLeast(0L)) },
+            modifier = Modifier.testTag("player_rewind_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Default.Replay10,
+              contentDescription = stringResource(R.string.player_rewind),
+            )
+          }
+          IconButton(
+            onClick = {
+              if (player.isPlaying) player.pause() else player.play()
+            },
+            modifier = Modifier
+              .size(56.dp)
+              .testTag("player_play_pause_button"),
+          ) {
+            Icon(
+              imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+              contentDescription = stringResource(
+                if (isPlaying) R.string.player_pause else R.string.player_play,
+              ),
+              tint = MaterialTheme.colorScheme.secondary,
+              modifier = Modifier.size(36.dp),
+            )
+          }
+          IconButton(
+            onClick = {
+              val limit = if (durationMs > 0L) durationMs else Long.MAX_VALUE
+              player.seekTo((player.currentPosition + SKIP_MS).coerceAtMost(limit))
+            },
+            modifier = Modifier.testTag("player_forward_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Default.Forward10,
+              contentDescription = stringResource(R.string.player_forward),
+            )
+          }
+        }
+
+        Text(
+          text = formatClock(durationMs / 1000L),
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.testTag("player_duration_text"),
+        )
+      }
+
+      if (isAudioOnly) {
+        Text(
+          text = stringResource(R.string.player_audio_only_note),
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = LoadersSpacing.xxs),
           textAlign = TextAlign.Center,
-          maxLines = 3,
-          overflow = TextOverflow.Ellipsis,
         )
       }
     }
-
-    AndroidView(
-      factory = { ctx ->
-        PlayerView(ctx).apply {
-          this.player = player
-          useController = true
-          // Audio has no video frame to tap, so the controls stay put.
-          setControllerShowTimeoutMs(0)
-          setControllerHideOnTouch(false)
-          setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-          layoutParams = ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-          )
-        }
-      },
-      update = { it.player = player },
-      modifier = Modifier
-        .fillMaxWidth()
-        .height(120.dp)
-        .testTag("player_audio_controls"),
-    )
   }
 }
 
@@ -475,5 +587,20 @@ private fun PlayerStatusScreen(
         is PlayerUiState.Ready -> Unit
       }
     }
+  }
+}
+
+private const val SKIP_MS = 10_000L
+
+/** A clock label that shows 0:00 at the start instead of an empty string. */
+private fun formatClock(totalSeconds: Long): String {
+  val safe = totalSeconds.coerceAtLeast(0L)
+  val hours = safe / 3600
+  val minutes = (safe % 3600) / 60
+  val seconds = safe % 60
+  return if (hours > 0) {
+    String.format(java.util.Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
+  } else {
+    String.format(java.util.Locale.US, "%d:%02d", minutes, seconds)
   }
 }

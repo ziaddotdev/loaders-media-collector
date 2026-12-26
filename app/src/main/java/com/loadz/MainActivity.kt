@@ -115,7 +115,6 @@ import com.loadz.ui.screens.home.HomeViewModel
 import com.loadz.ui.screens.licenses.LicensesScreen
 import com.loadz.ui.screens.player.PlayerScreen
 import com.loadz.ui.screens.player.PlayerViewModel
-import com.loadz.domain.updates.app.AppUpdateState
 import com.loadz.ui.screens.updates.AppUpdateScreen
 import com.loadz.ui.screens.updates.AppUpdateViewModel
 import com.loadz.ui.screens.settings.AboutSettingsScreen
@@ -364,11 +363,11 @@ fun LoadersAppShell(
     factory = AppUpdateViewModel.Factory(
       checker = container.appUpdateChecker,
       installer = container.appUpdateInstaller,
+      store = container.appUpdateStore,
       installedVersionName = BuildConfig.VERSION_NAME,
     ),
   )
-  val appUpdateState by appUpdateViewModel.uiState.collectAsStateWithLifecycle()
-  val appUpdateVersion = (appUpdateState as? AppUpdateState.Available)?.release?.versionName
+  val appUpdateVersion by appUpdateViewModel.bannerVersion.collectAsStateWithLifecycle()
   LaunchedEffect(Unit) { appUpdateViewModel.check() }
 
   val browserViewModel: BrowserViewModel = viewModel(
