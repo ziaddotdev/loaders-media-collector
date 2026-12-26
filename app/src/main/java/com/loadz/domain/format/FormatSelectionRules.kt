@@ -77,7 +77,10 @@ object FormatSelectionRules {
       return FormatKind.AUDIO_ONLY
     }
     if (videoExplicitlyNone) {
-      return if (hasAudioMetrics || "audio" in noteLower) FormatKind.AUDIO_ONLY else null
+      // "vcodec: none" is the source saying this stream has no picture, so it is audio, even when it
+      // publishes no bitrate and its note is only a quality level. Requiring one of those hints here
+      // dropped Pinterest's V_HLSV3_MOBILE-audio1-1 and left the pin looking like a silent video.
+      return FormatKind.AUDIO_ONLY
     }
     if (hasExplicitVideo) {
       return FormatKind.VIDEO_ONLY

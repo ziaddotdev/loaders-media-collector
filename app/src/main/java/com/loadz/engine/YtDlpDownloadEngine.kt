@@ -1025,23 +1025,27 @@ class YtDlpDownloadEngine(
     }
     if (request.isAudioOnly) {
       return when (request.audioOutputFormat) {
-        AudioOutputFormat.MP3 -> "bestaudio[ext=mp3]/bestaudio/best"
-        AudioOutputFormat.OPUS -> "bestaudio[ext=opus]/bestaudio[acodec*=opus]/bestaudio/best"
-        AudioOutputFormat.M4A -> "bestaudio[ext=m4a]/bestaudio/best"
+        AudioOutputFormat.MP3 -> "bestaudio[ext=mp3]/bestaudio/bv*+ba/b"
+        AudioOutputFormat.OPUS -> "bestaudio[ext=opus]/bestaudio[acodec*=opus]/bestaudio/bv*+ba/b"
+        AudioOutputFormat.M4A -> "bestaudio[ext=m4a]/bestaudio/bv*+ba/b"
       }
     }
     val height = HEIGHT_REGEX.find(request.qualityLabel)?.groupValues?.getOrNull(1)?.toIntOrNull()
     val heightFilter = if (height != null && height > 0) "[height<=?$height]" else ""
+    // The tail must never be a bare "best": yt-dlp's "best" means the best *muxed* format, and a
+    // source that publishes video and audio as separate streams has none, so it answers "Requested
+    // format is not available" instead of downloading what it has. "bv*+ba/b" is yt-dlp's own
+    // default chain and covers muxed, split and video-only sources.
     if (!request.expectsAudio) {
-      return "bestvideo${heightFilter}/best${heightFilter}/best"
+      return "bestvideo${heightFilter}/bv*+ba/b"
     }
     return if (request.container.equals("mp4", ignoreCase = true)) {
       "bestvideo${heightFilter}[ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/" +
         "bestvideo${heightFilter}[ext=mp4][vcodec^=avc]+bestaudio[ext=m4a]/" +
         "bestvideo${heightFilter}[ext=mp4]+bestaudio[ext=m4a]/" +
-        "bestvideo${heightFilter}+bestaudio/best${heightFilter}/best"
+        "bestvideo${heightFilter}+bestaudio/bv*+ba/b"
     } else {
-      "bestvideo${heightFilter}+bestaudio/best${heightFilter}/best"
+      "bestvideo${heightFilter}+bestaudio/bv*+ba/b"
     }
   }
 

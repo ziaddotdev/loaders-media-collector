@@ -196,5 +196,51 @@ class FormatSelectionRulesTest {
     assertNotNull(resolvedWebm)
     assertEquals("webm", resolvedWebm!!.container)
   }
-}
+  @Test
+  fun `a stream with vcodec none is audio even without a bitrate or an audio note`() {
+    // Pinterest publishes V_HLSV3_MOBILE-audio1-1 exactly like this: vcodec "none", no acodec, no
+    // abr/asr, and a note that is only a quality level. It used to be dropped, which made a pin with
+    // separate video and audio look like a silent video.
+    val kind = FormatSelectionRules.classifyFormat(
+      vcodec = "none",
+      acodec = null,
+      ext = "mp4",
+      height = null,
+      width = null,
+      asr = null,
+      abr = null,
+      formatNote = "1",
+    )
+    assertEquals(FormatKind.AUDIO_ONLY, kind)
+  }
 
+  @Test
+  fun `a pin with separate video and audio streams resolves to a video plus audio selection`() {
+    val pinFormats = listOf(
+      MediaFormatItem("V_HLSV3_MOBILE-132", "mp4", "240p", 240, 240, 30, "avc1.64080D", null, 133.0, null, FormatKind.VIDEO_ONLY, null),
+      MediaFormatItem("V_HLSV3_MOBILE-182", "mp4", "360p", 360, 360, 30, "avc1.640815", null, 183.0, null, FormatKind.VIDEO_ONLY, null),
+      MediaFormatItem("V_HLSV3_MOBILE-255", "mp4", "540p", 540, 540, 30, "avc1.64081E", null, 255.0, null, FormatKind.VIDEO_ONLY, null),
+      MediaFormatItem("V_HLSV3_MOBILE-278", "mp4", "576p", 576, 576, 30, "avc1.64081E", null, 279.0, null, FormatKind.VIDEO_ONLY, null),
+      MediaFormatItem("V_HLSV3_MOBILE-audio1-1", "mp4", "Audio", null, null, null, null, null, null, null, FormatKind.AUDIO_ONLY, "1"),
+    )
+    val pinMedia = MediaInfoResult(
+      sourceUrl = "https://www.pinterest.com/pin/1109855901951227578/",
+      extractorKey = "Pinterest",
+      title = "Pin",
+      uploader = null,
+      thumbnailUrl = null,
+      durationSeconds = 10,
+      formats = pinFormats,
+    )
+
+    val resolved = FormatSelectionRules.resolvePreset(
+      mediaInfo = pinMedia,
+      preset = QualityPreset.BEST_AVAILABLE,
+      preferredContainer = ContainerPreference.MP4,
+    )
+
+    assertNotNull(resolved)
+    assertEquals("V_HLSV3_MOBILE-278+V_HLSV3_MOBILE-audio1-1", resolved!!.selectedFormatId)
+    assertTrue(resolved.requiresMerge)
+  }
+}
