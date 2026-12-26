@@ -90,7 +90,7 @@ class DownloadForegroundService : Service() {
       // running after they leave the app, so one service and one notification cover them.
       combine(
         app.container.downloadQueueManager.tasksFlow,
-        app.container.directFileDownloadManager.tasksFlow,
+        app.container.directFileDownloadManager.tasks,
       ) { queued, direct -> queued to direct }.collect { (tasks, directTasks) ->
         val settings = app.container.settingsDataStore.settingsFlow.first()
         val active = tasks.filter { it.status.isActiveWork }
