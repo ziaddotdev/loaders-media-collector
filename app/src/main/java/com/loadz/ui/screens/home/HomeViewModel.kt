@@ -450,9 +450,17 @@ class HomeViewModel(
         } else {
           val result = downloadEngine.extractMedia(candidate)
           analysisPhaseState.value = AnalyzerPhase.ResolvingFormats
-          extractedPlaylistState.value = null
-          extractedMediaState.value = result
-          playlistPromptUrlState.value = candidate.takeIf { PlaylistAndSubtitleRules.hasPlaylistParam(it) }
+          val postPlaylist = result.postPlaylist
+          if (postPlaylist != null) {
+            // One post, several videos: show them so the user picks, instead of taking the first.
+            extractedMediaState.value = null
+            extractedPlaylistState.value = postPlaylist
+            playlistPromptUrlState.value = null
+          } else {
+            extractedPlaylistState.value = null
+            extractedMediaState.value = result
+            playlistPromptUrlState.value = candidate.takeIf { PlaylistAndSubtitleRules.hasPlaylistParam(it) }
+          }
           analysisPhaseState.value = AnalyzerPhase.Ready
         }
       } catch (c: kotlinx.coroutines.CancellationException) {

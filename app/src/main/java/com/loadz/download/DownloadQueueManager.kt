@@ -30,6 +30,7 @@ import com.loadz.domain.model.FormatKind
 import com.loadz.domain.model.MediaInfoResult
 import com.loadz.domain.model.PlaylistEntry
 import com.loadz.domain.model.PlaylistInfoResult
+import com.loadz.domain.format.PlaylistAndSubtitleRules
 import com.loadz.domain.model.QualityPreset
 import com.loadz.domain.model.SubtitleDownloadOptions
 import com.loadz.domain.model.SubtitleMode
@@ -312,7 +313,9 @@ class DownloadQueueManager(
       val safeBaseName = Formatters.sanitizeFileName(entry.title.ifBlank { "video_${idx + 1}" })
       DownloadTaskRecord(
         id = taskId,
-        sourceUrl = entry.url,
+        // A post's entries have no URL of their own; the post URL plus the entry index identifies
+        // the item, and the engine turns that index into --playlist-items.
+        sourceUrl = entry.url.ifBlank { playlist.sourceUrl },
         extractorKey = derivedExtractor,
         title = entry.title.ifBlank { entry.url },
         thumbnailUrl = entry.thumbnailUrl,
@@ -1360,6 +1363,8 @@ class DownloadQueueManager(
       downloadSubtitles = task.downloadSubtitles,
       subtitleMode = task.subtitleMode,
       subtitleLanguage = task.subtitleLanguage,
+      playlistItemIndex = task.playlistIndex
+        ?.takeIf { PlaylistAndSubtitleRules.extractPlaylistIdFromUrl(task.sourceUrl) == null },
     )
   }
 

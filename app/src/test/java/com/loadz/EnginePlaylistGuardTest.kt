@@ -3,6 +3,7 @@ package com.loadz
 import androidx.test.core.app.ApplicationProvider
 import com.loadz.core.DiagnosticsLog
 import com.loadz.domain.media.MediaInspectionResult
+import com.loadz.domain.format.PlaylistAndSubtitleRules
 import com.loadz.domain.media.MediaMerger
 import com.loadz.domain.model.DownloadRequest
 import com.loadz.domain.model.QualityPreset
@@ -113,4 +114,70 @@ class EnginePlaylistGuardTest {
     tempDirPath = File("build/tmp/engine-playlist-guard").apply { mkdirs() }.absolutePath,
     isResume = false,
   )
+
+  @Test
+  fun `download request fetches the item the user picked from a multi-video post`() {
+    val request = DownloadRequest(
+      taskId = "task-pick",
+      sourceUrl = "https://x.com/SpaceX/status/2135491927021932996",
+      title = "Second video of the post",
+      extractorKey = "twitter",
+      thumbnailUrl = null,
+      durationSeconds = 19L,
+      preset = QualityPreset.BEST_AVAILABLE,
+      selectedFormatId = "bv*+ba/b",
+      videoFormatId = null,
+      audioFormatId = null,
+      container = "mp4",
+      outputFileName = "second.mp4",
+      estimatedTotalBytes = null,
+      requiresMerge = true,
+      isAudioOnly = false,
+      tempDirPath = "/tmp/loaders-test",
+      playlistItemIndex = 2,
+    )
+
+    val command = request.commandLine()
+
+    assertEquals("2", valueOf(command, "--playlist-items"))
+    assertTrue(command.contains("--no-playlist"))
+  }
+
+  @Test
+  fun `a multi-video post keeps its url-less entries so the picker can list them`() {
+    val json = """
+      {"_type":"playlist","id":"2135491927021932996","title":"SpaceX post","entries":[
+        {"id":"2135491390318530560","title":"SpaceX clip one"},
+        {"id":"2135491462829576192","title":"SpaceX clip two"}
+      ]}
+    """.trimIndent()
+
+    val playlist = PlaylistAndSubtitleRules.parsePlaylistJson(
+      rawJson = json,
+      sourceUrl = "https://x.com/SpaceX/status/2135491927021932996",
+      keepEntriesWithoutUrl = true,
+    )
+
+    assertEquals(2, playlist.entries.size)
+    assertEquals(listOf(1, 2), playlist.entries.map { it.index })
+    assertTrue(playlist.entries.all { it.url.isBlank() })
+    assertEquals("SpaceX clip one", playlist.entries.first().title)
+  }
+
+  @Test
+  fun `a real playlist link still drops entries it cannot address`() {
+    val json = """
+      {"_type":"playlist","id":"PL123","title":"Board","entries":[
+        {"id":"abc","title":"Pinned without a link"}
+      ]}
+    """.trimIndent()
+
+    val playlist = PlaylistAndSubtitleRules.parsePlaylistJson(
+      rawJson = json,
+      sourceUrl = "https://www.pinterest.com/board/",
+    )
+
+    assertTrue(playlist.entries.isEmpty())
+  }
+
 }

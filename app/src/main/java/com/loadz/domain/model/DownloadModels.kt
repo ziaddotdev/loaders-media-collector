@@ -74,6 +74,11 @@ data class MediaInfoResult(
     hasVideoAvailable &&
     hasAudioAvailable,
   val subtitleInfo: SubtitleInfo = SubtitleInfo(),
+  /**
+   * Set when one post carries several videos and yt-dlp answered with a playlist. The screen shows
+   * these entries for the user to pick from instead of downloading the first one silently.
+   */
+  val postPlaylist: PlaylistInfoResult? = null,
 )
 
 data class SubtitleInfo(
@@ -168,6 +173,11 @@ data class DownloadRequest(
   val downloadSubtitles: Boolean = false,
   val subtitleMode: SubtitleMode = SubtitleMode.SIDE_CAR,
   val subtitleLanguage: String? = null,
+  /**
+   * Which item of a multi-video post this download is. A post has no per-item URL, so the item is
+   * chosen with `--playlist-items <n>` on the post URL itself.
+   */
+  val playlistItemIndex: Int? = null,
 )
 
 data class DownloadProgressEvent(

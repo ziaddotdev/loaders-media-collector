@@ -230,7 +230,11 @@ object PlaylistAndSubtitleRules {
     )
   }
 
-  fun parsePlaylistJson(rawJson: String, sourceUrl: String): PlaylistInfoResult {
+  fun parsePlaylistJson(
+    rawJson: String,
+    sourceUrl: String,
+    keepEntriesWithoutUrl: Boolean = false,
+  ): PlaylistInfoResult {
     val jsonLine = findLastJsonObjectLine(rawJson)
       ?: return PlaylistInfoResult(
         playlistId = extractPlaylistIdFromUrl(sourceUrl) ?: sourceUrl.hashCode().toString(),
@@ -275,7 +279,7 @@ object PlaylistAndSubtitleRules {
         } else {
           null
         }
-        ?: continue
+        ?: if (keepEntriesWithoutUrl) "" else continue
 
       val title = rawTitle.ifBlank { entryId.orEmpty() }
       val thumb = obj.stringOrNull("thumbnail")?.takeIf { it.isNotBlank() }
