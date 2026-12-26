@@ -652,4 +652,8 @@
     <string name="player_error_body">The file may be damaged or in a format the app can\'t play. Try opening it in another app.</string>
     <string name="player_retry">Check again</string>
     <string name="player_back">Back</string>
+    <string name="playlist_items_button">Playlist items</string>
+    <string name="playlist_items_summary">%1$d of %2$d done · %3$d failed</string>
+    <string name="playlist_items_empty">No items in this playlist yet.</string>
+    <string name="action_open_playlist">Show playlist items</string>
 </resources>

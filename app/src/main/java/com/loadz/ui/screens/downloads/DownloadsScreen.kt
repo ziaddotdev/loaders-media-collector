@@ -135,6 +135,7 @@ fun DownloadsScreen(
   val reduceMotion = rememberReduceMotion()
   var deleteCandidate by remember { mutableStateOf<DownloadTaskRecord?>(null) }
   var pendingExportTask by remember { mutableStateOf<DownloadTaskRecord?>(null) }
+  var playlistSheetId by remember { mutableStateOf<String?>(null) }
 
   val saveCopySuccessMsg = stringResource(R.string.library_save_copy_success)
   val saveCopyFailedMsg = stringResource(R.string.library_save_copy_failed)
@@ -257,8 +258,30 @@ fun DownloadsScreen(
     },
     savedLocationForTask = { task -> mediaStoreSaver.describeSavedLocation(task.finalUri) },
     onRequestDelete = { deleteCandidate = it },
+    onOpenPlaylist = { playlistId -> playlistSheetId = playlistId },
     modifier = modifier,
   )
+
+  playlistSheetId?.let { openPlaylistId ->
+    val playlistItems = uiState.tasks.filter { it.playlistId == openPlaylistId }
+    val playlistTitle = uiState.playlistSummaries
+      .firstOrNull { it.playlistId == openPlaylistId }
+      ?.title
+      ?.takeIf { it.isNotBlank() }
+      ?: playlistItems.firstOrNull()?.playlistTitle.orEmpty()
+    PlaylistItemsSheet(
+      title = playlistTitle,
+      items = playlistItems,
+      onDismiss = { playlistSheetId = null },
+      onOpenItem = { task ->
+        playlistSheetId = null
+        onPlayInApp(task)
+      },
+      onPause = viewModel::pause,
+      onResume = viewModel::resume,
+      onRetry = viewModel::retry,
+    )
+  }
 
   if (uiState.isPreparingShare) {
     AlertDialog(
@@ -336,6 +359,7 @@ fun DownloadsScreenContent(
   onPausePlaylist: (String) -> Unit = {},
   onResumePlaylist: (String) -> Unit = {},
   onOpenExternally: ((DownloadTaskRecord) -> Unit)? = null,
+  onOpenPlaylist: (String) -> Unit = {},
 ) {
   val reduceMotion = rememberReduceMotion()
   var sortMenuExpanded by remember { mutableStateOf(false) }
@@ -473,6 +497,7 @@ fun DownloadsScreenContent(
               selectedTaskId = selectedTaskId,
               onOpenDetails = { selectedTaskId = it.id },
               onOpenExternally = onOpenExternally,
+              onOpenPlaylist = onOpenPlaylist,
             )
           }
 
@@ -572,6 +597,7 @@ fun DownloadsScreenContent(
             onResumePlaylist = onResumePlaylist,
             onOpenDetails = { selectedTaskId = it.id },
             onOpenExternally = onOpenExternally,
+            onOpenPlaylist = onOpenPlaylist,
           )
         }
 
@@ -744,6 +770,7 @@ private fun DownloadsListPane(
   selectedTaskId: String? = null,
   onOpenDetails: ((DownloadTaskRecord) -> Unit)? = null,
   onOpenExternally: ((DownloadTaskRecord) -> Unit)? = null,
+  onOpenPlaylist: (String) -> Unit = {},
 ) {
   val visiblePlaylists = remember(uiState.playlistSummaries, uiState.filter, uiState.searchQuery) {
     if (uiState.searchQuery.isNotBlank()) {
@@ -807,6 +834,7 @@ private fun DownloadsListPane(
             summary = summary,
             onPauseAll = { onPausePlaylist(summary.playlistId) },
             onResumeAll = { onResumePlaylist(summary.playlistId) },
+            onOpenItems = { onOpenPlaylist(summary.playlistId) },
             modifier = Modifier.animateItem(),
           )
         }
@@ -830,6 +858,7 @@ private fun DownloadsListPane(
           onSaveToDevice = onSaveToDevice,
           onOpenDetails = onOpenDetails,
           onOpenExternally = onOpenExternally,
+          onOpenPlaylist = { task -> task.playlistId?.let(onOpenPlaylist) },
           modifier = Modifier
             .animateItem()
             .then(
@@ -1066,6 +1095,7 @@ private fun PlaylistProgressCard(
   summary: PlaylistProgressSummary,
   onPauseAll: () -> Unit,
   onResumeAll: () -> Unit,
+  onOpenItems: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val pctInt = summary.progressPercent.toInt().coerceIn(0, 100)
@@ -1131,6 +1161,22 @@ private fun PlaylistProgressCard(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.testTag("playlist_counts_${summary.playlistId}"),
       )
+
+      FilledTonalButton(
+        onClick = onOpenItems,
+        shape = PillShape,
+        colors = ButtonDefaults.filledTonalButtonColors(
+          containerColor = MaterialTheme.colorScheme.secondaryContainer,
+          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+        modifier = Modifier
+          .heightIn(min = 48.dp)
+          .testTag("playlist_items_button_${summary.playlistId}"),
+      ) {
+        Icon(Icons.Default.PlaylistPlay, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(LoadersSpacing.xxs))
+        Text(stringResource(R.string.playlist_items_button))
+      }
 
       if (summary.canPauseAll || summary.canResumeAll) {
         Row(

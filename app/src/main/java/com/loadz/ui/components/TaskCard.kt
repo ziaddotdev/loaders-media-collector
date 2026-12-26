@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SaveAlt
@@ -90,6 +91,7 @@ fun DownloadTaskCard(
   onSaveToDevice: ((DownloadTaskRecord) -> Unit)? = null,
   onOpenDetails: ((DownloadTaskRecord) -> Unit)? = null,
   onOpenExternally: ((DownloadTaskRecord) -> Unit)? = null,
+  onOpenPlaylist: ((DownloadTaskRecord) -> Unit)? = null,
 ) {
   val context = LocalContext.current
   val reduceMotion = rememberReduceMotion()
@@ -213,8 +215,19 @@ fun DownloadTaskCard(
           }
         }
 
-        // Trailing: single primary action + overflow menu
+        // Trailing: playlist shortcut + single primary action + overflow menu
         Row(verticalAlignment = Alignment.CenterVertically) {
+          if (onOpenPlaylist != null && !task.playlistId.isNullOrBlank()) {
+            IconButton(
+              onClick = { onOpenPlaylist(task) },
+              modifier = Modifier.testTag("playlist_button_${task.id}"),
+            ) {
+              Icon(
+                imageVector = Icons.Default.PlaylistPlay,
+                contentDescription = stringResource(R.string.action_open_playlist),
+              )
+            }
+          }
           when (task.status) {
             DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING, DownloadStatus.EXTRACTING, DownloadStatus.RETRY_WAITING -> {
               val pauseLabel = stringResource(R.string.action_pause)
