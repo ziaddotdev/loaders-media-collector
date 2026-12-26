@@ -472,6 +472,7 @@ fun DownloadsScreenContent(
               onResumePlaylist = onResumePlaylist,
               selectedTaskId = selectedTaskId,
               onOpenDetails = { selectedTaskId = it.id },
+              onOpenExternally = onOpenExternally,
             )
           }
 
@@ -570,6 +571,7 @@ fun DownloadsScreenContent(
             onPausePlaylist = onPausePlaylist,
             onResumePlaylist = onResumePlaylist,
             onOpenDetails = { selectedTaskId = it.id },
+            onOpenExternally = onOpenExternally,
           )
         }
 
@@ -741,6 +743,7 @@ private fun DownloadsListPane(
   onResumePlaylist: (String) -> Unit,
   selectedTaskId: String? = null,
   onOpenDetails: ((DownloadTaskRecord) -> Unit)? = null,
+  onOpenExternally: ((DownloadTaskRecord) -> Unit)? = null,
 ) {
   val visiblePlaylists = remember(uiState.playlistSummaries, uiState.filter, uiState.searchQuery) {
     if (uiState.searchQuery.isNotBlank()) {
