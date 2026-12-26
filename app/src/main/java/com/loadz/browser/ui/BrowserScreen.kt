@@ -8,7 +8,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.view.ViewGroup
+import android.view.View
+import android.webkit.WebChromeClientGroup
 import android.webkit.ValueCallback
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
@@ -52,6 +53,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -65,6 +67,7 @@ import com.loadz.R
 import com.loadz.browser.domain.BrowserUrlPolicy
 import com.loadz.browser.engine.BrowserChromeClient
 import com.loadz.browser.engine.BrowserDownloadListener
+import com.loadz.browser.engine.BrowserWebViewPool
 import com.loadz.browser.engine.BrowserWebViewClient
 import com.loadz.browser.engine.BrowserWebViewFactory
 import com.loadz.browser.engine.PendingDirectDownload
@@ -104,7 +107,16 @@ fun BrowserScreen(
   var pendingFileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
   var pendingSaveAsDownload by remember { mutableStateOf<PendingDirectDownload?>(null) }
 
-  val webViewPool = remember { mutableMapOf<String, WebView>() }
+  // The pool lives outside this screen so leaving the browser tab and coming back keeps every page
+  // exactly where the user left it instead of reloading it.
+  val webViewPool = BrowserWebViewPool
+  var fullscreenView by remember { mutableStateOf<View?>(null) }
+  var fullscreenCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
+  val exitFullscreen: () -> Unit = {
+    fullscreenView = null
+    fullscreenCallback?.onCustomViewHidden()
+    fullscreenCallback = null
+  }
   val backProgress = remember { Animatable(0f) }
 
   val fileChooserLauncher = rememberLauncherForActivityResult(
@@ -180,16 +192,17 @@ fun BrowserScreen(
 
   DisposableEffect(Unit) {
     onDispose {
+      // The WebViews stay alive with the app: only the pending file picker has to be released.
       pendingFileCallback?.onReceiveValue(null)
       pendingFileCallback = null
-      webViewPool.values.forEach { BrowserWebViewFactory.destroyWebView(it) }
-      webViewPool.clear()
     }
   }
 
   val activeCanGoBack = activeTab?.url != null && activeTab.canGoBack
 
-  PredictiveBackHandler(enabled = activeCanGoBack) { progress ->
+  BackHandler(enabled = fullscreenView != null) { exitFullscreen() }
+
+  PredictiveBackHandler(enabled = fullscreenView == null && activeCanGoBack) { progress ->
     try {
       progress.collect { event ->
         backProgress.snapTo(event.progress)
@@ -206,7 +219,7 @@ fun BrowserScreen(
     }
   }
 
-  BackHandler(enabled = !activeCanGoBack) {
+  BackHandler(enabled = fullscreenView == null && !activeCanGoBack) {
     onNavigateBack()
   }
 
@@ -229,6 +242,7 @@ fun BrowserScreen(
     }
   }
 
+  Box(modifier = Modifier.fillMaxSize()) {
   Scaffold(
     modifier = modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.background,
@@ -358,6 +372,11 @@ fun BrowserScreen(
                         false
                       }
                     },
+                    onShowFullscreenCallback = { view, callback ->
+                      fullscreenView = view
+                      fullscreenCallback = callback
+                    },
+                    onHideFullscreenCallback = { exitFullscreen() },
                   )
                   setDownloadListener(
                     BrowserDownloadListener(
@@ -471,6 +490,20 @@ fun BrowserScreen(
         }
       }
     }
+  }
+
+  // A page video in full screen covers everything, address bar included, until the system back
+  // gesture or button closes it.
+  val fullscreen = fullscreenView
+  if (fullscreen != null) {
+    AndroidView(
+      factory = { fullscreen },
+      modifier = Modifier
+        .fillMaxSize()
+        .background(Color.Black)
+        .testTag("browser_fullscreen_video"),
+    )
+  }
   }
 
   if (showTabSwitcher) {
