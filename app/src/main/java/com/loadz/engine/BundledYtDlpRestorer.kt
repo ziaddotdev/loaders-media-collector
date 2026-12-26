@@ -39,7 +39,7 @@ class BundledYtDlpRestorer(
    */
   fun restore(): Result<Long> {
     val active = activeBinaryFile()
-    val result = YtDlpBinary.installBundled(openBundledPayload = ::openBundledPayload, activeFile = active)
+    val result = YtDlpBinary.installBundled(openBundled = ::openBundledPayload, activeFile = active)
     result.fold(
       onSuccess = { bytes ->
         clearRecordedVersion()

@@ -1137,7 +1137,7 @@ class OfficialComponentUpdateManager(
         ),
       )
     }
-    Result.success(restoredVersion)
+    return Result.success(restoredVersion)
   }
 
   private fun backupSha256File(backupFile: File): File =
