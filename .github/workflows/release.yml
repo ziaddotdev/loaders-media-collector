@@ -24,6 +24,11 @@ on:
         required: false
         default: false
         type: boolean
+      announce:
+        description: 'Also post the release to the Telegram channel. Off by default: a publish run stays silent unless this is set. Only has an effect together with publish.'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -157,8 +162,8 @@ jobs:
             --title "LOADERS ${{ inputs.version }}" \
             --generate-notes
 
-      - name: Announce the release on Telegram
-        if: ${{ inputs.publish == true && env.TG_TOKEN != '' }}
+      - name: Announce the release on Telegram (optional, only when announce is set)
+        if: ${{ inputs.publish == true && inputs.announce == true && env.TG_TOKEN != '' }}
         env:
           TG_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
           VERSION: ${{ inputs.version }}
@@ -177,11 +182,25 @@ jobs:
           [ -n "$CHANGES" ] || CHANGES='- تحديث إصدار'
           TEXT=$(printf 'إصدار LOADERS %s\n\nأهم اللي اتغير:\n%s\n\nتحميل الـAPK: %s\nالريلز: %s' \
             "$VERSION" "$CHANGES" "$APK_URL" "$RELEASE_URL")
-          curl -sS --fail-with-body \
+          RESPONSE=$(curl -sS --fail-with-body \
             --data-urlencode "chat_id=$TG_CHANNEL" \
             --data-urlencode "text=$TEXT" \
-            "https://api.telegram.org/bot$TG_TOKEN/sendMessage" > /dev/null \
-            || echo "::warning::Telegram notification failed (the release itself is unaffected)"
+            "https://api.telegram.org/bot$TG_TOKEN/sendMessage") || RESPONSE=""
+          if [ -z "$RESPONSE" ]; then
+            echo "::warning::Telegram notification failed (the release itself is unaffected)"
+            exit 0
+          fi
+          # The message id is what lets the post be edited or deleted later, so it goes in the run
+          # summary instead of being thrown away. The bot token never appears in the response.
+          MESSAGE_ID=$(printf '%s' "$RESPONSE" | sed -n 's/.*"message_id":\([0-9][0-9]*\).*/\1/p' | head -1)
+          {
+            echo "### Telegram announcement sent"
+            echo ""
+            echo "- channel: \`$TG_CHANNEL\`"
+            echo "- message_id: \`${MESSAGE_ID:-unknown}\`"
+            echo "- release: $RELEASE_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Telegram message_id: ${MESSAGE_ID:-unknown}"
 
       - name: Remove the keystore from the runner
         if: always()
