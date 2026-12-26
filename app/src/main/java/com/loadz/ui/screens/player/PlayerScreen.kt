@@ -10,7 +10,11 @@ import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -147,6 +153,11 @@ private fun PlaybackScreen(
   var extraSubtitleUris by remember(media.uri) { mutableStateOf<List<String>>(emptyList()) }
   var subtitlesVisible by remember(media.uri) { mutableStateOf(true) }
   var orientationLocked by remember(media.uri) { mutableStateOf(false) }
+  var controlsVisible by remember(media.uri) { mutableStateOf(true) }
+  var interactionTick by remember(media.uri) { mutableIntStateOf(0) }
+  var subtitlePickerOpen by remember(media.uri) { mutableStateOf(false) }
+  var isPlaying by remember(media.uri) { mutableStateOf(true) }
+  val noteInteraction: () -> Unit = { interactionTick++ }
 
   val player = remember(media.uri) {
     ExoPlayer.Builder(context).build().apply {
@@ -167,6 +178,24 @@ private fun PlaybackScreen(
     player.playWhenReady = wasPlaying
   }
 
+  DisposableEffect(player) {
+    val listener = object : Player.Listener {
+      override fun onIsPlayingChanged(playing: Boolean) {
+        isPlaying = playing
+        if (!playing) controlsVisible = true
+      }
+    }
+    player.addListener(listener)
+    onDispose { player.removeListener(listener) }
+  }
+
+  // The controls step aside while the file plays, and come back on a tap or any interaction.
+  LaunchedEffect(controlsVisible, isPlaying, interactionTick, subtitlePickerOpen, playbackFailed) {
+    if (!controlsVisible || !isPlaying || subtitlePickerOpen || playbackFailed) return@LaunchedEffect
+    kotlinx.coroutines.delay(CONTROLS_AUTO_HIDE_MS)
+    controlsVisible = false
+  }
+
   LaunchedEffect(subtitlesVisible) {
     player.trackSelectionParameters = player.trackSelectionParameters
       .buildUpon()
@@ -177,6 +206,7 @@ private fun PlaybackScreen(
   val subtitlePicker = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.OpenDocument(),
   ) { picked ->
+    subtitlePickerOpen = false
     if (picked != null) {
       runCatching {
         context.contentResolver.takePersistableUriPermission(
@@ -305,37 +335,75 @@ private fun PlaybackScreen(
         VideoSurface(player = player, modifier = Modifier.fillMaxSize())
       }
 
-      PlayerControls(
-        player = player,
-        isAudioOnly = media.isAudioOnly,
-        subtitlesAvailable = (media.subtitleUris + extraSubtitleUris).isNotEmpty(),
-        subtitlesVisible = subtitlesVisible,
-        onToggleSubtitles = { subtitlesVisible = !subtitlesVisible },
-        onPickSubtitle = {
-          subtitlePicker.launch(
-            arrayOf(
-              "application/x-subrip",
-              "text/vtt",
-              "text/plain",
-              "application/octet-stream",
-              "*/*",
-            ),
-          )
-        },
-        orientationLocked = orientationLocked,
-        onToggleOrientationLock = { orientationLocked = !orientationLocked },
-        onOpenExternally = { noExternalPlayer = !onOpenExternally() },
+      // A tap anywhere that is not a control shows or hides the controls.
+      Box(
         modifier = Modifier
-          .align(Alignment.BottomCenter)
-          .fillMaxWidth()
-          .padding(LoadersSpacing.sm),
+          .fillMaxSize()
+          .pointerInput(Unit) {
+            detectTapGestures {
+              controlsVisible = !controlsVisible
+              interactionTick++
+            }
+          }
+          .testTag("player_tap_area"),
       )
 
-      if (isFullscreen) {
-        IconButton(
-          onClick = onToggleFullscreen,
+      AnimatedVisibility(
+        visible = controlsVisible,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = Modifier.align(Alignment.BottomCenter),
+      ) {
+        PlayerControls(
+          player = player,
+          isAudioOnly = media.isAudioOnly,
+          subtitlesAvailable = (media.subtitleUris + extraSubtitleUris).isNotEmpty(),
+          subtitlesVisible = subtitlesVisible,
+          onToggleSubtitles = {
+            subtitlesVisible = !subtitlesVisible
+            noteInteraction()
+          },
+          onPickSubtitle = {
+            subtitlePickerOpen = true
+            controlsVisible = true
+            subtitlePicker.launch(
+              arrayOf(
+                "application/x-subrip",
+                "text/vtt",
+                "text/plain",
+                "application/octet-stream",
+                "*/*",
+              ),
+            )
+          },
+          orientationLocked = orientationLocked,
+          onToggleOrientationLock = {
+            orientationLocked = !orientationLocked
+            noteInteraction()
+          },
+          onOpenExternally = {
+            noExternalPlayer = !onOpenExternally()
+            noteInteraction()
+          },
+          onUserInteraction = noteInteraction,
           modifier = Modifier
-            .align(Alignment.TopEnd)
+            .fillMaxWidth()
+            .padding(LoadersSpacing.sm),
+        )
+      }
+
+      AnimatedVisibility(
+        visible = isFullscreen && controlsVisible,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = Modifier.align(Alignment.TopEnd),
+      ) {
+        IconButton(
+          onClick = {
+            onToggleFullscreen()
+            noteInteraction()
+          },
+          modifier = Modifier
             .padding(LoadersSpacing.sm)
             .testTag("player_exit_fullscreen_button"),
         ) {
@@ -462,6 +530,7 @@ private fun PlayerControls(
   orientationLocked: Boolean,
   onToggleOrientationLock: () -> Unit,
   onOpenExternally: () -> Unit,
+  onUserInteraction: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var isPlaying by remember { mutableStateOf(player.isPlaying) }
@@ -510,8 +579,10 @@ private fun PlayerControls(
         onValueChange = { value ->
           isDragging = true
           dragPositionMs = value.toLong()
+          onUserInteraction()
         },
         onValueChangeFinished = {
+          onUserInteraction()
           player.seekTo(dragPositionMs)
           positionMs = dragPositionMs
           isDragging = false
@@ -545,7 +616,10 @@ private fun PlayerControls(
           horizontalArrangement = Arrangement.Center,
         ) {
           IconButton(
-            onClick = { player.seekTo((player.currentPosition - SKIP_MS).coerceAtLeast(0L)) },
+            onClick = {
+              onUserInteraction()
+              player.seekTo((player.currentPosition - SKIP_MS).coerceAtLeast(0L))
+            },
             modifier = Modifier.testTag("player_rewind_button"),
           ) {
             Icon(
@@ -555,6 +629,7 @@ private fun PlayerControls(
           }
           IconButton(
             onClick = {
+              onUserInteraction()
               if (player.isPlaying) player.pause() else player.play()
             },
             modifier = Modifier
@@ -572,6 +647,7 @@ private fun PlayerControls(
           }
           IconButton(
             onClick = {
+              onUserInteraction()
               val limit = if (durationMs > 0L) durationMs else Long.MAX_VALUE
               player.seekTo((player.currentPosition + SKIP_MS).coerceAtMost(limit))
             },
@@ -808,6 +884,9 @@ private fun PlayerStatusScreen(
 }
 
 private const val SKIP_MS = 10_000L
+
+/** How long the controls stay up with nothing happening. */
+private const val CONTROLS_AUTO_HIDE_MS = 3_500L
 
 /** A clock label that shows 0:00 at the start instead of an empty string. */
 private fun formatClock(totalSeconds: Long): String {
