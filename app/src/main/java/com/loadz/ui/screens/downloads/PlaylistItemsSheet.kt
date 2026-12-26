@@ -40,6 +40,26 @@ import com.loadz.domain.model.DownloadTaskRecord
 import com.loadz.ui.components.DownloadStatusBadge
 import com.loadz.ui.components.LoadersSpacing
 
+internal data class PlaylistItemsCounts(
+  val completed: Int,
+  val total: Int,
+  val failed: Int,
+)
+
+/** How many items of a playlist are done, and how many stopped for good. */
+internal fun playlistItemsCounts(items: List<DownloadTaskRecord>): PlaylistItemsCounts {
+  val failed = items.count {
+    it.status == DownloadStatus.FAILED ||
+      it.status == DownloadStatus.CANCELLED ||
+      it.status == DownloadStatus.RESUME_UNSUPPORTED
+  }
+  return PlaylistItemsCounts(
+    completed = items.count { it.status == DownloadStatus.COMPLETED },
+    total = items.size,
+    failed = failed,
+  )
+}
+
 /**
  * The items of one playlist with the state of each one. It reads straight from the live download
  * list, so it stays accurate while the playlist is still downloading and after it finishes.
@@ -57,12 +77,7 @@ fun PlaylistItemsSheet(
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val sorted = remember(items) { items.sortedBy { it.playlistIndex ?: Int.MAX_VALUE } }
-  val completed = sorted.count { it.status == DownloadStatus.COMPLETED }
-  val failed = sorted.count {
-    it.status == DownloadStatus.FAILED ||
-      it.status == DownloadStatus.CANCELLED ||
-      it.status == DownloadStatus.RESUME_UNSUPPORTED
-  }
+  val counts = remember(sorted) { playlistItemsCounts(sorted) }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -102,7 +117,12 @@ fun PlaylistItemsSheet(
       }
 
       Text(
-        text = stringResource(R.string.playlist_items_summary, completed, sorted.size, failed),
+        text = stringResource(
+          R.string.playlist_items_summary,
+          counts.completed,
+          counts.total,
+          counts.failed,
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.testTag("playlist_items_sheet_summary"),
