@@ -88,7 +88,7 @@ fun PlayerScreen(
   taskId: String,
   onBack: () -> Unit,
   modifier: Modifier = Modifier,
-  onOpenExternally: (PlayableMedia) -> Unit = {},
+  onOpenExternally: (PlayableMedia) -> Boolean = { false },
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   LaunchedEffect(taskId) { viewModel.load(taskId) }
@@ -122,13 +122,14 @@ private fun PlaybackScreen(
   isFullscreen: Boolean,
   onToggleFullscreen: () -> Unit,
   onBack: () -> Unit,
-  onOpenExternally: () -> Unit,
+  onOpenExternally: () -> Boolean,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
   val view = LocalView.current
   val lifecycleOwner = LocalLifecycleOwner.current
   var playbackFailed by remember(media.uri) { mutableStateOf(false) }
+  var noExternalPlayer by remember(media.uri) { mutableStateOf(false) }
 
   val player = remember(media.uri) {
     ExoPlayer.Builder(context).build().apply {
@@ -203,7 +204,7 @@ private fun PlaybackScreen(
               )
             }
             IconButton(
-              onClick = onOpenExternally,
+              onClick = { noExternalPlayer = !onOpenExternally() },
               modifier = Modifier.testTag("player_open_external_button"),
             ) {
               Icon(
@@ -232,6 +233,7 @@ private fun PlaybackScreen(
       PlayerControls(
         player = player,
         isAudioOnly = media.isAudioOnly,
+        onOpenExternally = { noExternalPlayer = !onOpenExternally() },
         modifier = Modifier
           .align(Alignment.BottomCenter)
           .fillMaxWidth()
@@ -254,8 +256,34 @@ private fun PlaybackScreen(
         }
       }
 
+      if (noExternalPlayer) {
+        Surface(
+          color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.95f),
+          shape = MaterialTheme.shapes.medium,
+          tonalElevation = 0.dp,
+          shadowElevation = 0.dp,
+          modifier = Modifier
+            .align(Alignment.TopCenter)
+            .padding(LoadersSpacing.sm)
+            .testTag("player_no_external_app_message"),
+        ) {
+          Text(
+            text = stringResource(R.string.player_no_external_app),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.padding(
+              horizontal = LoadersSpacing.sm,
+              vertical = LoadersSpacing.xs,
+            ),
+          )
+        }
+      }
+
       if (playbackFailed) {
-        PlaybackFailureOverlay(onBack = onBack, onOpenExternally = onOpenExternally)
+        PlaybackFailureOverlay(
+          onBack = onBack,
+          onOpenExternally = { noExternalPlayer = !onOpenExternally() },
+        )
       }
     }
   }
@@ -321,6 +349,7 @@ private fun AudioArtwork(media: PlayableMedia, modifier: Modifier = Modifier) {
 private fun PlayerControls(
   player: Player,
   isAudioOnly: Boolean,
+  onOpenExternally: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var isPlaying by remember { mutableStateOf(player.isPlaying) }
@@ -449,6 +478,21 @@ private fun PlayerControls(
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           modifier = Modifier.testTag("player_duration_text"),
         )
+
+        // Opens the same file in another player. Kept at the end of the row so the play button
+        // stays the centre of the controls.
+        IconButton(
+          onClick = onOpenExternally,
+          modifier = Modifier
+            .size(40.dp)
+            .testTag("player_controls_open_external_button"),
+        ) {
+          Icon(
+            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+            contentDescription = stringResource(R.string.action_open_external),
+            modifier = Modifier.size(20.dp),
+          )
+        }
       }
 
       if (isAudioOnly) {

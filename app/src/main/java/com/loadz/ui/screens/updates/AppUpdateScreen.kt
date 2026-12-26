@@ -120,6 +120,13 @@ fun AppUpdateScreen(
           totalBytes = current.totalBytes,
         )
 
+        is AppUpdateState.Retrying -> RetryingCard(
+          attempt = current.attempt,
+          maxAttempts = current.maxAttempts,
+          downloadedBytes = current.downloadedBytes,
+          totalBytes = current.totalBytes,
+        )
+
         is AppUpdateState.ReadyToInstall -> ReadyCard(
           versionName = current.release.versionName,
           sha256 = current.sha256,
@@ -380,6 +387,55 @@ private fun DownloadingCard(
 }
 
 @Composable
+private fun RetryingCard(
+  attempt: Int,
+  maxAttempts: Int,
+  downloadedBytes: Long,
+  totalBytes: Long?,
+) {
+  val context = androidx.compose.ui.platform.LocalContext.current
+  Surface(
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.surfaceContainerLow,
+    tonalElevation = 0.dp,
+    modifier = Modifier
+      .fillMaxWidth()
+      .testTag("app_update_retrying"),
+  ) {
+    Column(
+      modifier = Modifier.padding(LoadersSpacing.md),
+      verticalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.sm),
+      ) {
+        CircularProgressIndicator(
+          color = MaterialTheme.colorScheme.secondary,
+          modifier = Modifier.size(24.dp),
+        )
+        Text(
+          text = stringResource(R.string.app_update_retrying, attempt, maxAttempts),
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.Bold,
+          color = MaterialTheme.colorScheme.onSurface,
+          modifier = Modifier.testTag("app_update_retrying_text"),
+        )
+      }
+      Text(
+        text = if (totalBytes != null && totalBytes > 0L) {
+          "${Formatters.formatBytes(context, downloadedBytes)} / ${Formatters.formatBytes(context, totalBytes)}"
+        } else {
+          Formatters.formatBytes(context, downloadedBytes)
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+}
+
+@Composable
 private fun ReadyCard(
   versionName: String,
   sha256: String,
@@ -519,7 +575,7 @@ private fun FailureCard(
 ) {
   val messageRes = when (failure) {
     AppUpdateFailure.NETWORK -> R.string.app_update_failed_network
-    AppUpdateFailure.PARTIAL_FILE -> R.string.app_update_failed_partial
+    AppUpdateFailure.PARTIAL_FILE -> R.string.app_update_failed_partial_kept
     AppUpdateFailure.VERIFICATION -> R.string.app_update_failed_verify
     AppUpdateFailure.DOWNLOAD_FAILED -> R.string.app_update_failed_partial
     AppUpdateFailure.NO_RELEASE, AppUpdateFailure.NO_APK -> R.string.app_update_failed_generic

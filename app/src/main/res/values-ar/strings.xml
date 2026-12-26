@@ -717,4 +717,7 @@
     <string name="player_rewind">رجوع 10 ثواني</string>
     <string name="player_forward">تقديم 10 ثواني</string>
     <string name="player_audio_only_note">صوت فقط</string>
+    <string name="app_update_retrying">بيحاول تاني (%1$d/%2$d)…</string>
+    <string name="app_update_failed_partial_kept">الشبكة قطعت قبل ما التنزيل يخلص. فيه جزء متحمّل محفوظ، وتقدر تكمّل بعدين.</string>
+    <string name="player_no_external_app">مفيش تطبيق تاني على الجهاز يقدر يفتح الملف ده.</string>
 </resources>

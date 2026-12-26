@@ -364,6 +364,7 @@ fun LoadersAppShell(
       checker = container.appUpdateChecker,
       installer = container.appUpdateInstaller,
       store = container.appUpdateStore,
+      diagnosticsLog = container.diagnosticsLog,
       installedVersionName = BuildConfig.VERSION_NAME,
     ),
   )
@@ -696,6 +697,7 @@ fun LoadersAppShell(
                 if (result.isFailure) {
                   scope.launch { snackbarHostState.showSnackbar(noPlayerMessage) }
                 }
+                result.isSuccess
               },
             )
           }

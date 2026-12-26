@@ -3,6 +3,7 @@ package com.loadz.ui.screens.updates
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.loadz.core.DiagnosticsLog
 import com.loadz.domain.updates.app.AppRelease
 import com.loadz.domain.updates.app.AppUpdateChecker
 import com.loadz.domain.updates.app.AppUpdateFailure
@@ -24,6 +25,7 @@ class AppUpdateViewModel(
   private val checker: AppUpdateChecker,
   private val installer: AppUpdateInstaller,
   private val store: AppUpdateStore,
+  private val diagnosticsLog: DiagnosticsLog,
   private val installedVersionName: String,
 ) : ViewModel() {
 
@@ -65,7 +67,12 @@ class AppUpdateViewModel(
 
   fun check() {
     val current = state.value
-    if (current is AppUpdateState.Checking || current is AppUpdateState.Downloading) return
+    if (current is AppUpdateState.Checking ||
+      current is AppUpdateState.Downloading ||
+      current is AppUpdateState.Retrying
+    ) {
+      return
+    }
     viewModelScope.launch {
       state.value = AppUpdateState.Checking
       checker.latestRelease(installedVersionName).fold(
@@ -104,28 +111,54 @@ class AppUpdateViewModel(
     val release = releaseToOffer() ?: return
     if (downloadJob?.isActive == true) return
     downloadJob = viewModelScope.launch {
-      val startBytes = if (resume) installer.partialBytes(release) else 0L
-      state.value = AppUpdateState.Downloading(release, 0f, startBytes, release.apkSizeBytes)
-      val downloaded = installer.download(
-        release = release,
-        onProgress = { downloadedBytes, totalBytes ->
-          val percent = if (totalBytes != null && totalBytes > 0L) {
-            (downloadedBytes.toFloat() / totalBytes.toFloat() * 100f).coerceIn(0f, 100f)
-          } else {
-            0f
-          }
-          state.value = AppUpdateState.Downloading(release, percent, downloadedBytes, totalBytes)
-        },
-        resume = resume,
-      )
-      partialBytesState.value = installer.partialBytes(release)
-      val file = downloaded.getOrElse { error ->
-        state.value = AppUpdateState.Failed(
-          failure = (error as? AppUpdateChecker.UpdateError)?.failure ?: AppUpdateFailure.DOWNLOAD_FAILED,
+      var attempt = 0
+      var startFrom = if (resume) installer.partialBytes(release) else 0L
+      while (true) {
+        attempt++
+        state.value = AppUpdateState.Downloading(release, 0f, startFrom, release.apkSizeBytes)
+        val result = installer.download(
           release = release,
+          onProgress = { downloadedBytes, totalBytes ->
+            val percent = if (totalBytes != null && totalBytes > 0L) {
+              (downloadedBytes.toFloat() / totalBytes.toFloat() * 100f).coerceIn(0f, 100f)
+            } else {
+              0f
+            }
+            state.value = AppUpdateState.Downloading(release, percent, downloadedBytes, totalBytes)
+          },
+          resume = startFrom > 0L,
         )
-        return@launch
+        partialBytesState.value = installer.partialBytes(release)
+        val failure = (result.exceptionOrNull() as? AppUpdateChecker.UpdateError)?.failure
+        if (result.isSuccess) break
+
+        val retryable = failure == AppUpdateFailure.DOWNLOAD_FAILED || failure == AppUpdateFailure.PARTIAL_FILE
+        diagnosticsLog.log(
+          "AppUpdate",
+          "download attempt $attempt/$MAX_DOWNLOAD_ATTEMPTS failed: ${failure ?: AppUpdateFailure.DOWNLOAD_FAILED}" +
+            " (kept ${partialBytesState.value} bytes, retryable=$retryable)",
+        )
+        if (!retryable || attempt >= MAX_DOWNLOAD_ATTEMPTS) {
+          state.value = AppUpdateState.Failed(
+            failure = failure ?: AppUpdateFailure.DOWNLOAD_FAILED,
+            release = release,
+          )
+          return@launch
+        }
+        val waitSeconds = RETRY_DELAYS_SECONDS[(attempt - 1).coerceAtMost(RETRY_DELAYS_SECONDS.lastIndex)]
+        state.value = AppUpdateState.Retrying(
+          release = release,
+          attempt = attempt,
+          maxAttempts = MAX_DOWNLOAD_ATTEMPTS,
+          downloadedBytes = partialBytesState.value,
+          totalBytes = release.apkSizeBytes,
+        )
+        kotlinx.coroutines.delay(waitSeconds * 1000L)
+        startFrom = installer.partialBytes(release)
+        diagnosticsLog.log("AppUpdate", "retrying download (attempt ${attempt + 1}/$MAX_DOWNLOAD_ATTEMPTS) from $startFrom bytes")
       }
+
+      val file = installer.apkFileFor(release)
       val digest = installer.verify(file, release).getOrElse { error ->
         state.value = AppUpdateState.Failed(
           failure = (error as? AppUpdateChecker.UpdateError)?.failure ?: AppUpdateFailure.VERIFICATION,
@@ -164,15 +197,21 @@ class AppUpdateViewModel(
 
   val installedVersion: String get() = installedVersionName
 
+  companion object {
+    const val MAX_DOWNLOAD_ATTEMPTS = 3
+    val RETRY_DELAYS_SECONDS = intArrayOf(2, 5, 10)
+  }
+
   class Factory(
     private val checker: AppUpdateChecker,
     private val installer: AppUpdateInstaller,
     private val store: AppUpdateStore,
+    private val diagnosticsLog: DiagnosticsLog,
     private val installedVersionName: String,
   ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-      return AppUpdateViewModel(checker, installer, store, installedVersionName) as T
+      return AppUpdateViewModel(checker, installer, store, diagnosticsLog, installedVersionName) as T
     }
   }
 }

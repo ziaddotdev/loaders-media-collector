@@ -36,6 +36,15 @@ sealed interface AppUpdateState {
     val totalBytes: Long?,
   ) : AppUpdateState
 
+  /** The connection dropped mid-download; the app is waiting to pick the file up again. */
+  data class Retrying(
+    val release: AppRelease,
+    val attempt: Int,
+    val maxAttempts: Int,
+    val downloadedBytes: Long,
+    val totalBytes: Long?,
+  ) : AppUpdateState
+
   /**
    * Downloaded and checked: same app, newer version, same signing certificate as the installed
    * copy. Android still needs the user to tap Install in the system installer.

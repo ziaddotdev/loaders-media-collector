@@ -687,4 +687,7 @@
     <string name="player_rewind">Back 10 seconds</string>
     <string name="player_forward">Forward 10 seconds</string>
     <string name="player_audio_only_note">Audio only</string>
+    <string name="app_update_retrying">Trying again (%1$d/%2$d)…</string>
+    <string name="app_update_failed_partial_kept">The connection dropped before the download finished. Part of the file is saved, so you can resume it later.</string>
+    <string name="player_no_external_app">No other app on this device can open this file.</string>
 </resources>
