@@ -9,7 +9,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.view.View
-import android.webkit.WebChromeClientGroup
+import android.view.ViewGroup
+import android.webkit.WebChromeClient
 import android.webkit.ValueCallback
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
