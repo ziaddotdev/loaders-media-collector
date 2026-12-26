@@ -18,8 +18,8 @@ android {
     applicationId = "com.ziadev.loaders"
     minSdk = 24
     targetSdk = 36
-    versionCode = 22
-    versionName = "1.3.18"
+    versionCode = 23
+    versionName = "1.3.19"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
