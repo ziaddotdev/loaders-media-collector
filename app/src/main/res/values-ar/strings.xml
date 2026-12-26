@@ -669,4 +669,17 @@
     <string name="settings_auto_subtitles_label">تنزيل الترجمة مع الفيديو تلقائيًا</string>
     <string name="settings_auto_subtitles_desc">تُنزّل الترجمة العربية عند توفرها، وإلا الإنجليزية</string>
     <string name="settings_subtitle_mode_label">مكان حفظ الترجمة</string>
+    <string name="action_play">تشغيل</string>
+    <string name="action_open_external">فتح في تطبيق آخر</string>
+    <string name="player_title">المشغّل</string>
+    <string name="player_fullscreen">شاشة كاملة</string>
+    <string name="player_exit_fullscreen">الخروج من الشاشة الكاملة</string>
+    <string name="player_missing_title">الملف غير موجود</string>
+    <string name="player_missing_body">لم يعد الملف المحفوظ موجودًا على هذا الجهاز. احذف العنصر أو نزّله مرة أخرى.</string>
+    <string name="player_not_found_title">التنزيل غير موجود</string>
+    <string name="player_not_found_body">هذا التنزيل لم يعد في قائمتك.</string>
+    <string name="player_error_title">تعذّر تشغيل هذا الملف</string>
+    <string name="player_error_body">قد يكون الملف تالفًا أو بصيغة لا يدعمها التطبيق. جرّب فتحه في تطبيق آخر.</string>
+    <string name="player_retry">تحقق مرة أخرى</string>
+    <string name="player_back">رجوع</string>
 </resources>

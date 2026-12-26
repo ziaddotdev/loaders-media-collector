@@ -89,6 +89,7 @@ fun DownloadTaskCard(
   hasPendingLocalFile: Boolean = false,
   onSaveToDevice: ((DownloadTaskRecord) -> Unit)? = null,
   onOpenDetails: ((DownloadTaskRecord) -> Unit)? = null,
+  onOpenExternally: ((DownloadTaskRecord) -> Unit)? = null,
 ) {
   val context = LocalContext.current
   val reduceMotion = rememberReduceMotion()
@@ -283,13 +284,21 @@ fun DownloadTaskCard(
                   Text(stringResource(R.string.action_save_to_device))
                 }
               } else {
-                val openLabel = stringResource(R.string.action_open)
-                LoadersTooltipIconButton(
-                  tooltipText = openLabel,
+                // Playing stays inside LOADERS; another app is one tap away in the overflow menu.
+                FilledTonalButton(
                   onClick = { onOpen(task) },
-                  modifier = Modifier.testTag("open_button_${task.id}"),
+                  shape = PillShape,
+                  colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary,
+                  ),
+                  modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("play_button_${task.id}"),
                 ) {
-                  Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = openLabel)
+                  Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                  Spacer(Modifier.width(4.dp))
+                  Text(stringResource(R.string.action_play))
                 }
               }
             }
@@ -340,6 +349,17 @@ fun DownloadTaskCard(
                         onOpen(task)
                       },
                       modifier = Modifier.testTag("open_button_${task.id}"),
+                    )
+                  }
+                  if (onOpenExternally != null && !isFileMissing) {
+                    DropdownMenuItem(
+                      text = { Text(stringResource(R.string.action_open_external)) },
+                      leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
+                      onClick = {
+                        menuExpanded = false
+                        onOpenExternally(task)
+                      },
+                      modifier = Modifier.testTag("open_external_button_${task.id}"),
                     )
                   }
                   if (onSaveCopy != null && !isFileMissing) {

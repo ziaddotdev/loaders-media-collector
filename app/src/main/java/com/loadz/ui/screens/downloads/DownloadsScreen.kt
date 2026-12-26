@@ -127,6 +127,7 @@ fun DownloadsScreen(
   mediaStoreSaver: MediaStoreSaver,
   onShowMessage: (String) -> Unit,
   modifier: Modifier = Modifier,
+  onPlayInApp: (DownloadTaskRecord) -> Unit = {},
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
@@ -182,6 +183,15 @@ fun DownloadsScreen(
     onPausePlaylist = viewModel::pausePlaylist,
     onResumePlaylist = viewModel::resumePlaylist,
     onOpen = { task ->
+      val uri = viewModel.getPlayableUri(task)
+      if (uri != null && mediaStoreSaver.exists(uri)) {
+        onPlayInApp(task)
+      } else {
+        viewModel.refreshAvailability()
+        onShowMessage(fileMissingMsg)
+      }
+    },
+    onOpenExternally = { task ->
       val uri = viewModel.getPlayableUri(task)
       if (uri != null && mediaStoreSaver.exists(uri)) {
         val result = mediaStoreSaver.openMedia(
@@ -247,6 +257,24 @@ fun DownloadsScreen(
     },
     savedLocationForTask = { task -> mediaStoreSaver.describeSavedLocation(task.finalUri) },
     onRequestDelete = { deleteCandidate = it },
+    onOpenExternally = { task ->
+      val uri = viewModel.getPlayableUri(task)
+      if (uri != null && mediaStoreSaver.exists(uri)) {
+        val result = mediaStoreSaver.openMedia(
+          launcherContext = context,
+          uriString = uri,
+          containerExt = task.container,
+          isAudioOnly = task.isAudioOnly,
+          title = task.title,
+        )
+        if (result.isFailure) {
+          onShowMessage(noPlayerMsg)
+        }
+      } else {
+        viewModel.refreshAvailability()
+        onShowMessage(fileMissingMsg)
+      }
+    },
     modifier = modifier,
   )
 
@@ -325,6 +353,7 @@ fun DownloadsScreenContent(
   onSaveToDevice: ((DownloadTaskRecord) -> Unit)? = null,
   onPausePlaylist: (String) -> Unit = {},
   onResumePlaylist: (String) -> Unit = {},
+  onOpenExternally: ((DownloadTaskRecord) -> Unit)? = null,
 ) {
   val reduceMotion = rememberReduceMotion()
   var sortMenuExpanded by remember { mutableStateOf(false) }
@@ -815,6 +844,7 @@ private fun DownloadsListPane(
           hasPendingLocalFile = task.id in uiState.stagedLocalTaskIds,
           onSaveToDevice = onSaveToDevice,
           onOpenDetails = onOpenDetails,
+          onOpenExternally = onOpenExternally,
           modifier = Modifier
             .animateItem()
             .then(
@@ -917,9 +947,9 @@ fun TaskDetailContent(
               shape = PillShape,
               modifier = Modifier.heightIn(min = 48.dp),
             ) {
-              Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+              Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
               Spacer(Modifier.width(LoadersSpacing.xxs))
-              Text(stringResource(R.string.action_open))
+              Text(stringResource(R.string.action_play))
             }
             OutlinedButton(
               onClick = { onShare(task) },

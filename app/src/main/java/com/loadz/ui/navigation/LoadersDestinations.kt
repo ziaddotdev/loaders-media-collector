@@ -18,4 +18,7 @@ sealed interface LoadersRoute {
   @Serializable data object Browser : LoadersRoute
   @Serializable data object BrowserHistory : LoadersRoute
   @Serializable data object BrowserBookmarks : LoadersRoute
+
+  /** In-app player for one downloaded file, resolved from its download record. */
+  @Serializable data class Player(val taskId: String) : LoadersRoute
 }

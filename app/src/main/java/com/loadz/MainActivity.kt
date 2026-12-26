@@ -85,6 +85,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.loadz.browser.ui.BrowserBookmarksScreen
 import com.loadz.browser.ui.BrowserHistoryScreen
 import com.loadz.browser.ui.BrowserScreen
@@ -112,6 +113,8 @@ import com.loadz.ui.screens.downloads.DownloadsViewModel
 import com.loadz.ui.screens.home.HomeScreen
 import com.loadz.ui.screens.home.HomeViewModel
 import com.loadz.ui.screens.licenses.LicensesScreen
+import com.loadz.ui.screens.player.PlayerScreen
+import com.loadz.ui.screens.player.PlayerViewModel
 import com.loadz.ui.screens.settings.AboutSettingsScreen
 import com.loadz.ui.screens.settings.AppearanceSettingsScreen
 import com.loadz.ui.screens.settings.BrowserSettingsScreen
@@ -641,6 +644,36 @@ fun LoadersAppShell(
               viewModel = downloadsViewModel,
               mediaStoreSaver = container.mediaStoreSaver,
               onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+              onPlayInApp = { task -> navController.navigate(LoadersRoute.Player(task.id)) },
+            )
+          }
+
+          composable<LoadersRoute.Player> { entry ->
+            val playerRoute = entry.toRoute<LoadersRoute.Player>()
+            val playerViewModel: PlayerViewModel = viewModel(
+              factory = PlayerViewModel.Factory(
+                downloadRepository = container.downloadRepository,
+                queueManager = container.downloadQueueManager,
+                mediaStoreSaver = container.mediaStoreSaver,
+              ),
+            )
+            val noPlayerMessage = stringResource(R.string.library_no_player)
+            PlayerScreen(
+              viewModel = playerViewModel,
+              taskId = playerRoute.taskId,
+              onBack = { navController.popBackStack() },
+              onOpenExternally = { media ->
+                val result = container.mediaStoreSaver.openMedia(
+                  launcherContext = navController.context,
+                  uriString = media.uri,
+                  containerExt = media.container,
+                  isAudioOnly = media.isAudioOnly,
+                  title = media.title,
+                )
+                if (result.isFailure) {
+                  scope.launch { snackbarHostState.showSnackbar(noPlayerMessage) }
+                }
+              },
             )
           }
 
