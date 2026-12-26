@@ -52,6 +52,7 @@ class YtDlpDownloadEngine(
   private val diagnosticsLog: DiagnosticsLog,
   private val mediaMerger: MediaMerger,
   private val extractExecutorOverride: (suspend (String) -> MediaInfoResult)? = null,
+  private val bundledRestorer: BundledYtDlpRestorer? = null,
 ) : DownloadEngine {
 
   private val appContext = context.applicationContext
@@ -66,6 +67,7 @@ class YtDlpDownloadEngine(
   @Volatile private var initialized = false
   @Volatile private var initErrorMessage: String? = null
   @Volatile private var cachedYtDlpVersion: String? = null
+  @Volatile private var autoRestoreAttempted = false
 
   private val progressEvents = MutableSharedFlow<DownloadProgressEvent>(extraBufferCapacity = 64)
   private val extractCache = ConcurrentHashMap<String, MediaInfoResult>()
@@ -82,20 +84,46 @@ class YtDlpDownloadEngine(
   override suspend fun initialize(): EngineInfo = withContext(Dispatchers.IO) {
     initMutex.withLock {
       if (!initialized) {
-        try {
-          YoutubeDL.getInstance().init(appContext)
-          FFmpeg.getInstance().init(appContext)
-          initialized = true
-          initErrorMessage = null
-          cachedYtDlpVersion = resolveYtDlpVersion()
-          diagnosticsLog.log("Engine", "Initialized yt-dlp (${cachedYtDlpVersion ?: "bundled"}) & FFmpeg")
-        } catch (t: Throwable) {
-          initErrorMessage = t.message
-          diagnosticsLog.log("Engine", "Initialization failed: ${t.message}")
+        runInitAttempt()
+        // A corrupt active binary is the one failure the app can repair by itself: put the copy
+        // bundled in the APK back and try once more before reporting the engine as unavailable.
+        if (!isEngineUsable() && restoreBundledIfCorrupt()) {
+          runInitAttempt()
         }
       }
       buildEngineInfo()
     }
+  }
+
+  private fun runInitAttempt() {
+    try {
+      YoutubeDL.getInstance().init(appContext)
+      FFmpeg.getInstance().init(appContext)
+      initialized = true
+      initErrorMessage = null
+      cachedYtDlpVersion = resolveYtDlpVersion()
+      diagnosticsLog.log("Engine", "Initialized yt-dlp (${cachedYtDlpVersion ?: "bundled"}) & FFmpeg")
+    } catch (t: Throwable) {
+      initialized = false
+      cachedYtDlpVersion = null
+      initErrorMessage = t.message
+      diagnosticsLog.log("Engine", "Initialization failed: ${t.message}")
+    }
+  }
+
+  private fun isEngineUsable(): Boolean = initialized && !cachedYtDlpVersion.isNullOrBlank()
+
+  /**
+   * One automatic restore per process, and only when the active binary is actually corrupt. The
+   * retry keeps a device from staying stuck on an engine that cannot start after a bad write.
+   */
+  private fun restoreBundledIfCorrupt(): Boolean {
+    val restorer = bundledRestorer ?: return false
+    if (autoRestoreAttempted) return false
+    if (!restorer.isActiveBinaryCorrupt()) return false
+    autoRestoreAttempted = true
+    diagnosticsLog.log("Engine", "Active yt-dlp is missing or corrupt; restoring the bundled copy")
+    return restorer.restore().isSuccess
   }
 
   override suspend fun getEngineInfo(): EngineInfo = withContext(Dispatchers.IO) {

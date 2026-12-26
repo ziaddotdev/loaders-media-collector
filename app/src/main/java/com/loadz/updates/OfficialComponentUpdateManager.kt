@@ -20,6 +20,8 @@ import com.loadz.domain.updates.ComponentUpdateManager
 import com.loadz.domain.updates.UpdateFailureStore
 import com.loadz.domain.updates.UpdatePhase
 import com.loadz.domain.updates.UpdateProgressState
+import com.loadz.engine.BundledYtDlpRestorer
+import com.loadz.engine.YtDlpBinary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -53,6 +55,7 @@ class OfficialComponentUpdateManager(
   private val downloadEngine: DownloadEngine,
   private val networkMonitor: NetworkMonitor,
   private val diagnosticsLog: DiagnosticsLog,
+  private val bundledRestorer: BundledYtDlpRestorer,
   customHttpClient: OkHttpClient? = null,
   private val updateFailureStore: UpdateFailureStore? = null,
 ) : ComponentUpdateManager {
@@ -1067,6 +1070,76 @@ class OfficialComponentUpdateManager(
 
   private fun hasVerifiedBackupFile(componentId: String): Boolean = findVerifiedBackupFile(componentId) != null
 
+  override suspend fun restoreBundledEngine(): Result<String> = withContext(Dispatchers.IO) {
+    updateMutex.withLock { restoreBundledEngineLocked() }
+  }
+
+  /**
+   * Rewrites the active yt-dlp from the copy bundled in the APK. This is the way back for a device
+   * whose engine cannot start because the active file was corrupted by an interrupted write or a
+   * damaged download, and the rollback path (which needs a verified backup of a previous update)
+   * cannot help it.
+   */
+  private suspend fun restoreBundledEngineLocked(): Result<String> {
+    val hasActiveDownloads = downloadRepository.allTasks.first().any { it.status.isActiveWork }
+    if (hasActiveDownloads) {
+      return Result.failure(IllegalStateException("Active downloads in progress"))
+    }
+
+    val comp = componentRepository.getById(ID_YT_DLP)
+    val restore = bundledRestorer.restore()
+    if (restore.isFailure) {
+      val cause = restore.exceptionOrNull() ?: IllegalStateException("Bundled restore failed")
+      diagnosticsLog.log("Updates", "Bundled engine restore failed for $ID_YT_DLP: ${cause.message}")
+      updateFailureStore?.write(
+        UpdateFailureStore.fromThrowable(FailurePhase.ROLLBACK, cause, componentId = ID_YT_DLP),
+      )
+      componentRepository.markFailed(ID_YT_DLP)
+      return Result.failure(AppError(ErrorCode.ENGINE_INCOMPATIBLE, cause.message))
+    }
+
+    val restoredVersion = downloadEngine.refreshYtDlpVersion()
+      ?.takeIf { it.isNotBlank() && it != "unavailable" && it != "bundled" }
+    if (restoredVersion == null) {
+      diagnosticsLog.log("Updates", "Bundled yt-dlp restored but the engine still does not start")
+      componentRepository.markFailed(ID_YT_DLP)
+      return Result.failure(
+        AppError(ErrorCode.ENGINE_INCOMPATIBLE, "Restored yt-dlp did not start"),
+      )
+    }
+
+    writeYtDlpSharedPrefs(restoredVersion)
+    val now = System.currentTimeMillis()
+    if (comp != null) {
+      componentRepository.upsert(
+        comp.copy(
+          installedVersion = restoredVersion,
+          latestKnownVersion = null,
+          lastUpdatedAt = now,
+          updateStatus = ComponentUpdateStatus.UP_TO_DATE,
+          updateAttemptStartedAt = null,
+          canRollback = false,
+          downloadAssetUrl = null,
+          checksum = null,
+          updateSizeBytes = null,
+        ),
+      )
+      componentRepository.addHistory(
+        UpdateHistoryRecord(
+          componentId = comp.componentId,
+          componentName = comp.displayName,
+          fromVersion = comp.installedVersion,
+          toVersion = restoredVersion,
+          sourceUrl = comp.releasePageUrl,
+          succeeded = true,
+          message = "Restored the yt-dlp copy bundled with the app",
+          timestamp = now,
+        ),
+      )
+    }
+    Result.success(restoredVersion)
+  }
+
   private fun backupSha256File(backupFile: File): File =
     File(backupFile.parentFile, "${backupFile.name}.sha256")
 
@@ -1176,7 +1249,6 @@ class OfficialComponentUpdateManager(
     private const val YTDL_SHARED_PREFS_NAME = "youtubedl-android"
     private const val LOADERS_UPDATE_PREFS = "loaders_update_state"
     private const val KEY_AUTO_ROLLBACK_NOTICE = "auto_rollback_notice"
-    private const val MIN_YTDLP_BINARY_BYTES = 100_000L
     internal const val UPDATE_BUFFER_BYTES = 256 * 1024
     private const val PROGRESS_EMIT_INTERVAL_NS = 150_000_000L
     private val SHA256_HEX_REGEX = Regex("^[0-9a-fA-F]{64}$")
@@ -1240,17 +1312,7 @@ class OfficialComponentUpdateManager(
         ?.takeIf { isValidSha256Hex(it) }
     }
 
-    fun isValidYtDlpPayload(file: File): Boolean {
-      if (!file.exists() || file.length() < MIN_YTDLP_BINARY_BYTES) return false
-      val header = ByteArray(4)
-      val read = runCatching {
-        file.inputStream().use { it.read(header) }
-      }.getOrDefault(0)
-      if (read < 2) return false
-      val isShebang = header[0] == '#'.code.toByte() && header[1] == '!'.code.toByte()
-      val isZip = header[0] == 0x50.toByte() && header[1] == 0x4B.toByte()
-      return isShebang || isZip
-    }
+    fun isValidYtDlpPayload(file: File): Boolean = YtDlpBinary.isValidPayload(file)
 
     fun computeSha256(file: File): String {
       val digest = MessageDigest.getInstance("SHA-256")

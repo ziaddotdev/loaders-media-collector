@@ -209,6 +209,11 @@
     <string name="settings_rollback_dialog_title">Rollback last update?</string>
     <string name="settings_rollback_dialog_body">Restore the previous verified version if the latest update caused playback or extraction issues.</string>
     <string name="settings_rollback_success">Previous version restored</string>
+    <string name="settings_restore_engine_action">Restore bundled engine</string>
+    <string name="settings_restore_engine_description">Replaces the current yt-dlp with the copy built into the app. Use this when downloads stopped working or the engine will not start.</string>
+    <string name="settings_restore_engine_restoring">Restoring…</string>
+    <string name="settings_restore_engine_success">Bundled engine restored · version %1$s</string>
+    <string name="settings_restore_engine_failed">Could not restore the bundled engine</string>
     <string name="settings_update_success">Updated to version %1$s</string>
     <string name="updates_auto_rollback_notice">An issue occurred with the update; the previous version was restored.</string>
 

@@ -63,6 +63,7 @@ data class SettingsUiState(
   val settings: AppSettings = AppSettings(),
   val updates: SimpleUpdateUiState = SimpleUpdateUiState(),
   val actionMessage: String? = null,
+  val isRestoringBundledEngine: Boolean = false,
   val supportedAudioFormats: Set<AudioOutputFormat> = setOf(AudioOutputFormat.MP3, AudioOutputFormat.M4A),
 )
 
@@ -80,6 +81,7 @@ class SettingsViewModel(
 
   private val checkingState = MutableStateFlow(false)
   private val updatingState = MutableStateFlow(false)
+  private val restoringEngineState = MutableStateFlow(false)
   private val messageState = MutableStateFlow<String?>(null)
   private val supportedAudioFormatsState = MutableStateFlow(
     setOf(AudioOutputFormat.MP3, AudioOutputFormat.M4A),
@@ -94,6 +96,7 @@ class SettingsViewModel(
     messageState,
     updateManager.updateProgress,
     supportedAudioFormatsState,
+    restoringEngineState,
   ) { values ->
     val settings = values[0] as AppSettings
     @Suppress("UNCHECKED_CAST")
@@ -105,6 +108,7 @@ class SettingsViewModel(
     val updateProgress = values[6] as UpdateProgressState
     @Suppress("UNCHECKED_CAST")
     val supportedAudioFormats = values[7] as Set<AudioOutputFormat>
+    val isRestoringEngine = values[8] as Boolean
 
     val ytDlp = components.firstOrNull { it.componentId == OfficialComponentUpdateManager.ID_YT_DLP }
     val hasVerifiedAvailable = ytDlp != null &&
@@ -138,6 +142,7 @@ class SettingsViewModel(
         progress = if (status == SimpleUpdateStatus.UPDATING) updateProgress else UpdateProgressState(),
       ),
       actionMessage = msg,
+      isRestoringBundledEngine = isRestoringEngine,
       supportedAudioFormats = supportedAudioFormats,
     )
   }.stateIn(
@@ -332,6 +337,32 @@ class SettingsViewModel(
 
   fun dismissAutoRollbackNotice() = viewModelScope.launch {
     updateManager.consumeAutoRollbackNotice()
+  }
+
+  /**
+   * Rewrites the active yt-dlp from the copy bundled in the APK. The user reaches this when the
+   * engine will not start or downloads stopped working after a damaged update.
+   */
+  fun restoreBundledEngine() = viewModelScope.launch {
+    if (restoringEngineState.value) return@launch
+    restoringEngineState.value = true
+    try {
+      val result = updateManager.restoreBundledEngine()
+      val version = result.getOrNull()
+      if (version != null) {
+        runCatching { downloadEngine.refreshYtDlpVersion() }
+        messageState.value = appContext.getString(R.string.settings_restore_engine_success, version)
+      } else {
+        val err = result.exceptionOrNull()
+        messageState.value = if (err?.message?.contains("Active downloads", ignoreCase = true) == true) {
+          appContext.getString(R.string.update_blocked_active_download)
+        } else {
+          appContext.getString(R.string.settings_restore_engine_failed)
+        }
+      }
+    } finally {
+      restoringEngineState.value = false
+    }
   }
 
   fun consumeMessage() {

@@ -26,6 +26,7 @@ import com.loadz.data.repository.ComponentRepository
 import com.loadz.data.repository.DownloadRepository
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.engine.DownloadEngine
+import com.loadz.engine.BundledYtDlpRestorer
 import com.loadz.domain.format.FormatSelectionRules
 import com.loadz.domain.format.ResolvedFormatSelection
 import com.loadz.domain.media.AudioConversionOptions
@@ -652,6 +653,7 @@ class LoadersPerformanceMp3AutosaveTest {
       downloadEngine = stubEngine,
       networkMonitor = NetworkMonitor(context),
       diagnosticsLog = DiagnosticsLog(),
+      bundledRestorer = BundledYtDlpRestorer(context, DiagnosticsLog()),
       customHttpClient = client,
     )
 

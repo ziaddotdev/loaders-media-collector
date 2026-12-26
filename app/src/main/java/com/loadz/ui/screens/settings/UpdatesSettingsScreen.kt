@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -346,6 +347,44 @@ fun UpdatesSettingsScreen(
               Text(stringResource(R.string.settings_rollback_action))
             }
           }
+
+          val isRestoringEngine = uiState.isRestoringBundledEngine
+          OutlinedButton(
+            onClick = {
+              haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+              viewModel.restoreBundledEngine()
+            },
+            enabled = !isBusy && !isRestoringEngine,
+            shape = PillShape,
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .testTag("settings_restore_bundled_engine_button"),
+          ) {
+            if (isRestoringEngine) {
+              LoadingIndicator(
+                progress = { 0.5f },
+                modifier = Modifier.size(20.dp),
+              )
+            } else {
+              Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(LoadersSpacing.xs))
+            Text(
+              text = if (isRestoringEngine) {
+                stringResource(R.string.settings_restore_engine_restoring)
+              } else {
+                stringResource(R.string.settings_restore_engine_action)
+              },
+            )
+          }
+
+          Text(
+            text = stringResource(R.string.settings_restore_engine_description),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("settings_restore_bundled_engine_hint"),
+          )
         }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))

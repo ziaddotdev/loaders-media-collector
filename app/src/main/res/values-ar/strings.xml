@@ -209,6 +209,11 @@
     <string name="settings_rollback_dialog_title">استرجاع آخر تحديث؟</string>
     <string name="settings_rollback_dialog_body">سيتم استرجاع النسخة السابقة الموثوقة إذا واجهت مشكلة بعد التحديث الأخير.</string>
     <string name="settings_rollback_success">تمت استعادة النسخة السابقة بنجاح</string>
+    <string name="settings_restore_engine_action">استعادة المحرك المدمج</string>
+    <string name="settings_restore_engine_description">يستبدل نسخة yt-dlp الحالية بالنسخة المدمجة في التطبيق. استخدم هذا الخيار إذا توقفت التنزيلات عن العمل أو لم يبدأ المحرك.</string>
+    <string name="settings_restore_engine_restoring">جارٍ الاستعادة…</string>
+    <string name="settings_restore_engine_success">تمت استعادة المحرك المدمج · الإصدار %1$s</string>
+    <string name="settings_restore_engine_failed">تعذر استعادة المحرك المدمج</string>
     <string name="settings_update_success">تم التحديث إلى الإصدار %1$s</string>
     <string name="updates_auto_rollback_notice">حدثت مشكلة في التحديث، تمت استعادة النسخة السابقة</string>
 

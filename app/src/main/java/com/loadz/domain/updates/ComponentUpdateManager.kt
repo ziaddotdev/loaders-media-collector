@@ -41,6 +41,11 @@ interface ComponentUpdateManager {
   suspend fun applyUpdate(componentId: String): Result<Unit>
   suspend fun syncNeededUpdates(): Result<Int>
   suspend fun rollback(componentId: String): Result<Unit>
+  /**
+   * Rewrites the active yt-dlp from the copy bundled in the APK and returns the version the engine
+   * reports afterwards. Works even when no rollback backup exists.
+   */
+  suspend fun restoreBundledEngine(): Result<String>
   fun startUpdateInBackground(componentId: String): Deferred<Result<Unit>>
   suspend fun resetUpdateState(componentId: String)
 }

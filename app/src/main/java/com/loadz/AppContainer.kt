@@ -25,6 +25,7 @@ import com.loadz.domain.updates.ComponentUpdateManager
 import com.loadz.domain.updates.UpdateFailureStore
 import com.loadz.download.DownloadQueueManager
 import java.io.File
+import com.loadz.engine.BundledYtDlpRestorer
 import com.loadz.engine.YtDlpDownloadEngine
 import com.loadz.engine.pinterest.PinterestAudioValidator
 import com.loadz.engine.pinterest.PinterestDownloadProvider
@@ -69,7 +70,8 @@ class AppContainer(context: Context) {
   val mediaMerger: MediaMerger = FfmpegMediaMerger(appContext, diagnosticsLog, updateFailureStore)
   val mediaStoreSaver = MediaStoreSaver(appContext)
 
-  private val ytDlpEngine = YtDlpDownloadEngine(appContext, diagnosticsLog, mediaMerger)
+  private val ytDlpRestorer = BundledYtDlpRestorer(appContext, diagnosticsLog)
+  private val ytDlpEngine = YtDlpDownloadEngine(appContext, diagnosticsLog, mediaMerger, bundledRestorer = ytDlpRestorer)
   private val youTubeFragmentPolicy = YouTubeFragmentPolicy(appContext, networkMonitor)
   private val youTubeProvider = YouTubeDownloadProvider(
     ytDlpEngine = ytDlpEngine,
@@ -109,6 +111,7 @@ class AppContainer(context: Context) {
     downloadEngine = downloadEngine,
     networkMonitor = networkMonitor,
     diagnosticsLog = diagnosticsLog,
+    bundledRestorer = ytDlpRestorer,
     updateFailureStore = updateFailureStore,
   )
 

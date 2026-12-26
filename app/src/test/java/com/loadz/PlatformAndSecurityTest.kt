@@ -14,6 +14,7 @@ import com.loadz.data.repository.ComponentRepository
 import com.loadz.data.repository.DownloadRepository
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.engine.DownloadEngine
+import com.loadz.engine.BundledYtDlpRestorer
 import com.loadz.domain.format.FormatSelectionRules
 import com.loadz.domain.media.MediaInspectionResult
 import com.loadz.domain.media.MediaMerger
@@ -195,6 +196,7 @@ class PlatformAndSecurityTest {
       downloadEngine = fakeEngine,
       networkMonitor = NetworkMonitor(context),
       diagnosticsLog = DiagnosticsLog(),
+      bundledRestorer = BundledYtDlpRestorer(context, DiagnosticsLog()),
     )
     manager.seedInitialComponentsIfNeeded()
 
@@ -255,6 +257,7 @@ class PlatformAndSecurityTest {
       downloadEngine = rollbackTestingEngine,
       networkMonitor = NetworkMonitor(context),
       diagnosticsLog = DiagnosticsLog(),
+      bundledRestorer = BundledYtDlpRestorer(context, DiagnosticsLog()),
     )
     val applyRes = rollbackManager.applyUpdate(OfficialComponentUpdateManager.ID_YT_DLP)
     assertTrue(applyRes.isFailure)
