@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ziadev.loaders",
+      "sha256_cert_fingerprints": [
+        "75:11:6E:8E:98:F2:23:71:D0:36:BC:2B:84:F5:B0:11:79:3C:74:EF:27:2B:34:51:C1:EE:A4:54:1C:9B:BF:BB"
+      ]
+    }
+  }
+]

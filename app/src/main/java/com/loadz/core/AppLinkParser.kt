@@ -18,8 +18,10 @@ sealed interface IncomingNavigationTarget {
 
 object AppLinkParser {
 
-  private val OWN_APP_LINK_HOSTS = setOf("loaders.ziadev.com", "ziadev.com")
   private const val MAX_SHARED_VIDEO_COUNT = 20
+
+  /** The one host LOADERS owns and verifies with assetlinks.json. */
+  private const val OWN_APP_LINK_HOST = "ziadev.com"
 
   fun parseIncomingIntent(intent: Intent?): IncomingNavigationTarget? {
     if (intent == null) return null
@@ -148,60 +150,31 @@ object AppLinkParser {
     return result
   }
 
+  /**
+   * Links that arrive because Android matched the app's own verified domain. Anything else that
+   * reaches here is ignored: LOADERS does not claim other platforms' links.
+   */
   fun parseAppLinkUri(uri: Uri?): IncomingNavigationTarget? {
     if (uri == null) return null
     val scheme = uri.scheme?.lowercase(Locale.US) ?: return null
+    if (scheme != "https" && scheme != "http") return null
     val rawString = uri.toString()
-
-    // Reject dangerous or internal schemes immediately
     if (BrowserUrlPolicy.isBlockedDangerousScheme(rawString)) return null
+    val host = uri.host?.lowercase(Locale.US) ?: return null
+    if (host != OWN_APP_LINK_HOST) return null
 
-    if (scheme == "loaders") {
-      val host = uri.host?.lowercase(Locale.US) ?: return null
-      if (host != "open" && host != "search") return null
-
-      val nestedUrl = uri.getQueryParameter("url")?.trim()
-      if (!nestedUrl.isNullOrBlank()) {
-        if (BrowserUrlPolicy.isBlockedDangerousScheme(nestedUrl)) return null
-        if (!BrowserUrlPolicy.isHttpOrHttps(nestedUrl) || !SafeNetworkGuard.isSafePublicHttpUrl(nestedUrl)) {
-          return null
-        }
-        return IncomingNavigationTarget.AnalyzeMediaUrl(nestedUrl)
+    val nestedUrl = uri.getQueryParameter("url")?.trim()
+    if (!nestedUrl.isNullOrBlank()) {
+      if (BrowserUrlPolicy.isBlockedDangerousScheme(nestedUrl)) return null
+      if (!BrowserUrlPolicy.isHttpOrHttps(nestedUrl) || !SafeNetworkGuard.isSafePublicHttpUrl(nestedUrl)) {
+        return null
       }
-
-      val query = uri.getQueryParameter("q")?.trim()
-      if (!query.isNullOrBlank()) {
-        return IncomingNavigationTarget.SearchInBrowser(query)
-      }
-      return IncomingNavigationTarget.OpenBrowserHome
+      return IncomingNavigationTarget.AnalyzeMediaUrl(nestedUrl)
     }
-
-    if (scheme == "https" || scheme == "http") {
-      val host = uri.host?.lowercase(Locale.US) ?: return null
-      if (!SafeNetworkGuard.isAllowedExternalHostString(host)) return null
-
-      if (host in OWN_APP_LINK_HOSTS) {
-        val nestedUrl = uri.getQueryParameter("url")?.trim()
-        if (!nestedUrl.isNullOrBlank()) {
-          if (BrowserUrlPolicy.isBlockedDangerousScheme(nestedUrl)) return null
-          if (!BrowserUrlPolicy.isHttpOrHttps(nestedUrl) || !SafeNetworkGuard.isSafePublicHttpUrl(nestedUrl)) {
-            return null
-          }
-          return IncomingNavigationTarget.AnalyzeMediaUrl(nestedUrl)
-        }
-        val query = uri.getQueryParameter("q")?.trim()
-        if (!query.isNullOrBlank()) {
-          return IncomingNavigationTarget.SearchInBrowser(query)
-        }
-        return IncomingNavigationTarget.OpenBrowserHome
-      }
-
-      // Direct media/web URL opened via App Link / Open-with
-      if (BrowserUrlPolicy.isHttpOrHttps(rawString) && SafeNetworkGuard.isSafePublicHttpUrl(rawString)) {
-        return IncomingNavigationTarget.AnalyzeMediaUrl(rawString.trim())
-      }
+    val query = uri.getQueryParameter("q")?.trim()
+    if (!query.isNullOrBlank()) {
+      return IncomingNavigationTarget.SearchInBrowser(query)
     }
-
-    return null
+    return IncomingNavigationTarget.OpenBrowserHome
   }
 }

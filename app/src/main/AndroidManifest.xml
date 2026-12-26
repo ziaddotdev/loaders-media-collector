@@ -36,6 +36,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- App links for the domain LOADERS owns. Verified with /.well-known/assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="ziadev.com" android:pathPrefix="/" />
+            </intent-filter>
         </activity>
 
         <activity
@@ -61,57 +68,6 @@
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="video/*" />
-            </intent-filter>
-            <!-- Verified HTTPS Android App Links for LOADERS -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="loaders.ziadev.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="ziadev.com" android:pathPrefix="/" />
-            </intent-filter>
-            <!-- Custom deep link scheme: loaders://open?url=... or loaders://search?q=... -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="loaders" android:host="open" />
-                <data android:scheme="loaders" android:host="search" />
-            </intent-filter>
-            <!-- Open-with resolver support for popular public media links -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="youtube.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="www.youtube.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="m.youtube.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="youtu.be" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="tiktok.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="www.tiktok.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="vm.tiktok.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="vt.tiktok.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="instagram.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="www.instagram.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="facebook.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="www.facebook.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="m.facebook.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="fb.watch" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="pinterest.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="www.pinterest.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="pin.it" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="x.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="www.x.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="twitter.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="www.twitter.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="vimeo.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="www.vimeo.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="reddit.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="www.reddit.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="v.redd.it" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="dailymotion.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="www.dailymotion.com" android:pathPrefix="/" />
-                <data android:scheme="https" android:host="dai.ly" android:pathPrefix="/" />
             </intent-filter>
         </activity>
 

@@ -571,23 +571,6 @@ class ExternalShareActivity : ComponentActivity() {
       finishPopup()
       return false
     }
-    if (target is IncomingNavigationTarget.OpenBrowserHome ||
-      target is IncomingNavigationTarget.SearchInBrowser ||
-      target is IncomingNavigationTarget.OpenBrowserUrl
-    ) {
-      val forward = Intent(this, MainActivity::class.java).apply {
-        action = intent?.action
-        data = intent?.data
-        addFlags(
-          Intent.FLAG_ACTIVITY_NEW_TASK or
-            Intent.FLAG_ACTIVITY_CLEAR_TOP or
-            Intent.FLAG_ACTIVITY_SINGLE_TOP,
-        )
-      }
-      startActivity(forward)
-      finishPopup()
-      return false
-    }
     intentGeneration++
     shareViewModel.handleTarget(target)
     return true

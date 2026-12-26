@@ -78,60 +78,6 @@ class ProductionHardeningAndAppLinksTest {
   }
 
   @Test
-  fun `app link parser routes verified app links and blocks dangerous or local SSRF targets`() {
-    val appLinkAnalyze = Intent(
-      Intent.ACTION_VIEW,
-      Uri.parse("https://loaders.ziadev.com/open?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"),
-    )
-    assertEquals(
-      IncomingNavigationTarget.AnalyzeMediaUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
-      AppLinkParser.parseIncomingIntent(appLinkAnalyze),
-    )
-
-    val customSchemeAnalyze = Intent(
-      Intent.ACTION_VIEW,
-      Uri.parse("loaders://open?url=https%3A%2F%2Fyoutu.be%2Fabc123"),
-    )
-    assertEquals(
-      IncomingNavigationTarget.AnalyzeMediaUrl("https://youtu.be/abc123"),
-      AppLinkParser.parseIncomingIntent(customSchemeAnalyze),
-    )
-
-    val customSchemeSearch = Intent(
-      Intent.ACTION_VIEW,
-      Uri.parse("loaders://search?q=kotlin%20compose"),
-    )
-    assertEquals(
-      IncomingNavigationTarget.SearchInBrowser("kotlin compose"),
-      AppLinkParser.parseIncomingIntent(customSchemeSearch),
-    )
-
-    val openHome = Intent(Intent.ACTION_VIEW, Uri.parse("loaders://open"))
-    assertEquals(IncomingNavigationTarget.OpenBrowserHome, AppLinkParser.parseIncomingIntent(openHome))
-
-    val directMedia = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/@creator/video/123"))
-    assertEquals(
-      IncomingNavigationTarget.AnalyzeMediaUrl("https://www.tiktok.com/@creator/video/123"),
-      AppLinkParser.parseIncomingIntent(directMedia),
-    )
-
-    val maliciousUris = listOf(
-      "javascript:alert(1)",
-      "file:///etc/passwd",
-      "intent://scan/#Intent;end",
-      "loaders://open?url=http%3A%2F%2F127.0.0.1%3A8080%2Fadmin",
-      "loaders://open?url=http%3A%2F%2F169.254.169.254%2Flatest%2Fmeta-data%2F",
-      "loaders://open?url=javascript%3Aalert(1)",
-      "https://loaders.ziadev.com/open?url=http%3A%2F%2F192.168.1.1%2F",
-      "https://localhost/watch?v=1",
-    )
-    maliciousUris.forEach { raw ->
-      val parsed = AppLinkParser.parseIncomingIntent(Intent(Intent.ACTION_VIEW, Uri.parse(raw)))
-      assertNull("Expected AppLinkParser to reject $raw", parsed)
-    }
-  }
-
-  @Test
   fun `safe network guard blocks private metadata IPs untrusted update hosts and path traversal`() {
     val blockedHosts = listOf(
       "localhost",
@@ -744,4 +690,40 @@ class ProductionHardeningAndAppLinksTest {
     assertEquals(1, accepted)
     assertEquals(0, declined)
   }
+
+  @Test
+  fun `own domain app link is handled and other platforms are not claimed`() {
+    val analyze = Intent(
+      Intent.ACTION_VIEW,
+      Uri.parse("https://ziadev.com/open?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"),
+    )
+    assertEquals(
+      IncomingNavigationTarget.AnalyzeMediaUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+      AppLinkParser.parseIncomingIntent(analyze),
+    )
+
+    val search = Intent(Intent.ACTION_VIEW, Uri.parse("https://ziadev.com/?q=kotlin%20compose"))
+    assertEquals(
+      IncomingNavigationTarget.SearchInBrowser("kotlin compose"),
+      AppLinkParser.parseIncomingIntent(search),
+    )
+
+    val notOurs = listOf(
+      "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "https://x.com/SpaceX/status/1",
+      "https://www.pinterest.com/pin/1/",
+      "https://www.tiktok.com/@creator/video/123",
+      "https://loaders.ziadev.com/open?url=https%3A%2F%2Fyoutu.be%2Fabc",
+      "loaders://open?url=https%3A%2F%2Fyoutu.be%2Fabc",
+      "https://ziadev.com/open?url=http%3A%2F%2F127.0.0.1%3A8080%2Fadmin",
+      "javascript:alert(1)",
+    )
+    notOurs.forEach { raw ->
+      assertNull(
+        "Expected LOADERS to ignore $raw",
+        AppLinkParser.parseIncomingIntent(Intent(Intent.ACTION_VIEW, Uri.parse(raw))),
+      )
+    }
+  }
+
 }

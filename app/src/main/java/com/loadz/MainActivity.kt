@@ -280,6 +280,7 @@ class MainActivity : ComponentActivity() {
       lastConsumedIntentSignature = signature
       lastConsumedTimestampMs = now
     }
+
     val isInternalLaunchAction = intent.action == null || intent.action == Intent.ACTION_MAIN
     if (isInternalLaunchAction &&
       intent.getBooleanExtra(DownloadForegroundService.EXTRA_OPEN_DOWNLOADS, false)
