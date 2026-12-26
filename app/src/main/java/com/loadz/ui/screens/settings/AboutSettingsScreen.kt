@@ -57,6 +57,7 @@ fun AboutSettingsScreen(
   onNavigateToLicenses: () -> Unit,
   onShowMessage: (String) -> Unit,
   modifier: Modifier = Modifier,
+  onNavigateToAppUpdate: (() -> Unit)? = null,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val settings = uiState.settings
@@ -89,6 +90,23 @@ fun AboutSettingsScreen(
         .fillMaxSize(),
       contentPadding = padding,
     ) {
+      if (onNavigateToAppUpdate != null) {
+        item {
+          ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_app_updates_row)) },
+            supportingContent = { Text(stringResource(R.string.app_update_checking_short)) },
+            leadingContent = { Icon(Icons.Default.SystemUpdate, contentDescription = null) },
+            trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+            colors = transparentSettingsListItemColors(),
+            modifier = Modifier
+              .fillMaxWidth()
+              .clickable(onClick = onNavigateToAppUpdate)
+              .testTag("settings_app_update_row"),
+          )
+          HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        }
+      }
+
       item {
         ListItem(
           headlineContent = { Text(stringResource(R.string.settings_app_license_title)) },

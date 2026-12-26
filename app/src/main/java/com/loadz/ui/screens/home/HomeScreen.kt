@@ -116,6 +116,8 @@ fun HomeScreen(
   onSearchInBrowser: (String) -> Unit = {},
   onOpenUrlInBrowser: (String) -> Unit = {},
   onShowMessage: (String) -> Unit = {},
+  appUpdateVersion: String? = null,
+  onOpenAppUpdate: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -184,6 +186,8 @@ fun HomeScreen(
     onSaveSharedLocalVideos = viewModel::saveSharedLocalVideos,
     onDismissSharedLocalMedia = viewModel::dismissSharedLocalMedia,
     onShowMessage = onShowMessage,
+    appUpdateVersion = appUpdateVersion,
+    onOpenAppUpdate = onOpenAppUpdate,
     saveDestinationLabel = saveDestinationLabel,
     onPauseTask = viewModel::pauseTask,
     onResumeTask = viewModel::resumeTask,
@@ -285,6 +289,8 @@ fun HomeScreenContent(
   onDismissSharedLocalMedia: () -> Unit = {},
   onShowMessage: (String) -> Unit = {},
   saveDestinationLabel: String = "",
+  appUpdateVersion: String? = null,
+  onOpenAppUpdate: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val reduceMotion = rememberReduceMotion()
@@ -345,6 +351,13 @@ fun HomeScreenContent(
         ),
         verticalArrangement = Arrangement.spacedBy(LoadersSpacing.md),
       ) {
+        // A newer LOADERS release, found by the app-update check.
+        if (!appUpdateVersion.isNullOrBlank()) {
+          item(key = "home_app_update_banner") {
+            AppUpdateHomeBanner(versionName = appUpdateVersion, onOpen = onOpenAppUpdate)
+          }
+        }
+
         // Inline update banner shown only when an update is available or active
         item(key = "home_update_banner") {
           HomeUpdateBanner(
@@ -742,5 +755,40 @@ private fun HomeScreenPreview() {
       onRetryTask = {},
       onStartUpdate = {},
     )
+  }
+}
+
+@Composable
+private fun AppUpdateHomeBanner(versionName: String, onOpen: () -> Unit) {
+  Surface(
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.secondaryContainer,
+    tonalElevation = 0.dp,
+    shadowElevation = 0.dp,
+    modifier = Modifier
+      .fillMaxWidth()
+      .testTag("home_app_update_banner"),
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = LoadersSpacing.sm, vertical = LoadersSpacing.xs),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
+    ) {
+      Icon(
+        imageVector = Icons.Default.SystemUpdate,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.size(20.dp),
+      )
+      Text(
+        text = stringResource(R.string.app_update_available_title, versionName),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.weight(1f),
+      )
+      TextButton(onClick = onOpen, modifier = Modifier.testTag("home_app_update_open")) {
+        Text(stringResource(R.string.home_app_update_banner_action))
+      }
+    }
   }
 }

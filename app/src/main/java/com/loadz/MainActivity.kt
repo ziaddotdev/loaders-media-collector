@@ -115,6 +115,9 @@ import com.loadz.ui.screens.home.HomeViewModel
 import com.loadz.ui.screens.licenses.LicensesScreen
 import com.loadz.ui.screens.player.PlayerScreen
 import com.loadz.ui.screens.player.PlayerViewModel
+import com.loadz.domain.updates.app.AppUpdateState
+import com.loadz.ui.screens.updates.AppUpdateScreen
+import com.loadz.ui.screens.updates.AppUpdateViewModel
 import com.loadz.ui.screens.settings.AboutSettingsScreen
 import com.loadz.ui.screens.settings.AppearanceSettingsScreen
 import com.loadz.ui.screens.settings.BrowserSettingsScreen
@@ -355,6 +358,17 @@ fun LoadersAppShell(
       mediaStoreSaver = container.mediaStoreSaver,
     ),
   )
+
+  val appUpdateViewModel: AppUpdateViewModel = viewModel(
+    factory = AppUpdateViewModel.Factory(
+      checker = container.appUpdateChecker,
+      installer = container.appUpdateInstaller,
+      installedVersionName = BuildConfig.VERSION_NAME,
+    ),
+  )
+  val appUpdateState by appUpdateViewModel.uiState.collectAsStateWithLifecycle()
+  val appUpdateVersion = (appUpdateState as? AppUpdateState.Available)?.release?.versionName
+  LaunchedEffect(Unit) { appUpdateViewModel.check() }
 
   val browserViewModel: BrowserViewModel = viewModel(
     factory = BrowserViewModel.Factory(
@@ -636,6 +650,15 @@ fun LoadersAppShell(
                 navigateTab(LoadersRoute.Browser)
               },
               onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+              appUpdateVersion = appUpdateVersion,
+              onOpenAppUpdate = { navController.navigate(LoadersRoute.AppUpdate) },
+            )
+          }
+
+          composable<LoadersRoute.AppUpdate> {
+            AppUpdateScreen(
+              viewModel = appUpdateViewModel,
+              onNavigateBack = { navController.popBackStack() },
             )
           }
 
@@ -794,6 +817,7 @@ fun LoadersAppShell(
               onNavigateBack = { navController.popBackStack() },
               onNavigateToLicenses = { navController.navigate(LoadersRoute.Licenses) },
               onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+              onNavigateToAppUpdate = { navController.navigate(LoadersRoute.AppUpdate) },
             )
           }
 

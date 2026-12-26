@@ -23,6 +23,8 @@ import com.loadz.domain.media.MediaMerger
 import com.loadz.domain.model.SandboxPaths
 import com.loadz.domain.updates.ComponentUpdateManager
 import com.loadz.domain.updates.UpdateFailureStore
+import com.loadz.domain.updates.app.AppUpdateChecker
+import com.loadz.domain.updates.app.AppUpdateInstaller
 import com.loadz.download.DownloadQueueManager
 import java.io.File
 import com.loadz.engine.BundledYtDlpRestorer
@@ -69,6 +71,9 @@ class AppContainer(context: Context) {
 
   val mediaMerger: MediaMerger = FfmpegMediaMerger(appContext, diagnosticsLog, updateFailureStore)
   val mediaStoreSaver = MediaStoreSaver(appContext)
+
+  val appUpdateChecker = AppUpdateChecker(diagnosticsLog)
+  val appUpdateInstaller = AppUpdateInstaller(appContext, diagnosticsLog)
 
   private val ytDlpRestorer = BundledYtDlpRestorer(appContext, diagnosticsLog)
   private val ytDlpEngine = YtDlpDownloadEngine(appContext, diagnosticsLog, mediaMerger, bundledRestorer = ytDlpRestorer)

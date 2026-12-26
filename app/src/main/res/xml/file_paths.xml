@@ -4,4 +4,5 @@
     <files-path name="internal_downloads" path="downloads/" />
     <files-path name="downloads_temp" path="downloads_temp/" />
     <cache-path name="diagnostics" path="diagnostics/" />
+    <cache-path name="updates" path="updates/" />
 </paths>
