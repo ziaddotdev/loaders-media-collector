@@ -249,7 +249,7 @@ object PlaylistAndSubtitleRules {
     val playlistId = root.stringOrNull("id")?.takeIf { it.isNotBlank() }
       ?: extractPlaylistIdFromUrl(sourceUrl)
       ?: sourceUrl.hashCode().toString()
-    val playlistTitle = root.stringOrNull("title")?.takeIf { it.isNotBlank() } ?: "Playlist"
+    val playlistTitle = root.stringOrNull("title")?.takeIf { it.isNotBlank() }.orEmpty()
     val playlistUploader = root.stringOrNull("uploader")?.takeIf { it.isNotBlank() }
       ?: root.stringOrNull("channel")?.takeIf { it.isNotBlank() }
     val rootExtractor = root.stringOrNull("extractor_key")?.lowercase(Locale.US)
@@ -277,7 +277,7 @@ object PlaylistAndSubtitleRules {
         }
         ?: continue
 
-      val title = rawTitle.ifBlank { entryId ?: "Video $index" }
+      val title = rawTitle.ifBlank { entryId.orEmpty() }
       val thumb = obj.stringOrNull("thumbnail")?.takeIf { it.isNotBlank() }
         ?: pickBestThumbnail(obj["thumbnails"] as? JsonArray)
         ?: if (entryId != null && "youtube" in entryExtractor) {

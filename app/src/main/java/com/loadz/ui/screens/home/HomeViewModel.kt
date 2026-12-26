@@ -390,7 +390,11 @@ class HomeViewModel(
       }
       if (savedCount > 0) {
         sharedLocalMediaState.value = null
-        localSavedNoticeState.value = appContext.getString(R.string.share_local_video_saved_msg, savedCount)
+        localSavedNoticeState.value = appContext.resources.getQuantityString(
+          R.plurals.share_local_video_saved_msg,
+          savedCount,
+          savedCount,
+        )
       } else {
         sharedLocalMediaState.value = current.copy(
           isSaving = false,
@@ -564,7 +568,11 @@ class HomeViewModel(
         analysisPhaseState.value = AnalyzerPhase.Failed
       } else {
         urlInputState.value = ""
-        val msg = appContext.getString(R.string.playlist_enqueued_toast, selectedEntries.size)
+        val msg = appContext.resources.getQuantityString(
+          R.plurals.playlist_enqueued_toast,
+          selectedEntries.size,
+          selectedEntries.size,
+        )
         enqueuedNoticeState.value = msg
         analysisPhaseState.value = AnalyzerPhase.Idle
       }

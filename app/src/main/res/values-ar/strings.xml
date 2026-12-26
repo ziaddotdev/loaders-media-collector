@@ -3,6 +3,9 @@
     <string name="app_name">لودرز</string>
     <string name="brand_wordmark">لودرز</string>
     <string name="brand_tagline">جامع الوسائط</string>
+    <string name="splash_byline">زياد يحيى</string>
+    <string name="quality_best_mp4">أفضل MP4</string>
+    <string name="quality_best">أفضل</string>
 
     <!-- Navigation -->
     <string name="nav_home">الرئيسية</string>
@@ -76,7 +79,13 @@
     <string name="downloads_library_title">التنزيلات والمكتبة</string>
     <string name="downloads_filter_all">الكل</string>
     <string name="downloads_filter_active">النشطة</string>
-    <string name="downloads_filter_completed">المكتبة (%1$d)</string>
+    <plurals name="downloads_filter_completed">
+        <item quantity="one">المكتبة (%1$d)</item>
+        <item quantity="two">المكتبة (%1$d)</item>
+        <item quantity="few">المكتبة (%1$d)</item>
+        <item quantity="many">المكتبة (%1$d)</item>
+        <item quantity="other">المكتبة (%1$d)</item>
+    </plurals>
     <string name="downloads_filter_failed">الفاشلة</string>
     <string name="downloads_search_hint">ابحث في التنزيلات والملفات المحفوظة</string>
     <string name="downloads_search_empty_title">لا توجد عناصر مطابقة</string>
@@ -138,9 +147,21 @@
     <string name="library_open_folder">فتح المجلد</string>
     <string name="library_file_missing">لم يعد الملف موجودًا في موقعه المحفوظ.</string>
     <string name="library_file_missing_badge">الملف غير موجود على الجهاز</string>
-    <string name="library_missing_banner">يوجد %1$d ملف لم يعد موجودًا على التخزين</string>
+    <plurals name="library_missing_banner">
+        <item quantity="one">ملف محفوظ لم يعد موجودًا على التخزين</item>
+        <item quantity="two">ملفان محفوظان لم يعودا موجودين على التخزين</item>
+        <item quantity="few">%1$d ملفات محفوظة لم تعد موجودة على التخزين</item>
+        <item quantity="many">%1$d ملفًا محفوظًا لم يعد موجودًا على التخزين</item>
+        <item quantity="other">%1$d ملف محفوظ لم يعد موجودًا على التخزين</item>
+    </plurals>
     <string name="library_clean_missing">تنظيف المفقودة</string>
-    <string name="library_cleaned_missing_msg">تمت إزالة %1$d سجل مفقود من المكتبة</string>
+    <plurals name="library_cleaned_missing_msg">
+        <item quantity="one">تمت إزالة سجل مفقود من المكتبة</item>
+        <item quantity="two">تمت إزالة سجلين مفقودين من المكتبة</item>
+        <item quantity="few">تمت إزالة %1$d سجلات مفقودة من المكتبة</item>
+        <item quantity="many">تمت إزالة %1$d سجلًا مفقودًا من المكتبة</item>
+        <item quantity="other">تمت إزالة %1$d سجل مفقود من المكتبة</item>
+    </plurals>
     <string name="library_no_player">لا يوجد تطبيق متوافق على الجهاز لفتح هذا النوع من الملفات.</string>
     <string name="library_share_failed">تعذر مشاركة هذا الملف.</string>
     <string name="share_preparing_mp4_title">تجهيز الفيديو للمشاركة</string>
@@ -293,7 +314,13 @@
     <string name="licenses_section_app_note">Apache-2.0 إلا ما ذُكر غير ذلك</string>
     <string name="licenses_section_fonts">الخطوط</string>
     <string name="licenses_group_androidx">AndroidX · Jetpack Compose</string>
-    <string name="licenses_group_androidx_count">%1$d مكتبة</string>
+    <plurals name="licenses_group_androidx_count">
+        <item quantity="one">مكتبة واحدة</item>
+        <item quantity="two">مكتبتان</item>
+        <item quantity="few">%1$d مكتبات</item>
+        <item quantity="many">%1$d مكتبة</item>
+        <item quantity="other">%1$d مكتبة</item>
+    </plurals>
     <string name="licenses_group_androidx_summary">Compose · Material 3 · Room · WorkManager · DataStore…</string>
     <string name="licenses_ver_ytdlp">إصدار رسمي · قابل للتحديث</string>
     <string name="licenses_ver_bundled_engine">مضمّن مع المحرك</string>
@@ -388,10 +415,22 @@
     <string name="share_unsupported_file">نوع الملف المشترك غير مدعوم. شارك ملف فيديو أو رابط وسائط.</string>
     <string name="share_local_video_title">فيديو محلي مشترك</string>
     <string name="share_local_video_badge">فيديو من الجهاز · ليس رابط إنترنت</string>
-    <string name="share_local_video_multiple_count">%1$d ملفات فيديو (%2$s)</string>
+    <plurals name="share_local_video_multiple_count">
+        <item quantity="one">ملف فيديو واحد (%2$s)</item>
+        <item quantity="two">ملفا فيديو (%2$s)</item>
+        <item quantity="few">%1$d ملفات فيديو (%2$s)</item>
+        <item quantity="many">%1$d ملف فيديو (%2$s)</item>
+        <item quantity="other">%1$d ملف فيديو (%2$s)</item>
+    </plurals>
     <string name="share_local_video_save_action">حفظ في لودرز</string>
     <string name="share_local_video_saving">جارٍ الحفظ في الجهاز…</string>
-    <string name="share_local_video_saved_msg">تم حفظ %1$d فيديو في مجلد LOADERS</string>
+    <plurals name="share_local_video_saved_msg">
+        <item quantity="one">تم حفظ فيديو واحد في مجلد LOADERS</item>
+        <item quantity="two">تم حفظ فيديوين في مجلد LOADERS</item>
+        <item quantity="few">تم حفظ %1$d فيديوهات في مجلد LOADERS</item>
+        <item quantity="many">تم حفظ %1$d فيديو في مجلد LOADERS</item>
+        <item quantity="other">تم حفظ %1$d فيديو في مجلد LOADERS</item>
+    </plurals>
     <string name="share_local_video_failed">تعذر قراءة أو حفظ ملف الفيديو المشترك.</string>
     <string name="external_popup_title">تنزيل سريع</string>
     <string name="external_popup_analyzing_body">جارٍ جلب درجات جودة الفيديو والصوت المتاحة…</string>
@@ -406,6 +445,7 @@
     <string name="notif_channel_updates_desc">تنبيهات فحص مكونات المحرك الرسمية</string>
     <string name="notif_permission_rationale">تتيح الإشعارات متابعة تقدم التنزيل وإيقافه أو إلغاءه من لوحة الإشعارات.</string>
     <string name="notif_permission_allow">السماح بالإشعارات</string>
+    <string name="notif_active_extra">+%1$d</string>
     <string name="notif_downloading_title">جارٍ التنزيل · %1$s</string>
     <string name="notif_merging_title">جارٍ الدمج · %1$s</string>
     <string name="notif_completed_title">تم الحفظ · %1$s</string>
@@ -522,7 +562,13 @@
     <!-- Accessibility & Adaptive Details -->
     <string name="settings_concurrent_decrease">تقليل عدد التنزيلات المتزامنة</string>
     <string name="settings_concurrent_increase">زيادة عدد التنزيلات المتزامنة</string>
-    <string name="settings_concurrent_state">%1$d تنزيلات متزامنة</string>
+    <plurals name="settings_concurrent_state">
+        <item quantity="one">تنزيل واحد متزامن</item>
+        <item quantity="two">تنزيلان متزامنان</item>
+        <item quantity="few">%1$d تنزيلات متزامنة</item>
+        <item quantity="many">%1$d تنزيلًا متزامنًا</item>
+        <item quantity="other">%1$d تنزيل متزامن</item>
+    </plurals>
     <string name="downloads_detail_empty_title">اختر مهمة</string>
     <string name="downloads_detail_empty_body">اختر أي تنزيل أو ملف محفوظ من القائمة لعرض التفاصيل الكاملة والإجراءات السريعة.</string>
     <string name="downloads_detail_source">المصدر</string>
@@ -538,7 +584,13 @@
     <string name="task_details">التفاصيل</string>
     <string name="home_update_progress_short">%1$d%%</string>
     <string name="format_recommended_badge">الأفضل</string>
-    <string name="library_selected_count">%1$d محدد</string>
+    <plurals name="library_selected_count">
+        <item quantity="one">%1$d محدد</item>
+        <item quantity="two">%1$d محدد</item>
+        <item quantity="few">%1$d محدد</item>
+        <item quantity="many">%1$d محدد</item>
+        <item quantity="other">%1$d محدد</item>
+    </plurals>
     <string name="library_subtitle">الملفات المحفوظة. لإدارة التنزيلات الجارية، افتح التنزيلات.</string>
     <string name="components_tab_info">المعلومات</string>
     <string name="components_tab_history">السجل</string>
@@ -566,7 +618,7 @@
     <string name="diagnostics_copied">تم نسخ التقرير</string>
     <string name="diagnostics_copy_failed">تعذّر نسخ التقرير</string>
     <string name="diagnostics_write_failed">تعذّر حفظ ملف التقرير</string>
-    <string name="diagnostics_share_subject">تشخيص لودرز</string>
+    <string name="diagnostics_share_subject">تشخيص لودرز · %1$s (%2$d) · %3$s</string>
     <string name="diagnostics_empty">لا توجد سجلات بعد. يتضمن التقرير بيانات الجهاز والمكونات.</string>
     <string name="diagnostics_clear_log">مسح السجل</string>
     <string name="diagnostics_clear_log_title">مسح السجل</string>
@@ -578,7 +630,15 @@
 
     <!-- Playlists -->
     <string name="playlist_preview_title">معاينة القائمة</string>
-    <string name="playlist_selected_count">محدد %1$d / %2$d</string>
+    <plurals name="playlist_selected_count">
+        <item quantity="one">محدد %1$d من %2$d</item>
+        <item quantity="two">محدد %1$d من %2$d</item>
+        <item quantity="few">محدد %1$d من %2$d</item>
+        <item quantity="many">محدد %1$d من %2$d</item>
+        <item quantity="other">محدد %1$d من %2$d</item>
+    </plurals>
+    <string name="playlist_untitled">قائمة</string>
+    <string name="playlist_video_index">فيديو %1$d</string>
     <string name="playlist_select_all">تحديد الكل</string>
     <string name="playlist_deselect_all">إلغاء تحديد الكل</string>
     <string name="playlist_download_selected_cta">تنزيل المحدد (%1$d)</string>
@@ -587,7 +647,13 @@
     <string name="playlist_progress_counts">تم %1$d · متبقٍ %2$d · متوقف %3$d</string>
     <string name="playlist_pause_all">إيقاف الكل مؤقتًا</string>
     <string name="playlist_resume_all">متابعة الكل</string>
-    <string name="playlist_enqueued_toast">تم إضافة %1$d فيديو من القائمة</string>
+    <plurals name="playlist_enqueued_toast">
+        <item quantity="one">تمت إضافة فيديو واحد من القائمة</item>
+        <item quantity="two">تمت إضافة فيديوين من القائمة</item>
+        <item quantity="few">تمت إضافة %1$d فيديوهات من القائمة</item>
+        <item quantity="many">تمت إضافة %1$d فيديو من القائمة</item>
+        <item quantity="other">تمت إضافة %1$d فيديو من القائمة</item>
+    </plurals>
 
     <!-- Subtitles -->
     <string name="subtitle_section_title">الترجمة</string>

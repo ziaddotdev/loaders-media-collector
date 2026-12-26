@@ -70,6 +70,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -341,7 +342,11 @@ class ExternalShareViewModel(
         }
       }
       if (savedCount > 0) {
-        finishWithToastState.value = appContext.getString(R.string.share_local_video_saved_msg, savedCount)
+        finishWithToastState.value = appContext.resources.getQuantityString(
+          R.plurals.share_local_video_saved_msg,
+          savedCount,
+          savedCount,
+        )
       } else {
         contentState.value = ExternalSharePopupContentState.LocalVideos(
           current.copy(
@@ -864,8 +869,9 @@ fun ExternalSharePopupContent(
                     val totalLabel = localState.totalSizeBytes?.let { Formatters.formatBytes(context, it) }
                       ?: stringResource(R.string.format_size_unknown)
                     Text(
-                      text = stringResource(
-                        R.string.share_local_video_multiple_count,
+                      text = pluralStringResource(
+                        R.plurals.share_local_video_multiple_count,
+                        localState.files.size,
                         localState.files.size,
                         totalLabel,
                       ),

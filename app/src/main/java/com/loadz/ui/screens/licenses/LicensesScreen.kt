@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +65,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadz.R
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import com.loadz.core.AppLicenseInfo
 import com.loadz.core.LicenseItem
 import com.loadz.domain.model.LanguagePreference
@@ -571,7 +574,11 @@ private fun AndroidxCollapsibleGroup(
               modifier = Modifier.weight(1f, fill = false),
             )
             Text(
-              text = stringResource(R.string.licenses_group_androidx_count, items.size),
+              text = pluralStringResource(
+                R.plurals.licenses_group_androidx_count,
+                items.size,
+                items.size,
+              ),
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.outline,
               maxLines = 1,
@@ -712,19 +719,13 @@ private fun formatCatalogUpdatedDate(raw: String, context: Context): String {
   val month = parts[1].toIntOrNull() ?: return raw
   if (month !in 1..12) return raw
   val locale = context.resources.configuration.locales.get(0) ?: Locale.getDefault()
-  val isArabic = locale.language.startsWith("ar", ignoreCase = true)
-  val months = if (isArabic) {
-    arrayOf(
-      "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-      "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
-    )
-  } else {
-    arrayOf(
-      "January", "February", "March", "April", "May", "June",
-      "July", "August", "September", "October", "November", "December",
-    )
+  val calendar = Calendar.getInstance().apply {
+    clear()
+    set(Calendar.YEAR, year)
+    set(Calendar.MONTH, month - 1)
+    set(Calendar.DAY_OF_MONTH, 1)
   }
-  return "${months[month - 1]} $year"
+  return SimpleDateFormat("MMMM yyyy", locale).format(calendar.time)
 }
 
 @Preview(showBackground = true)

@@ -86,6 +86,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -637,7 +638,11 @@ private fun DownloadsControlsHeader(
       val labelText = when (filter) {
         DownloadFilter.ALL -> stringResource(R.string.downloads_filter_all)
         DownloadFilter.ACTIVE -> stringResource(R.string.downloads_filter_active)
-        DownloadFilter.COMPLETED -> stringResource(R.string.downloads_filter_completed, uiState.totalCompletedCount)
+        DownloadFilter.COMPLETED -> pluralStringResource(
+          R.plurals.downloads_filter_completed,
+          uiState.totalCompletedCount,
+          uiState.totalCompletedCount,
+        )
         DownloadFilter.FAILED -> stringResource(R.string.downloads_filter_failed)
       }
       FilterChip(
@@ -683,7 +688,11 @@ private fun DownloadsControlsHeader(
           modifier = Modifier.size(18.dp),
         )
         Text(
-          text = stringResource(R.string.library_missing_banner, uiState.missingFileIds.size),
+          text = pluralStringResource(
+            R.plurals.library_missing_banner,
+            uiState.missingFileIds.size,
+            uiState.missingFileIds.size,
+          ),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onErrorContainer,
           modifier = Modifier.weight(1f),

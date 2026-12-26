@@ -110,7 +110,7 @@ class DownloadForegroundService : Service() {
 
     val details = buildString {
       if (activeCount > 1) {
-        append("+$activeCount · ")
+        append(getString(R.string.notif_active_extra, activeCount) + " · ")
       }
       val pct = task.progressPercent.toInt().coerceIn(0, 100)
       if (pct > 0) append("$pct%")

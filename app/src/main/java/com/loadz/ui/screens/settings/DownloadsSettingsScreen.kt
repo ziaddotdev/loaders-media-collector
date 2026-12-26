@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -228,7 +229,11 @@ fun DownloadsSettingsScreen(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         val decreaseLabel = stringResource(R.string.settings_concurrent_decrease)
         val increaseLabel = stringResource(R.string.settings_concurrent_increase)
-        val concurrentStateText = stringResource(R.string.settings_concurrent_state, settings.concurrentDownloads)
+        val concurrentStateText = pluralStringResource(
+          R.plurals.settings_concurrent_state,
+          settings.concurrentDownloads,
+          settings.concurrentDownloads,
+        )
         ListItem(
           headlineContent = { Text(stringResource(R.string.settings_concurrent_downloads)) },
           colors = transparentSettingsListItemColors(),

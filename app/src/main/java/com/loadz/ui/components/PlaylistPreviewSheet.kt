@@ -55,6 +55,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -194,7 +195,7 @@ fun PlaylistPreviewSheetContent(
           overflow = TextOverflow.Ellipsis,
         )
         Text(
-          text = playlist.title.ifBlank { playlist.sourceUrl },
+          text = playlist.title.ifBlank { stringResource(R.string.playlist_untitled) },
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
@@ -221,7 +222,12 @@ fun PlaylistPreviewSheetContent(
       horizontalArrangement = Arrangement.SpaceBetween,
     ) {
       Text(
-        text = stringResource(R.string.playlist_selected_count, selectedCount, totalCount),
+        text = pluralStringResource(
+          R.plurals.playlist_selected_count,
+          selectedCount,
+          selectedCount,
+          totalCount,
+        ),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.testTag("playlist_selected_count"),
@@ -540,7 +546,7 @@ private fun PlaylistEntryRow(
 
       Column(modifier = Modifier.weight(1f)) {
         Text(
-          text = entry.title.ifBlank { entry.url },
+          text = entry.title.ifBlank { stringResource(R.string.playlist_video_index, entry.index) },
           style = MaterialTheme.typography.bodyMedium,
           fontWeight = FontWeight.Medium,
           color = MaterialTheme.colorScheme.onSurface,

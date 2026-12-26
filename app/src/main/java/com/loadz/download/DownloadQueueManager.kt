@@ -299,8 +299,8 @@ class DownloadQueueManager(
     }
     val qualityLabel = when (preset) {
       QualityPreset.AUDIO_ONLY -> settings.audioOutputFormat.name
-      QualityPreset.BEST_MP4 -> "Best MP4"
-      else -> "Best"
+      QualityPreset.BEST_MP4 -> appContext.getString(R.string.quality_best_mp4)
+      else -> appContext.getString(R.string.quality_best)
     }
 
     val records = selectedEntries.mapIndexed { idx, entry ->
@@ -345,7 +345,7 @@ class DownloadQueueManager(
         audioSampleRate = settings.audioSampleRate,
         audioChannelMode = settings.audioChannelMode,
         playlistId = playlistId,
-        playlistTitle = playlist.title,
+        playlistTitle = playlist.title.ifBlank { appContext.getString(R.string.playlist_untitled) },
         playlistIndex = entry.index.takeIf { it > 0 } ?: (idx + 1),
         downloadSubtitles = effectiveDownloadSubs,
         subtitleMode = subtitleMode,

@@ -934,7 +934,7 @@ internal fun LegacySplashBrandingOverlay(
         .size(108.dp),
     )
     Text(
-      text = "by Ziad Yahya",
+      text = stringResource(R.string.splash_byline),
       color = brandingTint,
       fontSize = 14.sp,
       fontWeight = FontWeight.Medium,

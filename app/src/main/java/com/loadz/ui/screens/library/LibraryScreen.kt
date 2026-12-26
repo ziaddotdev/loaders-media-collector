@@ -63,6 +63,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -237,7 +238,11 @@ fun LibraryScreenContent(
     topBar = {
       if (selectionMode) {
         LoadersTopBar(
-          title = stringResource(R.string.library_selected_count, selectedIds.size),
+          title = pluralStringResource(
+            R.plurals.library_selected_count,
+            selectedIds.size,
+            selectedIds.size,
+          ),
           onNavigateBack = { selectedIds = emptySet() },
           actions = {
             IconButton(
@@ -444,7 +449,11 @@ private fun LibraryHeaderControls(
             modifier = Modifier.size(18.dp),
           )
           Text(
-            text = stringResource(R.string.library_missing_banner, uiState.missingFileIds.size),
+            text = pluralStringResource(
+              R.plurals.library_missing_banner,
+              uiState.missingFileIds.size,
+              uiState.missingFileIds.size,
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onErrorContainer,
             modifier = Modifier.weight(1f),

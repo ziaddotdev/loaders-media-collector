@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.PersistableBundle
 import androidx.core.content.FileProvider
 import com.loadz.BuildConfig
+import com.loadz.R
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -27,9 +28,14 @@ object DiagnosticsShare {
   private const val MAX_CACHED_FILES = 5
   private const val MAX_FILE_AGE_MS = 24L * 60L * 60L * 1000L
 
-  fun buildSubject(nowMillis: Long = System.currentTimeMillis()): String {
+  fun buildSubject(context: Context, nowMillis: Long = System.currentTimeMillis()): String {
     val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
-    return "LOADERS diagnostics, ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), ${sdf.format(Date(nowMillis))}"
+    return context.getString(
+      R.string.diagnostics_share_subject,
+      BuildConfig.VERSION_NAME,
+      BuildConfig.VERSION_CODE,
+      sdf.format(Date(nowMillis)),
+    )
   }
 
   fun copy(context: Context, report: String): Boolean {

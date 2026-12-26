@@ -204,7 +204,11 @@ class DownloadsViewModel(
         removed++
       }
       missingIdsState.value = emptySet()
-      actionMessageState.value = appContext?.getString(R.string.library_cleaned_missing_msg, removed)
+      actionMessageState.value = appContext?.resources?.getQuantityString(
+        R.plurals.library_cleaned_missing_msg,
+        removed,
+        removed,
+      )
     }
   }
 

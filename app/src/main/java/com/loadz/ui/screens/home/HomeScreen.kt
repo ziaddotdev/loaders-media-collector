@@ -66,6 +66,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -656,7 +657,12 @@ private fun SharedLocalVideoSheet(
             val totalLabel = state.totalSizeBytes?.let { Formatters.formatBytes(context, it) }
               ?: stringResource(R.string.format_size_unknown)
             Text(
-              text = stringResource(R.string.share_local_video_multiple_count, state.files.size, totalLabel),
+              text = pluralStringResource(
+                R.plurals.share_local_video_multiple_count,
+                state.files.size,
+                state.files.size,
+                totalLabel,
+              ),
               style = MaterialTheme.typography.bodyMedium,
               fontWeight = FontWeight.SemiBold,
             )

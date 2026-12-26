@@ -83,7 +83,7 @@ fun DiagnosticsScreen(
 
   fun performShare() {
     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-    val subject = DiagnosticsShare.buildSubject()
+    val subject = DiagnosticsShare.buildSubject(context)
     when (val result = DiagnosticsShare.share(context, uiState.report, subject, shareChooserTitle)) {
       is ShareResult.Launched -> {
         viewModel.recordUserEvent(

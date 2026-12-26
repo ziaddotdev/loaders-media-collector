@@ -3,6 +3,9 @@
     <string name="app_name">LOADERS</string>
     <string name="brand_wordmark">LOADERS</string>
     <string name="brand_tagline">Media Collector</string>
+    <string name="splash_byline">by Ziad Yahya</string>
+    <string name="quality_best_mp4">Best MP4</string>
+    <string name="quality_best">Best</string>
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>
@@ -76,7 +79,10 @@
     <string name="downloads_library_title">Downloads &amp; Library</string>
     <string name="downloads_filter_all">All</string>
     <string name="downloads_filter_active">Active</string>
-    <string name="downloads_filter_completed">Library (%1$d)</string>
+    <plurals name="downloads_filter_completed">
+        <item quantity="one">Library (1)</item>
+        <item quantity="other">Library (%1$d)</item>
+    </plurals>
     <string name="downloads_filter_failed">Failed</string>
     <string name="downloads_search_hint">Search downloads &amp; saved files</string>
     <string name="downloads_search_empty_title">No matching items</string>
@@ -138,9 +144,15 @@
     <string name="library_open_folder">Open folder</string>
     <string name="library_file_missing">File no longer exists at its saved location.</string>
     <string name="library_file_missing_badge">Missing from device storage</string>
-    <string name="library_missing_banner">%1$d saved file(s) are no longer found on storage</string>
+    <plurals name="library_missing_banner">
+        <item quantity="one">A saved file is no longer found on storage</item>
+        <item quantity="other">%1$d saved files are no longer found on storage</item>
+    </plurals>
     <string name="library_clean_missing">Clean missing</string>
-    <string name="library_cleaned_missing_msg">Removed %1$d missing record(s) from library</string>
+    <plurals name="library_cleaned_missing_msg">
+        <item quantity="one">Removed one missing record from the library</item>
+        <item quantity="other">Removed %1$d missing records from the library</item>
+    </plurals>
     <string name="library_no_player">No compatible app found to open this file type.</string>
     <string name="library_share_failed">Could not share this file.</string>
     <string name="share_preparing_mp4_title">Preparing video for sharing</string>
@@ -293,7 +305,10 @@
     <string name="licenses_section_app_note">Apache-2.0 unless stated otherwise</string>
     <string name="licenses_section_fonts">Fonts</string>
     <string name="licenses_group_androidx">AndroidX · Jetpack Compose</string>
-    <string name="licenses_group_androidx_count">%1$d libraries</string>
+    <plurals name="licenses_group_androidx_count">
+        <item quantity="one">1 library</item>
+        <item quantity="other">%1$d libraries</item>
+    </plurals>
     <string name="licenses_group_androidx_summary">Compose · Material 3 · Room · WorkManager · DataStore…</string>
     <string name="licenses_ver_ytdlp">official, updatable</string>
     <string name="licenses_ver_bundled_engine">bundled with engine</string>
@@ -388,10 +403,16 @@
     <string name="share_unsupported_file">This shared file type is not supported. Share a video file or media link.</string>
     <string name="share_local_video_title">Shared local video</string>
     <string name="share_local_video_badge">Device video · not an internet link</string>
-    <string name="share_local_video_multiple_count">%1$d video files (%2$s)</string>
+    <plurals name="share_local_video_multiple_count">
+        <item quantity="one">One video file (%2$s)</item>
+        <item quantity="other">%1$d video files (%2$s)</item>
+    </plurals>
     <string name="share_local_video_save_action">Save to LOADERS</string>
     <string name="share_local_video_saving">Saving to device…</string>
-    <string name="share_local_video_saved_msg">Saved %1$d video(s) to LOADERS folder</string>
+    <plurals name="share_local_video_saved_msg">
+        <item quantity="one">Saved one video to the LOADERS folder</item>
+        <item quantity="other">Saved %1$d videos to the LOADERS folder</item>
+    </plurals>
     <string name="share_local_video_failed">Could not read or save the shared video file.</string>
     <string name="external_popup_title">Quick Download</string>
     <string name="external_popup_analyzing_body">Fetching available video and audio qualities…</string>
@@ -406,6 +427,7 @@
     <string name="notif_channel_updates_desc">Notifications for verified engine component checks</string>
     <string name="notif_permission_rationale">Notifications let you see download progress and pause or cancel tasks from the notification shade.</string>
     <string name="notif_permission_allow">Allow notifications</string>
+    <string name="notif_active_extra">+%1$d</string>
     <string name="notif_downloading_title">Downloading · %1$s</string>
     <string name="notif_merging_title">Merging tracks · %1$s</string>
     <string name="notif_completed_title">Saved · %1$s</string>
@@ -522,7 +544,10 @@
     <!-- Accessibility & Adaptive Details -->
     <string name="settings_concurrent_decrease">Decrease concurrent downloads</string>
     <string name="settings_concurrent_increase">Increase concurrent downloads</string>
-    <string name="settings_concurrent_state">%1$d concurrent downloads</string>
+    <plurals name="settings_concurrent_state">
+        <item quantity="one">1 concurrent download</item>
+        <item quantity="other">%1$d concurrent downloads</item>
+    </plurals>
     <string name="downloads_detail_empty_title">Select a download</string>
     <string name="downloads_detail_empty_body">Choose any download or saved media item from the list to view full metadata and actions.</string>
     <string name="downloads_detail_source">Source</string>
@@ -538,7 +563,10 @@
     <string name="task_details">Details</string>
     <string name="home_update_progress_short">%1$d%%</string>
     <string name="format_recommended_badge">Best</string>
-    <string name="library_selected_count">%1$d selected</string>
+    <plurals name="library_selected_count">
+        <item quantity="one">1 selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
     <string name="library_subtitle">Saved files. To manage active downloads, open Downloads.</string>
     <string name="components_tab_info">Info</string>
     <string name="components_tab_history">History</string>
@@ -566,7 +594,7 @@
     <string name="diagnostics_copied">Report copied</string>
     <string name="diagnostics_copy_failed">Could not copy the report</string>
     <string name="diagnostics_write_failed">Could not write the report</string>
-    <string name="diagnostics_share_subject">LOADERS diagnostics</string>
+    <string name="diagnostics_share_subject">LOADERS diagnostics · %1$s (%2$d) · %3$s</string>
     <string name="diagnostics_empty">Nothing logged yet. The report still carries the device and component sections.</string>
     <string name="diagnostics_clear_log">Clear log</string>
     <string name="diagnostics_clear_log_title">Clear log</string>
@@ -578,7 +606,12 @@
 
     <!-- Playlists -->
     <string name="playlist_preview_title">Playlist preview</string>
-    <string name="playlist_selected_count">%1$d / %2$d selected</string>
+    <plurals name="playlist_selected_count">
+        <item quantity="one">1 of %2$d selected</item>
+        <item quantity="other">%1$d of %2$d selected</item>
+    </plurals>
+    <string name="playlist_untitled">Playlist</string>
+    <string name="playlist_video_index">Video %1$d</string>
     <string name="playlist_select_all">Select all</string>
     <string name="playlist_deselect_all">Deselect all</string>
     <string name="playlist_download_selected_cta">Download selected (%1$d)</string>
@@ -587,7 +620,10 @@
     <string name="playlist_progress_counts">Done %1$d · Left %2$d · Stopped %3$d</string>
     <string name="playlist_pause_all">Pause all</string>
     <string name="playlist_resume_all">Resume all</string>
-    <string name="playlist_enqueued_toast">Added %1$d videos from playlist</string>
+    <plurals name="playlist_enqueued_toast">
+        <item quantity="one">Added one video from the playlist</item>
+        <item quantity="other">Added %1$d videos from the playlist</item>
+    </plurals>
 
     <!-- Subtitles -->
     <string name="subtitle_section_title">Subtitles</string>
