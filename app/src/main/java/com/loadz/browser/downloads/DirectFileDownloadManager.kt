@@ -1,7 +1,10 @@
 package com.loadz.browser.downloads
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.SystemClock
 import com.loadz.browser.domain.BrowserUrlPolicy
 import com.loadz.browser.engine.BrowserDownloadListener
 import com.loadz.browser.engine.PendingDirectDownload
@@ -9,6 +12,7 @@ import com.loadz.core.DiagnosticsLog
 import com.loadz.core.SafeNetworkGuard
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.model.SaveLocationMode
+import com.loadz.download.DownloadForegroundService
 import com.loadz.media.MediaStoreSaver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -79,8 +83,67 @@ class DirectFileDownloadManager(
   private val stagingRoot = File(appContext.filesDir, "browser_direct_downloads")
   private val activeJobs = ConcurrentHashMap<String, Job>()
 
+  private val store = DirectDownloadStore(stagingRoot, diagnosticsLog)
   private val _tasks = MutableStateFlow<List<DirectDownloadTask>>(emptyList())
   val tasks: StateFlow<List<DirectDownloadTask>> = _tasks.asStateFlow()
+
+  @Volatile private var lastPersistAt = 0L
+
+  init {
+    restoreStoredTasks()
+  }
+
+  /**
+   * Brings back the list a killed process left behind, and clears the staging folders nothing
+   * points at any more. Work that was running comes back paused, with its `.part` still in place so
+   * a resume continues instead of starting over.
+   */
+  private fun restoreStoredTasks() {
+    val stored = runCatching { store.load() }.getOrDefault(emptyList())
+    if (stored.isNotEmpty()) {
+      _tasks.value = stored
+      diagnosticsLog.log("BrowserDownload", "restored ${stored.size} direct downloads")
+    }
+    cleanOrphanStagingDirs(stored.map { it.id }.toSet())
+  }
+
+  private fun cleanOrphanStagingDirs(knownIds: Set<String>) {
+    runCatching {
+      val children = stagingRoot.listFiles() ?: return
+      var removed = 0
+      children.forEach { child ->
+        if (child.isDirectory && child.name !in knownIds && child.deleteRecursively()) removed++
+      }
+      if (removed > 0) {
+        diagnosticsLog.log("BrowserDownload", "cleaned $removed orphan download folders")
+      }
+    }
+  }
+
+  /** Writing the list is throttled: progress arrives many times a second and the disk is slow. */
+  private fun persist(force: Boolean = false) {
+    val now = SystemClock.elapsedRealtime()
+    if (!force && now - lastPersistAt < PERSIST_INTERVAL_MS) return
+    lastPersistAt = now
+    store.save(_tasks.value)
+  }
+
+  /**
+   * Keeps the download alive while the app is in the background: without the foreground service
+   * Android is free to kill the process and the transfer with it.
+   */
+  private fun ensureBackgroundService() {
+    runCatching {
+      val intent = Intent(appContext, DownloadForegroundService::class.java)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        appContext.startForegroundService(intent)
+      } else {
+        appContext.startService(intent)
+      }
+    }.onFailure {
+      diagnosticsLog.log("BrowserDownload", "background service did not start: ${it.javaClass.simpleName}")
+    }
+  }
 
   fun startDownload(
     pending: PendingDirectDownload,
@@ -100,6 +163,8 @@ class DirectFileDownloadManager(
       targetSafUri = explicitTargetSafUri?.toString(),
     )
     _tasks.update { listOf(task) + it }
+    persist(force = true)
+    ensureBackgroundService()
     launchTask(id, isResume = false)
     return id
   }
@@ -120,6 +185,8 @@ class DirectFileDownloadManager(
     if (task.status != DirectDownloadStatus.PAUSED && task.status != DirectDownloadStatus.FAILED) return
     val canResumePartial = task.supportsRangeResume && taskFile(taskId).exists() && taskFile(taskId).length() > 0L
     updateTask(taskId) { it.copy(status = DirectDownloadStatus.QUEUED, errorMessage = null) }
+    persist(force = true)
+    ensureBackgroundService()
     launchTask(taskId, isResume = canResumePartial)
   }
 
@@ -133,6 +200,7 @@ class DirectFileDownloadManager(
     activeJobs.remove(taskId)?.cancel()
     runCatching { confinedTaskDir(taskId).deleteRecursively() }
     _tasks.update { list -> list.filterNot { it.id == taskId } }
+    persist(force = true)
   }
 
   private fun confinedTaskDir(taskId: String): File {
@@ -298,8 +366,22 @@ class DirectFileDownloadManager(
   }
 
   private fun updateTask(taskId: String, transform: (DirectDownloadTask) -> DirectDownloadTask) {
+    var statusChanged = false
     _tasks.update { list ->
-      list.map { if (it.id == taskId) transform(it) else it }
+      list.map { task ->
+        if (task.id != taskId) {
+          task
+        } else {
+          val updated = transform(task)
+          if (updated.status != task.status) statusChanged = true
+          updated
+        }
+      }
     }
+    persist(force = statusChanged)
+  }
+
+  companion object {
+    private const val PERSIST_INTERVAL_MS = 1_000L
   }
 }

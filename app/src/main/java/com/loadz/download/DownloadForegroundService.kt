@@ -18,11 +18,14 @@ import com.loadz.R
 import com.loadz.core.Formatters
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
+import com.loadz.browser.downloads.DirectDownloadStatus
+import com.loadz.browser.downloads.DirectDownloadTask
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -83,24 +86,55 @@ class DownloadForegroundService : Service() {
   private fun observeActiveDownloads(app: LoadersApplication) {
     if (observerJob?.isActive == true) return
     observerJob = serviceScope.launch {
-      app.container.downloadQueueManager.tasksFlow.collect { tasks ->
+      // Browser file downloads ride along with the queue: both are work the user expects to keep
+      // running after they leave the app, so one service and one notification cover them.
+      combine(
+        app.container.downloadQueueManager.tasksFlow,
+        app.container.directFileDownloadManager.tasksFlow,
+      ) { queued, direct -> queued to direct }.collect { (tasks, directTasks) ->
         val settings = app.container.settingsDataStore.settingsFlow.first()
         val active = tasks.filter { it.status.isActiveWork }
-        if (active.isEmpty()) {
+        val activeDirect = directTasks.filter { it.status.isDirectActive }
+        if (active.isEmpty() && activeDirect.isEmpty()) {
           stopForeground(STOP_FOREGROUND_REMOVE)
           stopSelf()
           return@collect
         }
 
         if (settings.notificationsEnabled) {
-          val primary = active.firstOrNull { it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.MERGING }
-            ?: active.first()
-          val notification = buildProgressNotification(primary, active.size)
+          val notification = if (active.isNotEmpty()) {
+            val primary = active.firstOrNull { it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.MERGING }
+              ?: active.first()
+            buildProgressNotification(primary, active.size)
+          } else {
+            buildDirectNotification(activeDirect)
+          }
           notificationManager.notify(NOTIFICATION_ID_PROGRESS, notification)
         }
       }
     }
   }
+
+  private fun buildDirectNotification(tasks: List<DirectDownloadTask>): Notification {
+    val primary = tasks.firstOrNull { it.status == DirectDownloadStatus.DOWNLOADING } ?: tasks.first()
+    val details = buildString {
+      if (tasks.size > 1) append(getString(R.string.notif_active_extra, tasks.size) + " · ")
+      primary.progressFraction?.let { append("${(it * 100).toInt().coerceIn(0, 100)}%") }
+    }
+    return NotificationCompat.Builder(this, CHANNEL_DOWNLOADS)
+      .setSmallIcon(R.drawable.ic_launcher_monochrome)
+      .setContentTitle(getString(R.string.notif_downloading_title, primary.fileName))
+      .setContentText(details)
+      .setOngoing(true)
+      .setOnlyAlertOnce(true)
+      .setContentIntent(openDownloadsPendingIntent())
+      .build()
+  }
+
+  private val DirectDownloadStatus.isDirectActive: Boolean
+    get() = this == DirectDownloadStatus.QUEUED ||
+      this == DirectDownloadStatus.DOWNLOADING ||
+      this == DirectDownloadStatus.SAVING
 
   private fun buildProgressNotification(task: DownloadTaskRecord, activeCount: Int): Notification {
     val title = when (task.status) {
