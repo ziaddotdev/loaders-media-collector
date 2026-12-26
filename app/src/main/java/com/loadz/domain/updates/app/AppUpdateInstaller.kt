@@ -160,47 +160,156 @@ class AppUpdateInstaller(
   }
 
   /**
-   * The downloaded file must be this package, a higher version than the installed one, and signed
-   * with the same certificate. Anything else is deleted instead of being offered for install.
+   * The downloaded file must be this package, a higher version than the installed one, signed with
+   * the release certificate and with the same certificate as the installed build. Every check is
+   * written to the diagnostics log with what it saw, and a failure names the check that stopped it
+   * instead of a single "not valid" for all of them.
    */
   fun verify(file: File, release: AppRelease): Result<String> {
     if (!file.isFile || file.length() <= 0L) {
       return Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.PARTIAL_FILE))
     }
     val archive = archiveInfo(file)
-      ?: return Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.VERIFICATION))
-    if (archive.packageName != context.packageName) {
+    if (archive == null) {
+      val detail = "Android could not read the ${file.length()} byte file as an app"
+      diagnosticsLog.log("AppUpdate", "verify unreadable: $detail")
       file.delete()
-      return Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.VERIFICATION))
+      return fail(AppUpdateFailure.VERIFICATION_UNREADABLE, detail)
     }
+
+    diagnosticsLog.log(
+      "AppUpdate",
+      "verify package=${archive.packageName} installed=${context.packageName}",
+    )
+    if (archive.packageName != context.packageName) {
+      val detail = "package ${archive.packageName}, expected ${context.packageName}"
+      diagnosticsLog.log("AppUpdate", "verify failed: $detail")
+      file.delete()
+      return fail(AppUpdateFailure.VERIFICATION_PACKAGE, detail)
+    }
+
     val archiveVersionCode = archive.longVersionCodeCompat()
     val installedVersionCode = installedVersionCode()
+    diagnosticsLog.log(
+      "AppUpdate",
+      "verify versionCode=$archiveVersionCode installed=$installedVersionCode",
+    )
     if (archiveVersionCode <= installedVersionCode) {
+      val detail = "versionCode $archiveVersionCode, installed $installedVersionCode"
+      diagnosticsLog.log("AppUpdate", "verify failed: not newer ($detail)")
       file.delete()
-      diagnosticsLog.log(
-        "AppUpdate",
-        "downloaded versionCode $archiveVersionCode is not newer than $installedVersionCode",
-      )
-      return Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.VERIFICATION))
+      return fail(AppUpdateFailure.VERIFICATION_VERSION_CODE, detail)
     }
-    if (AppVersion.parse(archive.versionName.orEmpty()) == null ||
-      archive.versionName.orEmpty() != release.versionName
-    ) {
+
+    val archiveVersionName = archive.versionName.orEmpty()
+    diagnosticsLog.log(
+      "AppUpdate",
+      "verify versionName=$archiveVersionName expected=${release.versionName}",
+    )
+    if (AppVersion.parse(archiveVersionName) == null || archiveVersionName != release.versionName) {
+      val detail = "versionName $archiveVersionName, published ${release.versionName}"
+      diagnosticsLog.log("AppUpdate", "verify failed: $detail")
       file.delete()
-      diagnosticsLog.log("AppUpdate", "downloaded APK reports ${archive.versionName}, expected ${release.versionName}")
-      return Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.VERIFICATION))
+      return fail(AppUpdateFailure.VERIFICATION_VERSION_NAME, detail)
     }
+
     val archiveSigners = signerDigests(archive)
     val installedSigners = installedSignerDigests()
-    if (archiveSigners.isEmpty() || installedSigners.isEmpty() ||
-      archiveSigners.intersect(installedSigners).isEmpty()
-    ) {
+    val installedIsDebug = isInstalledBuildDebuggable()
+    val fileSha256 = lazy { sha256(file) }
+    diagnosticsLog.log(
+      "AppUpdate",
+      "verify sdk=${Build.VERSION.SDK_INT} signerFlags=${signerFlagsLabel()}",
+    )
+    diagnosticsLog.log(
+      "AppUpdate",
+      "verify signers=${archiveSigners.shortDigests()} installed=${installedSigners.shortDigests()} " +
+        "releaseCertificate=${archiveSigners.any { it == RELEASE_SIGNER_SHA256 }} " +
+        "installedDebuggable=$installedIsDebug publishedSha256=${release.apkSha256?.take(16) ?: "none"}",
+    )
+
+    if (archiveSigners.isEmpty()) {
+      // Some devices do not hand back an archive's signers. The SHA-256 GitHub publishes for the
+      // asset proves the file is the published build, so a device that cannot read the signature
+      // still updates instead of being locked out.
+      val published = release.apkSha256
+      val actual = fileSha256.value
+      if (published != null && published == actual) {
+        diagnosticsLog.log(
+          "AppUpdate",
+          "verify signature unreadable on this device; sha256 matches the published digest",
+        )
+        diagnosticsLog.log("AppUpdate", "verify passed for ${release.versionName} by sha256")
+        return Result.success(actual)
+      }
+      val detail = if (published != null) {
+        "signature unreadable, sha256 $actual does not match the published $published"
+      } else {
+        "signature unreadable and the release publishes no sha256"
+      }
+      diagnosticsLog.log("AppUpdate", "verify failed: $detail")
       file.delete()
-      diagnosticsLog.log("AppUpdate", "downloaded APK is not signed like the installed app")
-      return Result.failure(AppUpdateChecker.UpdateError(AppUpdateFailure.VERIFICATION))
+      return fail(
+        if (published != null) AppUpdateFailure.VERIFICATION_NOT_RELEASE_SIGNED
+        else AppUpdateFailure.VERIFICATION_SIGNATURE,
+        detail,
+      )
     }
-    return Result.success(sha256(file))
+
+    if (archiveSigners.none { it == RELEASE_SIGNER_SHA256 }) {
+      val detail = "APK signer ${archiveSigners.shortDigests()}, " +
+        "release certificate ${RELEASE_SIGNER_SHA256.take(16)}"
+      diagnosticsLog.log("AppUpdate", "verify failed: $detail")
+      file.delete()
+      return fail(AppUpdateFailure.VERIFICATION_NOT_RELEASE_SIGNED, detail)
+    }
+
+    if (installedSigners.isEmpty()) {
+      // The installed build's signers could not be read either; the published sha256 is the
+      // remaining proof, and Android still refuses a real mismatch at install time.
+      val published = release.apkSha256
+      val actual = fileSha256.value
+      if (published != null && published == actual) {
+        diagnosticsLog.log(
+          "AppUpdate",
+          "verify installed signers unreadable; sha256 matches the published digest",
+        )
+        diagnosticsLog.log("AppUpdate", "verify passed for ${release.versionName} by sha256")
+        return Result.success(actual)
+      }
+      val detail = "installed signer none, APK signer ${archiveSigners.shortDigests()}"
+      diagnosticsLog.log("AppUpdate", "verify failed: $detail")
+      file.delete()
+      return fail(AppUpdateFailure.VERIFICATION_SIGNATURE, detail)
+    }
+
+    if (archiveSigners.intersect(installedSigners).isEmpty()) {
+      val detail = buildString {
+        append("installed signer ${installedSigners.shortDigests()}, ")
+        append("APK signer ${archiveSigners.shortDigests()}")
+        if (installedIsDebug) append(", installed build is debuggable")
+      }
+      diagnosticsLog.log("AppUpdate", "verify failed: $detail")
+      file.delete()
+      return fail(AppUpdateFailure.VERIFICATION_SIGNATURE, detail)
+    }
+
+    diagnosticsLog.log("AppUpdate", "verify passed for ${release.versionName}")
+    return Result.success(fileSha256.value)
   }
+
+  private fun fail(failure: AppUpdateFailure, detail: String): Result<String> =
+    Result.failure(AppUpdateChecker.UpdateError(failure, detail))
+
+  private fun Set<String>.shortDigests(): String =
+    if (isEmpty()) "none" else joinToString(",") { it.take(16) }
+
+  private fun isInstalledBuildDebuggable(): Boolean =
+    (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+  /** Which PackageManager flag this Android version needs to hand back signing certificates. */
+  private fun signerFlagsLabel(): String =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) "GET_SIGNING_CERTIFICATES" else "GET_SIGNATURES"
 
   fun canInstallPackages(): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -294,4 +403,14 @@ class AppUpdateInstaller(
   @Suppress("DEPRECATION")
   private fun android.content.pm.PackageInfo.longVersionCodeCompat(): Long =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) longVersionCode else versionCode.toLong()
+
+  companion object {
+    /**
+     * SHA-256 of the certificate every published LOADERS APK is signed with, the same fingerprint
+     * the release workflow checks with apksigner. An APK that does not carry it is not a release
+     * build, whatever its version name says.
+     */
+    const val RELEASE_SIGNER_SHA256 =
+      "75116e8e98f22371d036bc2b84f5b011793c74ef272b3451c1eea4541c9bbfbb"
+  }
 }

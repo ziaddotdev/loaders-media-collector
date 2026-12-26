@@ -706,6 +706,12 @@
     <string name="app_update_recheck">اتأكد تاني</string>
     <string name="app_update_failed_network">مش قادر أوصل جيت هاب. اتأكد من الاتصال وجرّب تاني.</string>
     <string name="app_update_failed_partial">التنزيل وقف قبل ما يخلص. جرّب تاني.</string>
+    <string name="app_update_failed_verify_unreadable">أندرويد مش قادر يقرا الملف اللي اتنزّل كتطبيق، فماتثبّتش. نزّله تاني.</string>
+    <string name="app_update_failed_verify_package">الملف اللي اتنزّل تطبيق تاني مش LOADERS، فماتثبّتش.</string>
+    <string name="app_update_failed_verify_version_code">التحديث اللي اتنزّل مش أحدث من نسخة LOADERS اللي على الموبايل، فماتثبّتش. النسخة اللي جاية من Android Studio ممكن تكون مقدّمة على الإصدار المنشور.</string>
+    <string name="app_update_failed_verify_version_name">الملف اللي اتنزّل بيقول نسخة مختلفة عن اللي على صفحة الإصدار، فماتثبّتش. نزّله تاني.</string>
+    <string name="app_update_failed_verify_signature">النسخة المثبتة على الموبايل متوقّعة بشهادة مختلفة، وغالبًا دي نسخة debug من Android Studio. أندرويد مش هيثبّت الـAPK المنشور فوقها. شيل LOADERS مرة واحدة، وبعدين ثبّت الـAPK المنشور من loaders.ziad.devs.li.</string>
+    <string name="app_update_failed_verify_not_release">الملف اللي اتنزّل مش متوقّع بشهادة إصدار LOADERS، فماتثبّتش. نزّله تاني من صفحة الإصدار.</string>
     <string name="app_update_failed_verify">الملف اللي اتنزّل مش تحديث LOADERS صالح، فماتثبّتش.</string>
     <string name="app_update_failed_generic">مش قادر أجيب التحديث.</string>
     <string name="app_update_no_silent_install">أندرويد مش بيسمح بتثبيت تطبيق من غير متجر بشكل صامت، فآخر خطوة دايمًا دوسة منك على Install.</string>

@@ -70,13 +70,21 @@ class AppUpdateChecker(
       apkUrl = url,
       apkSizeBytes = apk["size"]?.jsonPrimitive?.longOrNull,
       notes = root.string("body").orEmpty(),
+      apkSha256 = apk.string("digest")?.publishedSha256(),
     )
   }
 
   private fun JsonObject.string(key: String): String? =
     runCatching { this[key]?.jsonPrimitive?.content }.getOrNull()
 
-  class UpdateError(val failure: AppUpdateFailure) : Exception(failure.name)
+  /** GitHub publishes an asset digest as "sha256:<64 hex>"; anything else is not usable here. */
+  private fun String.publishedSha256(): String? {
+    val value = removePrefix("sha256:").removePrefix("SHA256:").trim().lowercase()
+    return value.takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
+  }
+
+  class UpdateError(val failure: AppUpdateFailure, val detail: String? = null) :
+    Exception(detail ?: failure.name)
 
   companion object {
     const val RELEASES_LATEST_URL =

@@ -160,9 +160,11 @@ class AppUpdateViewModel(
 
       val file = installer.apkFileFor(release)
       val digest = installer.verify(file, release).getOrElse { error ->
+        val updateError = error as? AppUpdateChecker.UpdateError
         state.value = AppUpdateState.Failed(
-          failure = (error as? AppUpdateChecker.UpdateError)?.failure ?: AppUpdateFailure.VERIFICATION,
+          failure = updateError?.failure ?: AppUpdateFailure.VERIFICATION,
           release = release,
+          detail = updateError?.detail,
         )
         return@launch
       }

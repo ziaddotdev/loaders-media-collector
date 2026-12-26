@@ -676,6 +676,12 @@
     <string name="app_update_recheck">Check again</string>
     <string name="app_update_failed_network">Could not reach GitHub. Check your connection and try again.</string>
     <string name="app_update_failed_partial">The download stopped before it finished. Try again.</string>
+    <string name="app_update_failed_verify_unreadable">Android could not read the downloaded file as an app, so it was not installed. Download it again.</string>
+    <string name="app_update_failed_verify_package">The downloaded file is a different app, not LOADERS, so it was not installed.</string>
+    <string name="app_update_failed_verify_version_code">The downloaded update is not newer than the LOADERS build on this phone, so it was not installed. A build installed from Android Studio can be ahead of the published release.</string>
+    <string name="app_update_failed_verify_version_name">The downloaded file reports a different version than the release page, so it was not installed. Download it again.</string>
+    <string name="app_update_failed_verify_signature">This phone has a LOADERS build signed with a different certificate, usually a debug build installed from Android Studio. Android will not install the published APK over it. Uninstall LOADERS once, then install the published APK from loaders.ziad.devs.li.</string>
+    <string name="app_update_failed_verify_not_release">The downloaded file is not signed with the LOADERS release certificate, so it was not installed. Download it again from the release page.</string>
     <string name="app_update_failed_verify">The downloaded file is not a valid LOADERS update, so it was not installed.</string>
     <string name="app_update_failed_generic">Could not get the update.</string>
     <string name="app_update_no_silent_install">Android does not allow installing an app silently outside an app store, so the last step is always your tap on Install.</string>

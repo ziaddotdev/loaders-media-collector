@@ -144,6 +144,7 @@ fun AppUpdateScreen(
 
         is AppUpdateState.Failed -> FailureCard(
           failure = current.failure,
+          detail = current.detail,
           canResume = partialBytes > 0L,
           onRetry = {
             if (current.release != null || partialBytes > 0L) {
@@ -570,6 +571,7 @@ private fun PermissionCard(
 @Composable
 private fun FailureCard(
   failure: AppUpdateFailure,
+  detail: String?,
   canResume: Boolean,
   onRetry: () -> Unit,
 ) {
@@ -577,6 +579,12 @@ private fun FailureCard(
     AppUpdateFailure.NETWORK -> R.string.app_update_failed_network
     AppUpdateFailure.PARTIAL_FILE -> R.string.app_update_failed_partial_kept
     AppUpdateFailure.VERIFICATION -> R.string.app_update_failed_verify
+    AppUpdateFailure.VERIFICATION_UNREADABLE -> R.string.app_update_failed_verify_unreadable
+    AppUpdateFailure.VERIFICATION_PACKAGE -> R.string.app_update_failed_verify_package
+    AppUpdateFailure.VERIFICATION_VERSION_CODE -> R.string.app_update_failed_verify_version_code
+    AppUpdateFailure.VERIFICATION_VERSION_NAME -> R.string.app_update_failed_verify_version_name
+    AppUpdateFailure.VERIFICATION_SIGNATURE -> R.string.app_update_failed_verify_signature
+    AppUpdateFailure.VERIFICATION_NOT_RELEASE_SIGNED -> R.string.app_update_failed_verify_not_release
     AppUpdateFailure.DOWNLOAD_FAILED -> R.string.app_update_failed_partial
     AppUpdateFailure.NO_RELEASE, AppUpdateFailure.NO_APK -> R.string.app_update_failed_generic
   }
@@ -603,6 +611,14 @@ private fun FailureCard(
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurface,
       )
+      if (!detail.isNullOrBlank()) {
+        Text(
+          text = detail,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.testTag("app_update_failed_detail"),
+        )
+      }
       OutlinedButton(
         onClick = onRetry,
         shape = PillShape,

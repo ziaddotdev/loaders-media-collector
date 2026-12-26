@@ -9,6 +9,8 @@ data class AppRelease(
   val apkUrl: String,
   val apkSizeBytes: Long?,
   val notes: String,
+  /** SHA-256 GitHub publishes for the asset ("sha256:..." on the API), when it publishes one. */
+  val apkSha256: String? = null,
 )
 
 enum class AppUpdateFailure {
@@ -17,6 +19,26 @@ enum class AppUpdateFailure {
   NO_APK,
   DOWNLOAD_FAILED,
   PARTIAL_FILE,
+
+  /** The file on disk could not be parsed as an app at all. */
+  VERIFICATION_UNREADABLE,
+
+  /** The APK is a different package, not this app. */
+  VERIFICATION_PACKAGE,
+
+  /** The APK is not newer than the build already installed. */
+  VERIFICATION_VERSION_CODE,
+
+  /** The APK's own versionName is not the one the release published. */
+  VERIFICATION_VERSION_NAME,
+
+  /** The APK is signed with a different certificate than the installed LOADERS. */
+  VERIFICATION_SIGNATURE,
+
+  /** The APK is not signed with the LOADERS release certificate at all. */
+  VERIFICATION_NOT_RELEASE_SIGNED,
+
+  /** Anything the checks above do not name. */
   VERIFICATION,
 }
 
@@ -65,6 +87,8 @@ sealed interface AppUpdateState {
   data class Failed(
     val failure: AppUpdateFailure,
     val release: AppRelease? = null,
+    /** What the check that failed actually saw, shown under the message and written to diagnostics. */
+    val detail: String? = null,
   ) : AppUpdateState
 }
 
