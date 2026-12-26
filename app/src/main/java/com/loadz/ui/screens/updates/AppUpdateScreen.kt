@@ -17,7 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -246,7 +246,7 @@ private fun ReleaseCard(
         horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
       ) {
         Icon(
-          imageVector = Icons.Default.SystemUpdate,
+          imageVector = Icons.Default.Download,
           contentDescription = null,
           tint = MaterialTheme.colorScheme.secondary,
           modifier = Modifier.size(24.dp),

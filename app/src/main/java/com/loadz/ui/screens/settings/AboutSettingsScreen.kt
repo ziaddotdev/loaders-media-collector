@@ -95,7 +95,7 @@ fun AboutSettingsScreen(
           ListItem(
             headlineContent = { Text(stringResource(R.string.settings_app_updates_row)) },
             supportingContent = { Text(stringResource(R.string.app_update_checking_short)) },
-            leadingContent = { Icon(Icons.Default.SystemUpdate, contentDescription = null) },
+            leadingContent = { Icon(Icons.Default.Download, contentDescription = null) },
             trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
             colors = transparentSettingsListItemColors(),
             modifier = Modifier

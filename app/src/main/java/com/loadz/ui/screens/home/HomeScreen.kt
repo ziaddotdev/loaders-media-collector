@@ -31,10 +31,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderCopy
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.outlined.Public
@@ -776,7 +775,7 @@ private fun AppUpdateHomeBanner(versionName: String, onOpen: () -> Unit) {
       horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
     ) {
       Icon(
-        imageVector = Icons.Default.SystemUpdate,
+        imageVector = Icons.Default.Download,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier.size(20.dp),
