@@ -695,14 +695,14 @@ class ProductionHardeningAndAppLinksTest {
   fun `own domain app link is handled and other platforms are not claimed`() {
     val analyze = Intent(
       Intent.ACTION_VIEW,
-      Uri.parse("https://ziadev.com/open?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"),
+      Uri.parse("https://loaders.ziad.devs.li/open?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"),
     )
     assertEquals(
       IncomingNavigationTarget.AnalyzeMediaUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
       AppLinkParser.parseIncomingIntent(analyze),
     )
 
-    val search = Intent(Intent.ACTION_VIEW, Uri.parse("https://ziadev.com/?q=kotlin%20compose"))
+    val search = Intent(Intent.ACTION_VIEW, Uri.parse("https://loaders.ziad.devs.li/?q=kotlin%20compose"))
     assertEquals(
       IncomingNavigationTarget.SearchInBrowser("kotlin compose"),
       AppLinkParser.parseIncomingIntent(search),
@@ -714,8 +714,9 @@ class ProductionHardeningAndAppLinksTest {
       "https://www.pinterest.com/pin/1/",
       "https://www.tiktok.com/@creator/video/123",
       "https://loaders.ziadev.com/open?url=https%3A%2F%2Fyoutu.be%2Fabc",
+      "https://ziadev.com/open?url=https%3A%2F%2Fyoutu.be%2Fabc",
       "loaders://open?url=https%3A%2F%2Fyoutu.be%2Fabc",
-      "https://ziadev.com/open?url=http%3A%2F%2F127.0.0.1%3A8080%2Fadmin",
+      "https://loaders.ziad.devs.li/open?url=http%3A%2F%2F127.0.0.1%3A8080%2Fadmin",
       "javascript:alert(1)",
     )
     notOurs.forEach { raw ->

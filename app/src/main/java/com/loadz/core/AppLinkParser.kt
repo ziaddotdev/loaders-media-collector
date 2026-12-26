@@ -21,7 +21,7 @@ object AppLinkParser {
   private const val MAX_SHARED_VIDEO_COUNT = 20
 
   /** The one host LOADERS owns and verifies with assetlinks.json. */
-  private const val OWN_APP_LINK_HOST = "ziadev.com"
+  private const val OWN_APP_LINK_HOST = "loaders.ziad.devs.li"
 
   fun parseIncomingIntent(intent: Intent?): IncomingNavigationTarget? {
     if (intent == null) return null
