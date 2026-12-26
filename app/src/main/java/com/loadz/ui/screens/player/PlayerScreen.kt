@@ -219,18 +219,18 @@ private fun PlaybackScreen(
   // Fullscreen turns a video sideways; audio never rotates.
   LaunchedEffect(isFullscreen, orientationLocked) {
     val activity = context as? Activity ?: return@LaunchedEffect
+    val landscape =
+      activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     activity.requestedOrientation = when {
       media.isAudioOnly -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-      !isFullscreen -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-      orientationLocked -> {
-        val landscape =
-          activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        if (landscape) {
-          ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        } else {
-          ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
+      // The lock is the user's own switch: it holds the current direction in normal and in
+      // fullscreen mode, whatever the device is doing.
+      orientationLocked -> if (landscape) {
+        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+      } else {
+        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
       }
+      !isFullscreen -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
       autoRotateEnabled(context) -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
       else -> ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
     }
