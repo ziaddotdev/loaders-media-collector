@@ -1157,9 +1157,10 @@ private fun FormatOptionRow(
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
           )
-          if (item.fps != null && item.fps > 0 && item.kind != FormatKind.AUDIO_ONLY) {
+          val itemFps = item.fps
+          if (itemFps != null && itemFps > 0 && item.kind != FormatKind.AUDIO_ONLY) {
             Text(
-              text = stringResource(R.string.format_fps_suffix, item.fps),
+              text = stringResource(R.string.format_fps_suffix, itemFps),
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

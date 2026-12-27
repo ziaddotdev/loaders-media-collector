@@ -100,10 +100,11 @@ fun BrowserSettingsScreen(
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
+        val customHomeUrl = settings.browser.customHomeUrl
         val homePageLabel = if (settings.browser.homePageMode == BrowserHomePageMode.CUSTOM_URL &&
-          !settings.browser.customHomeUrl.isNullOrBlank()
+          !customHomeUrl.isNullOrBlank()
         ) {
-          settings.browser.customHomeUrl
+          customHomeUrl
         } else {
           stringResource(R.string.settings_browser_home_internal)
         }

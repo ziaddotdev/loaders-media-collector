@@ -149,8 +149,9 @@ fun ComponentDetailsSheet(
             )
           }
 
-          if (!component.checksum.isNullOrBlank()) {
-            val shortChecksum = component.checksum.take(12)
+          val checksum = component.checksum
+          if (!checksum.isNullOrBlank()) {
+            val shortChecksum = checksum.take(12)
             Row(
               modifier = Modifier.fillMaxWidth(),
               verticalAlignment = Alignment.CenterVertically,
@@ -161,7 +162,7 @@ fun ComponentDetailsSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
               )
-              IconButton(onClick = { clipboard.setText(AnnotatedString(component.checksum)) }) {
+              IconButton(onClick = { clipboard.setText(AnnotatedString(checksum)) }) {
                 Icon(
                   imageVector = Icons.Default.ContentCopy,
                   contentDescription = stringResource(R.string.components_copy_checksum),
@@ -195,9 +196,10 @@ fun ComponentDetailsSheet(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
 
-          if (!component.releaseNotes.isNullOrBlank()) {
+          val releaseNotes = component.releaseNotes
+          if (!releaseNotes.isNullOrBlank()) {
             Text(
-              text = component.releaseNotes,
+              text = releaseNotes,
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurface,
               modifier = Modifier.padding(top = LoadersSpacing.xs),
