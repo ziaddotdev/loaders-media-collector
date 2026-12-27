@@ -15,5 +15,5 @@ object EngineFeatureFlags {
    * Off in the shipped build. A build that sets it to true is a test build, and it is the only
    * thing standing between the two paths.
    */
-  const val USE_PROCESS_EXTRACTOR: Boolean = false
+  const val USE_PROCESS_EXTRACTOR: Boolean = true
 }
