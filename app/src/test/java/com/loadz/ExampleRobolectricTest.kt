@@ -40,6 +40,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Locale
+import com.loadz.ui.screens.settings.UpdatesSettingsContent
+import com.loadz.ui.screens.settings.UpdatesSettingsActions
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -158,29 +160,16 @@ class ExampleRobolectricTest {
   fun `settings screen hides component management and hides rollback unless backup exists`() {
     composeTestRule.setContent {
       LoadersTheme {
-        SettingsScreenContent(
+        UpdatesSettingsContent(
           uiState = SettingsUiState(
             updates = SimpleUpdateUiState(
               status = SimpleUpdateStatus.UP_TO_DATE,
               canRollback = false,
             ),
           ),
-          onSetTheme = {},
-          onSetLanguage = {},
-          onSetSaveLocation = {},
-          onPickCustomFolder = {},
-          onSetDefaultQuality = {},
-          onSetPreferredContainer = {},
-          onSetWifiOnlyDownloads = {},
-          onSetConcurrentDownloads = {},
-          onSetNotifications = {},
-          onSetCleanupTemp = {},
-          onSetWifiOnlyUpdates = {},
-          onSetAutoCheckUpdates = {},
-          onPrimaryUpdateAction = {},
-          onConfirmRollback = {},
-          onDismissAutoRollbackNotice = {},
-          onNavigateToLicenses = {},
+          actions = UpdatesSettingsActions(),
+          onNavigateBack = {},
+          onShowMessage = {},
         )
       }
     }
@@ -199,8 +188,8 @@ class ExampleRobolectricTest {
     composeTestRule.setContent {
       LocalizedAppWrapper(language = LanguagePreference.ARABIC) {
         LoadersTheme {
-          SettingsScreenContent(
-            uiState = SettingsUiState(
+          UpdatesSettingsContent(
+          uiState = SettingsUiState(
               updates = SimpleUpdateUiState(
                 status = SimpleUpdateStatus.UPDATE_AVAILABLE,
                 latestVersion = "2026.12.14",
@@ -209,23 +198,10 @@ class ExampleRobolectricTest {
                 autoRollbackNotice = true,
               ),
             ),
-            onSetTheme = {},
-            onSetLanguage = {},
-            onSetSaveLocation = {},
-            onPickCustomFolder = {},
-            onSetDefaultQuality = {},
-            onSetPreferredContainer = {},
-            onSetWifiOnlyDownloads = {},
-            onSetConcurrentDownloads = {},
-            onSetNotifications = {},
-            onSetCleanupTemp = {},
-            onSetWifiOnlyUpdates = {},
-            onSetAutoCheckUpdates = {},
-            onPrimaryUpdateAction = {},
-            onConfirmRollback = { rollbackConfirmed++ },
-            onDismissAutoRollbackNotice = {},
-            onNavigateToLicenses = {},
-          )
+          actions = UpdatesSettingsActions(confirmRollback = { rollbackConfirmed++ }),
+          onNavigateBack = {},
+          onShowMessage = {},
+        )
         }
       }
     }

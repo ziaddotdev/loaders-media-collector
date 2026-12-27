@@ -47,10 +47,9 @@ jobs:
           chmod +x gradlew
           ./gradlew :engine-core:test --no-daemon --stacktrace
 
-      # Not blocking yet: the app suite still carries assertions from older screens, so it reports
-      # without failing the run while those are repaired.
-      - name: App unit tests (not blocking yet)
-        continue-on-error: true
+      # Blocking: the suite is green (189 tests, 0 failures). It caught a real defect in the share
+      # parser, so it runs on every branch and fails the build.
+      - name: App unit tests
         run: |
           chmod +x gradlew
           ./gradlew :app:test --no-daemon --stacktrace

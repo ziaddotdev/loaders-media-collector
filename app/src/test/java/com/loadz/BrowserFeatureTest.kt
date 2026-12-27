@@ -67,6 +67,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import com.loadz.ui.screens.settings.BrowserSettingsContent
+import com.loadz.ui.screens.settings.BrowserSettingsActions
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -437,24 +439,11 @@ class BrowserFeatureTest {
   fun `settings screen shows browser section controls`() {
     composeTestRule.setContent {
       LoadersTheme {
-        SettingsScreenContent(
+        BrowserSettingsContent(
           uiState = SettingsUiState(),
-          onSetTheme = {},
-          onSetLanguage = {},
-          onSetSaveLocation = {},
-          onPickCustomFolder = {},
-          onSetDefaultQuality = {},
-          onSetPreferredContainer = {},
-          onSetWifiOnlyDownloads = {},
-          onSetConcurrentDownloads = {},
-          onSetNotifications = {},
-          onSetCleanupTemp = {},
-          onSetWifiOnlyUpdates = {},
-          onSetAutoCheckUpdates = {},
-          onPrimaryUpdateAction = {},
-          onConfirmRollback = {},
-          onDismissAutoRollbackNotice = {},
-          onNavigateToLicenses = {},
+          actions = BrowserSettingsActions(),
+          onNavigateBack = {},
+          onShowMessage = {},
         )
       }
     }
@@ -497,10 +486,16 @@ class BrowserFeatureTest {
     // The browser tab is immersive: the shell hides the bottom bar there (showBottomNavBar
     // excludes isBrowserTab), so the tab is gone while the browser is open.
     composeTestRule.onNodeWithTag("nav_browser").assertDoesNotExist()
+    // The shell hides the bottom bar while the browser is open, so leave the browser first.
+    composeTestRule.onNodeWithTag("browser_exit_button").performClick()
+    composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag("nav_downloads").performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithText("Downloads & Library").assertIsDisplayed()
+    // The search field is collapsed until the toggle opens it.
+    composeTestRule.onNodeWithTag("downloads_search_toggle_button").performClick()
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("downloads_search_input").assertIsDisplayed()
     composeTestRule.onNodeWithTag("filter_completed").assertIsDisplayed()
     composeTestRule.onNodeWithTag("downloads_sort_button").assertIsDisplayed()
@@ -518,6 +513,7 @@ class BrowserFeatureTest {
         LoadersTheme {
           DownloadsScreenContent(
             uiState = DownloadsUiState(
+              isLoading = false,
               filter = DownloadFilter.COMPLETED,
               searchQuery = "missing_clip",
               totalTaskCount = 4,
