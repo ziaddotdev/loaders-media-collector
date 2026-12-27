@@ -162,7 +162,7 @@ class YtDlpDownloadEngine(
 
   override fun getCachedYtDlpVersion(): String? = cachedYtDlpVersion
 
-  private fun resolveYtDlpVersion(): String? {
+  private suspend fun resolveYtDlpVersion(): String? {
     val direct = runCatching { process.version() }.getOrNull()
       ?.trim()?.takeIf { it.isNotEmpty() }
       ?: runCatching { process.versionName() }.getOrNull()
