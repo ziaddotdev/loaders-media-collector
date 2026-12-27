@@ -61,6 +61,7 @@ import com.loadz.ui.components.ComponentStatusBadge
 import com.loadz.ui.components.LoadersAdaptiveSpecs
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTopBar
+import com.loadz.ui.components.RockyEngineWordmark
 import com.loadz.ui.components.rememberReduceMotion
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.PillShape
@@ -165,6 +166,12 @@ fun ComponentsScreenContent(
       ),
       verticalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
     ) {
+      item {
+        RockyEngineWordmark(
+          width = 140.dp,
+          modifier = Modifier.padding(bottom = LoadersSpacing.xs),
+        )
+      }
       item {
         val hasNeeded = uiState.neededUpdateCount > 0
         val sizeText = if (uiState.neededDownloadBytes > 0L) {
