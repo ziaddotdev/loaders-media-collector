@@ -346,6 +346,7 @@
     <string name="licenses_purpose_androidx_datastore">Persistent storage for app preferences.</string>
     <string name="licenses_purpose_androidx_webkit">Enhanced WebView features for the in-app browser.</string>
     <string name="licenses_purpose_okhttp">HTTP client for update checks and verification.</string>
+    <string name="licenses_purpose_media3_exoplayer">Built-in player: playback of a downloaded file, tracks, subtitles and repeat.</string>
     <string name="licenses_purpose_coil">Image and thumbnail loading for Compose.</string>
     <string name="licenses_purpose_font_ibm_plex">Primary UI typeface supporting Arabic RTL and Latin.</string>
     <string name="licenses_purpose_font_space_grotesk">Latin display typeface for LOADERS brand titles.</string>
