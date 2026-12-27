@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.ScreenRotation
@@ -103,6 +105,9 @@ fun PlayerControlsM3(
   orientationLocked: Boolean,
   playbackSpeed: Float,
   onOpenSpeed: () -> Unit,
+  pipAvailable: Boolean,
+  onEnterPip: () -> Unit,
+  onOpenTracks: () -> Unit,
   onBack: () -> Unit,
   onTogglePlayPause: () -> Unit,
   onRestart: () -> Unit,
@@ -246,6 +251,28 @@ fun PlayerControlsM3(
             contentDescription = stringResource(R.string.action_open_external),
             tint = Color.White,
           )
+        }
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onOpenTracks() },
+          testTag = "player_tracks_button",
+        ) {
+          Icon(
+            Icons.Default.Tune,
+            contentDescription = stringResource(R.string.player_tracks),
+            tint = Color.White,
+          )
+        }
+        if (pipAvailable) {
+          PlayerIconButton(
+            onClick = { onUserInteraction(); onEnterPip() },
+            testTag = "player_pip_button",
+          ) {
+            Icon(
+              Icons.Default.PictureInPictureAlt,
+              contentDescription = stringResource(R.string.player_pip),
+              tint = Color.White,
+            )
+          }
         }
         PlayerIconButton(
           onClick = { onUserInteraction(); onToggleFullscreen() },
@@ -464,6 +491,93 @@ fun PlayerSpeedSheet(
         }
       }
       Spacer(Modifier.height(16.dp))
+    }
+  }
+}
+
+/** Audio and subtitle tracks the file carries, as the player sees them. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlayerTracksSheet(
+  audioTracks: List<TrackChoice>,
+  subtitleTracks: List<TrackChoice>,
+  onPickAudio: (String?) -> Unit,
+  onPickSubtitle: (String?) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val sheetState = rememberModalBottomSheetState()
+  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+      Text(
+        text = stringResource(R.string.player_audio_tracks),
+        style = MaterialTheme.typography.titleMedium,
+      )
+      Spacer(Modifier.height(4.dp))
+      if (audioTracks.isEmpty()) {
+        Text(
+          text = stringResource(R.string.player_no_tracks),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      audioTracks.forEach { track ->
+        TrackRow(
+          label = track.label,
+          selected = track.selected,
+          testTag = "player_audio_track_${track.id}",
+          onClick = { onPickAudio(track.id) },
+        )
+      }
+      Spacer(Modifier.height(12.dp))
+      Text(
+        text = stringResource(R.string.player_subtitle_tracks),
+        style = MaterialTheme.typography.titleMedium,
+      )
+      Spacer(Modifier.height(4.dp))
+      TrackRow(
+        label = stringResource(R.string.player_subtitles_off),
+        selected = subtitleTracks.none { it.selected },
+        testTag = "player_subtitle_track_off",
+        onClick = { onPickSubtitle(null) },
+      )
+      subtitleTracks.forEach { track ->
+        TrackRow(
+          label = track.label,
+          selected = track.selected,
+          testTag = "player_subtitle_track_${track.id}",
+          onClick = { onPickSubtitle(track.id) },
+        )
+      }
+      Spacer(Modifier.height(16.dp))
+    }
+  }
+}
+
+/** One selectable track: its id, what to call it, and whether it is the one playing. */
+data class TrackChoice(val id: String, val label: String, val selected: Boolean)
+
+@Composable
+private fun TrackRow(
+  label: String,
+  selected: Boolean,
+  testTag: String,
+  onClick: () -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick)
+      .padding(vertical = 12.dp)
+      .testTag(testTag),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.bodyLarge,
+      modifier = Modifier.weight(1f),
+    )
+    if (selected) {
+      Icon(Icons.Default.Check, contentDescription = null)
     }
   }
 }

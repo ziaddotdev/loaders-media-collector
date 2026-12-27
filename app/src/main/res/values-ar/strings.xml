@@ -726,6 +726,12 @@
     <string name="player_volume">الصوت</string>
     <string name="player_brightness">السطوع</string>
     <string name="player_speed">سرعة التشغيل</string>
+    <string name="player_tracks">الصوت والترجمة</string>
+    <string name="player_pip">صورة داخل صورة</string>
+    <string name="player_audio_tracks">الصوت</string>
+    <string name="player_subtitle_tracks">الترجمة</string>
+    <string name="player_subtitles_off">بدون</string>
+    <string name="player_no_tracks">الملف ده فيه مسار صوت واحد.</string>
     <string name="player_play">تشغيل</string>
     <string name="player_pause">إيقاف مؤقت</string>
     <string name="player_rewind">رجوع 10 ثواني</string>

@@ -170,6 +170,12 @@ private fun PlaybackScreen(
   val positionKey = remember(media.taskId, media.uri) { "${media.taskId}|${media.uri}" }
   var playbackSpeed by remember(media.uri) { mutableStateOf(1.0f) }
   var speedSheetOpen by remember(media.uri) { mutableStateOf(false) }
+  var tracksSheetOpen by remember(media.uri) { mutableStateOf(false) }
+  var tracksSnapshot by remember(media.uri) { mutableStateOf<androidx.media3.common.Tracks?>(null) }
+  val pipAvailable = remember(context) {
+    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+      context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
+  }
   var firstFrameReady by remember(media.uri) { mutableStateOf(false) }
   var buffering by remember(media.uri) { mutableStateOf(true) }
   var resumedOnce by remember(media.uri) { mutableStateOf(false) }
@@ -227,6 +233,10 @@ private fun PlaybackScreen(
 
       override fun onIsPlayingChanged(playing: Boolean) {
         if (playing) firstFrameReady = true
+      }
+
+      override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+        tracksSnapshot = tracks
       }
     }
     player.addListener(listener)
@@ -440,6 +450,22 @@ private fun PlaybackScreen(
           speedSheetOpen = true
           controlsVisible = true
         },
+        pipAvailable = pipAvailable,
+        onEnterPip = {
+          val activity = context.findActivity()
+          if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && activity != null) {
+            runCatching {
+              activity.enterPictureInPictureMode(
+                android.app.PictureInPictureParams.Builder().build(),
+              )
+            }
+          }
+        },
+        onOpenTracks = {
+          tracksSnapshot = player.currentTracks
+          tracksSheetOpen = true
+          controlsVisible = true
+        },
         onBack = onBack,
         onTogglePlayPause = {
           if (player.isPlaying) player.pause() else player.play()
@@ -559,6 +585,25 @@ private fun PlaybackScreen(
           .fillMaxWidth()
           .align(Alignment.TopCenter)
           .testTag("player_buffering_indicator"),
+      )
+    }
+
+    if (tracksSheetOpen) {
+      val tracks = tracksSnapshot
+      PlayerTracksSheet(
+        audioTracks = tracks.toChoices(androidx.media3.common.C.TRACK_TYPE_AUDIO),
+        subtitleTracks = tracks.toChoices(androidx.media3.common.C.TRACK_TYPE_TEXT),
+        onPickAudio = { id ->
+          tracks.selectTrack(player, androidx.media3.common.C.TRACK_TYPE_AUDIO, id)
+          tracksSheetOpen = false
+          interactionTick++
+        },
+        onPickSubtitle = { id ->
+          tracks.selectTrack(player, androidx.media3.common.C.TRACK_TYPE_TEXT, id)
+          tracksSheetOpen = false
+          interactionTick++
+        },
+        onDismiss = { tracksSheetOpen = false },
       )
     }
 
@@ -1025,6 +1070,59 @@ private const val SKIP_MS = 10_000L
 private const val CONTROLS_AUTO_HIDE_MS = 3_500L
 
 /** A clock label that shows 0:00 at the start instead of an empty string. */
+/** The tracks of one type, labelled the way the file labels them. */
+private fun androidx.media3.common.Tracks?.toChoices(type: Int): List<TrackChoice> {
+  if (this == null) return emptyList()
+  val choices = mutableListOf<TrackChoice>()
+  for (group in groups) {
+    if (group.type != type) continue
+    for (index in 0 until group.length) {
+      val format = group.getTrackFormat(index)
+      val label = format.label
+        ?: format.language
+        ?: format.id
+        ?: "Track ${index + 1}"
+      choices += TrackChoice(
+        id = "${group.mediaTrackGroup.id}:$index",
+        label = label,
+        selected = group.isTrackSelected(index),
+      )
+    }
+  }
+  return choices
+}
+
+/** Turns one track type on or off: null means off for subtitles and the default for audio. */
+private fun androidx.media3.common.Tracks?.selectTrack(
+  player: Player,
+  type: Int,
+  id: String?,
+) {
+  val builder = player.trackSelectionParameters.buildUpon()
+  if (id == null) {
+    if (type == androidx.media3.common.C.TRACK_TYPE_TEXT) {
+      builder.setTrackTypeDisabled(type, true)
+    } else {
+      builder.setTrackTypeDisabled(type, false)
+    }
+    player.trackSelectionParameters = builder.build()
+    return
+  }
+  if (this == null) return
+  for (group in groups) {
+    if (group.type != type) continue
+    for (index in 0 until group.length) {
+      if ("${group.mediaTrackGroup.id}:$index" != id) continue
+      builder.setTrackTypeDisabled(type, false)
+      builder.setOverrideForType(
+        androidx.media3.common.TrackSelectionOverride(group.mediaTrackGroup, index),
+      )
+      player.trackSelectionParameters = builder.build()
+      return
+    }
+  }
+}
+
 /** Moves the player by [deltaMs], kept inside the file. */
 private fun seekBy(player: Player, deltaMs: Long) {
   val total = player.duration.takeIf { it > 0L }
