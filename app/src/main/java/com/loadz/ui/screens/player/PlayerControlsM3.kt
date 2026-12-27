@@ -37,6 +37,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Forward10
@@ -128,6 +130,8 @@ fun PlayerControlsM3(
   onToggleOrientationLock: () -> Unit,
   onRotate: () -> Unit,
   onToggleFullscreen: () -> Unit,
+  repeatMode: Int,
+  onCycleRepeat: () -> Unit,
   onOpenExternally: () -> Unit,
   onUserInteraction: () -> Unit,
   modifier: Modifier = Modifier,
@@ -452,6 +456,30 @@ fun PlayerControlsM3(
             Icons.Default.Refresh,
             contentDescription = stringResource(R.string.player_restart),
             tint = Color.White,
+          )
+        }
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onCycleRepeat() },
+          testTag = "player_repeat_button",
+        ) {
+          Icon(
+            imageVector = if (repeatMode == Player.REPEAT_MODE_ONE) {
+              Icons.Default.RepeatOne
+            } else {
+              Icons.Default.Repeat
+            },
+            contentDescription = stringResource(
+              when (repeatMode) {
+                Player.REPEAT_MODE_ONE -> R.string.player_repeat_one
+                Player.REPEAT_MODE_ALL -> R.string.player_repeat_all
+                else -> R.string.player_repeat_off
+              },
+            ),
+            // Off is dimmed, a chosen mode is the accent colour, so the state reads at a glance.
+            tint = when (repeatMode) {
+              Player.REPEAT_MODE_ONE, Player.REPEAT_MODE_ALL -> MaterialTheme.colorScheme.secondary
+              else -> Color.White.copy(alpha = 0.55f)
+            },
           )
         }
         Spacer(Modifier.weight(1f))

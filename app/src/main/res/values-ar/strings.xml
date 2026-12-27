@@ -678,6 +678,9 @@
     <string name="player_title">المشغّل</string>
     <string name="player_rotate">لف الشاشة</string>
     <string name="player_restart">إعادة من الأول</string>
+    <string name="player_repeat_off">التكرار مقفول</string>
+    <string name="player_repeat_one">تكرار الفيديو</string>
+    <string name="player_repeat_all">تكرار القائمة</string>
     <string name="player_fullscreen">شاشة كاملة</string>
     <string name="player_exit_fullscreen">الخروج من الشاشة الكاملة</string>
     <string name="player_missing_title">الملف غير موجود</string>

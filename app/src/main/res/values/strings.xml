@@ -648,6 +648,9 @@
     <string name="player_title">Player</string>
     <string name="player_rotate">Turn the screen</string>
     <string name="player_restart">Start from the beginning</string>
+    <string name="player_repeat_off">Repeat off</string>
+    <string name="player_repeat_one">Repeat this video</string>
+    <string name="player_repeat_all">Repeat the list</string>
     <string name="player_fullscreen">Full screen</string>
     <string name="player_exit_fullscreen">Exit full screen</string>
     <string name="player_missing_title">File not found</string>

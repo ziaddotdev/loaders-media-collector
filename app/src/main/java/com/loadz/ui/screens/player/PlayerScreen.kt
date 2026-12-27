@@ -187,12 +187,21 @@ private fun PlaybackScreen(
   var isPlaying by remember(media.uri) { mutableStateOf(true) }
   val noteInteraction: () -> Unit = { interactionTick++ }
 
+  val repeatStore = remember(context) { PlayerRepeatStore(context) }
+  var repeatMode by remember(media.uri) { mutableIntStateOf(repeatStore.repeatMode()) }
   val player = remember(media.uri) {
     ExoPlayer.Builder(context).build().apply {
       setMediaItem(buildMediaItem(media.uri, media.subtitleUris))
       prepare()
       playWhenReady = true
+      // Off unless the user chose otherwise: a clip that ends stays on its last frame.
+      repeatMode = repeatStore.repeatMode()
     }
+  }
+
+  LaunchedEffect(repeatMode) {
+    player.repeatMode = repeatMode
+    repeatStore.saveRepeatMode(repeatMode)
   }
 
   // A subtitle picked from the device is added to the same item without losing the position.
@@ -523,6 +532,8 @@ private fun PlaybackScreen(
           }
         },
         onToggleFullscreen = onToggleFullscreen,
+        repeatMode = repeatMode,
+        onCycleRepeat = { repeatMode = nextRepeatMode(repeatMode) },
         onOpenExternally = { noExternalPlayer = !onOpenExternally() },
         onUserInteraction = noteInteraction,
         modifier = Modifier.fillMaxSize(),
