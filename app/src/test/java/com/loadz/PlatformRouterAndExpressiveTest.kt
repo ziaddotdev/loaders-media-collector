@@ -789,9 +789,9 @@ class PlatformRouterAndExpressiveTest {
       detail = "http_403 token=supersecret",
     )
     val logged = DiagnosticsLog.formatLine(diagnostics.snapshot().entries.last())
-    assertTrue(logged.contains("PINTEREST_SIGNED_URL_EXPIRED"))
-    assertFalse(logged.contains("SECRET123"))
-    assertFalse(logged.contains("supersecret"))
+    assertTrue("entry should name the failure code: $logged", logged.contains("PINTEREST_SIGNED_URL_EXPIRED"))
+    assertFalse("signature leaked: $logged", logged.contains("SECRET123"))
+    assertFalse("token leaked: $logged", logged.contains("supersecret"))
 
     val extractor = PinterestExtractor(
       diagnosticsLog = diagnostics,
@@ -804,7 +804,10 @@ class PlatformRouterAndExpressiveTest {
       </script></body></html>
     """.trimIndent()
     val parsed = extractor.parseStructuredPinHtml("https://www.pinterest.com/pin/4455/", html)
-    assertTrue(parsed != null && parsed.formats.any { it.formatId == "pin_V_EXP" && it.ext == "mp4" })
+    assertTrue(
+      "non-mp4 CDN stream should parse: ${parsed?.formats}",
+      parsed != null && parsed.formats.any { it.formatId == "pin_V_EXP" && it.ext == "mp4" },
+    )
   }
 
   private fun pinRequest(

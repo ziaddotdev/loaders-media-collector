@@ -824,7 +824,7 @@ class LoadersPerformanceMp3AutosaveTest {
     }
 
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("format_no_audio_warning_banner").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("format_no_audio_warning_banner").performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithTag("start_download_button").assertIsNotEnabled()
     composeTestRule.onNodeWithTag("include_audio_switch").performClick()
     composeTestRule.waitForIdle()
@@ -874,15 +874,45 @@ class LoadersPerformanceMp3AutosaveTest {
   }
 
   @Test
-  fun `settings screen shows auto save toggle, MP3 selector, and live update progress`() {
+  fun `download settings screen shows auto save toggle and MP3 selector`() {
     var autoSaveValue = true
     var chosenAudioFormat = AudioOutputFormat.M4A
 
     composeTestRule.setContent {
       LoadersTheme {
-        SettingsScreenContent(
+        DownloadsSettingsContent(
           uiState = SettingsUiState(
             settings = AppSettings(autoSaveToDevice = true, audioOutputFormat = AudioOutputFormat.M4A),
+          ),
+          actions = DownloadsSettingsActions(
+            setAutoSaveToDevice = { autoSaveValue = it },
+            setAudioOutputFormat = { chosenAudioFormat = it },
+          ),
+          onNavigateBack = {},
+        )
+      }
+    }
+
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("settings_lazy_list")
+      .performScrollToNode(hasTestTag("settings_auto_save_switch"))
+    composeTestRule.onNodeWithTag("settings_auto_save_switch").performClick()
+    composeTestRule.waitForIdle()
+    assertFalse(autoSaveValue)
+
+    composeTestRule.onNodeWithTag("settings_lazy_list")
+      .performScrollToNode(hasTestTag("settings_audio_format_mp3"))
+    composeTestRule.onNodeWithTag("settings_audio_format_mp3").performClick()
+    composeTestRule.waitForIdle()
+    assertEquals(AudioOutputFormat.MP3, chosenAudioFormat)
+  }
+
+  @Test
+  fun `updates settings screen shows live update progress`() {
+    composeTestRule.setContent {
+      LoadersTheme {
+        UpdatesSettingsContent(
+          uiState = SettingsUiState(
             updates = SimpleUpdateUiState(
               status = SimpleUpdateStatus.UPDATING,
               progress = UpdateProgressState(
@@ -894,40 +924,13 @@ class LoadersPerformanceMp3AutosaveTest {
               ),
             ),
           ),
-          onSetTheme = {},
-          onSetLanguage = {},
-          onSetSaveLocation = {},
-          onPickCustomFolder = {},
-          onSetDefaultQuality = {},
-          onSetPreferredContainer = {},
-          onSetWifiOnlyDownloads = {},
-          onSetConcurrentDownloads = {},
-          onSetNotifications = {},
-          onSetCleanupTemp = {},
-          onSetWifiOnlyUpdates = {},
-          onSetAutoCheckUpdates = {},
-          onPrimaryUpdateAction = {},
-          onConfirmRollback = {},
-          onDismissAutoRollbackNotice = {},
-          onNavigateToLicenses = {},
-          onSetAudioOutputFormat = { chosenAudioFormat = it },
-          onSetAutoSaveToDevice = { autoSaveValue = it },
+          actions = UpdatesSettingsActions(),
+          onNavigateBack = {},
         )
       }
     }
 
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("settings_lazy_list")
-      .performScrollToNode(hasTestTag("settings_auto_save_switch"))
-    composeTestRule.onNodeWithTag("settings_auto_save_switch").performClick()
-    composeTestRule.waitForIdle()
-    assertFalse(autoSaveValue)
-    composeTestRule.onNodeWithTag("settings_lazy_list")
-      .performScrollToNode(hasTestTag("settings_audio_format_mp3"))
-    composeTestRule.onNodeWithTag("settings_audio_format_mp3").performClick()
-    composeTestRule.waitForIdle()
-    assertEquals(AudioOutputFormat.MP3, chosenAudioFormat)
-
     composeTestRule.onNodeWithTag("settings_lazy_list")
       .performScrollToNode(hasTestTag("settings_update_progress_section"))
     composeTestRule.onNodeWithTag("settings_update_progress_section").assertIsDisplayed()

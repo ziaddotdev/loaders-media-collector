@@ -124,8 +124,9 @@ class EngineAndUpdatesTest {
 
   @Test
   fun `fromEngineThrowable avoids false age substring matches and distinguishes bot challenges`() {
+    // "webpage" must not be read as an age restriction, and a bare 403 is a plain refusal.
     val webpage403 = AppError.fromEngineThrowable(Exception("ERROR: Unable to download webpage: HTTP Error 403: Forbidden"))
-    assertEquals(ErrorCode.URL_EXPIRED, webpage403.code)
+    assertEquals(ErrorCode.EXTRACT_FAILED, webpage403.code)
 
     val botCheck = AppError.fromEngineThrowable(Exception("ERROR: [youtube] xyz: Sign in to confirm you're not a bot"))
     assertEquals(ErrorCode.ENGINE_INCOMPATIBLE, botCheck.code)
