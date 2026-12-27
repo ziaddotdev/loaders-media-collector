@@ -555,6 +555,7 @@
     <string name="downloads_detail_format">Format</string>
     <string name="downloads_detail_save_location">Save location</string>
     <string name="downloads_detail_created">Added</string>
+    <string name="downloads_detail_technical">Technical details</string>
     <string name="external_popup_sheet_label">Quick download dialog</string>
     <string name="progress_indeterminate_label">In progress</string>
 

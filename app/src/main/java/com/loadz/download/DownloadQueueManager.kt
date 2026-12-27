@@ -1519,14 +1519,14 @@ class DownloadQueueManager(
     val detail = redactedDetail?.trim()?.takeIf {
       it.isNotEmpty() && !it.equals(error.code.name, ignoreCase = true)
     }
-    val combinedMessage = if (detail != null) "$baseMessage\n($detail)" else baseMessage
     downloadRepository.upsert(
       task.copy(
         status = DownloadStatus.FAILED,
         speedBytesPerSecond = null,
         etaSeconds = null,
         lastErrorCode = error.code.name,
-        lastErrorMessage = combinedMessage,
+        lastErrorMessage = baseMessage,
+        lastErrorDetail = detail,
         updatedAt = System.currentTimeMillis(),
       ),
     )

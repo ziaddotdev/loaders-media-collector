@@ -98,6 +98,8 @@ import com.loadz.core.Formatters
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
 import com.loadz.domain.model.PlaylistProgressSummary
+import com.loadz.domain.model.technicalErrorMessage
+import com.loadz.domain.model.userFacingErrorMessage
 import com.loadz.media.MediaStoreSaver
 import com.loadz.ui.components.DeleteTaskConfirmationDialog
 import com.loadz.ui.components.DownloadStatusBadge
@@ -107,8 +109,10 @@ import com.loadz.ui.components.LoadersEmptyState
 import com.loadz.ui.components.LoadersFailureCard
 import com.loadz.ui.components.LoadersMotionSpecs
 import com.loadz.ui.components.LoadersSearchField
+import com.loadz.ui.components.LoadersSkeletonTaskCard
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTooltipIconButton
+import com.loadz.ui.components.bidiIsolateLtr
 import com.loadz.ui.components.LoadersTopBar
 import com.loadz.ui.components.LoadersWindowSizeClass
 import com.loadz.ui.components.friendlyPlatformDisplayName
@@ -786,7 +790,18 @@ private fun DownloadsListPane(
     }
   }
 
-  if (uiState.tasks.isEmpty() && visiblePlaylists.isEmpty()) {
+  if (uiState.isLoading && uiState.tasks.isEmpty() && visiblePlaylists.isEmpty()) {
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(horizontal = LoadersSpacing.md, vertical = LoadersSpacing.xs),
+      verticalArrangement = Arrangement.spacedBy(LoadersSpacing.sm),
+    ) {
+      repeat(3) {
+        LoadersSkeletonTaskCard(modifier = Modifier.testTag("downloads_skeleton_$it"))
+      }
+    }
+  } else if (uiState.tasks.isEmpty() && visiblePlaylists.isEmpty()) {
     val isSearchEmpty = uiState.searchQuery.isNotBlank() && uiState.filterMatchCountBeforeSearch > 0
     val emptyIcon = when {
       isSearchEmpty -> Icons.Default.SearchOff
@@ -916,7 +931,7 @@ fun TaskDetailContent(
 
     DetailMetaRow(
       label = stringResource(R.string.downloads_detail_source),
-      value = "$platformName · ${task.sourceUrl}",
+      value = "$platformName · ${bidiIsolateLtr(task.sourceUrl)}",
     )
     DetailMetaRow(
       label = stringResource(R.string.downloads_detail_format),
@@ -934,15 +949,24 @@ fun TaskDetailContent(
     if (!savedLocationText.isNullOrBlank()) {
       DetailMetaRow(
         label = stringResource(R.string.downloads_detail_save_location),
-        value = savedLocationText,
+        value = bidiIsolateLtr(savedLocationText),
       )
     }
 
-    if (!task.lastErrorMessage.isNullOrBlank() &&
+    // The engine's own words live here, never on the card.
+    val technicalDetail = task.technicalErrorMessage
+    if (!technicalDetail.isNullOrBlank()) {
+      DetailMetaRow(
+        label = stringResource(R.string.downloads_detail_technical),
+        value = bidiIsolateLtr(technicalDetail),
+      )
+    }
+
+    if (!task.userFacingErrorMessage.isNullOrBlank() &&
       (task.status == DownloadStatus.FAILED || task.status == DownloadStatus.RESUME_UNSUPPORTED)
     ) {
       LoadersFailureCard(
-        reason = task.lastErrorMessage,
+        reason = task.userFacingErrorMessage,
         onRetry = { onRetry(task.id) },
       )
     }

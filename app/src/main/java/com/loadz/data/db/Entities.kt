@@ -37,6 +37,7 @@ data class DownloadTaskEntity(
   val updatedAt: Long,
   val lastErrorCode: String?,
   val lastErrorMessage: String?,
+  val lastErrorDetail: String? = null,
   val expectsAudio: Boolean = true,
   val preset: String = "BEST_AVAILABLE",
   val audioOutputFormat: String = "M4A",

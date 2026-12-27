@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.loadz.BuildConfig
 import com.loadz.data.repository.DownloadRepository
 import com.loadz.domain.model.DownloadStatus
+import com.loadz.domain.model.technicalErrorMessage
 import com.loadz.support.SupportFormClient
 import com.loadz.support.SupportReportBuilder
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,7 +72,9 @@ class SupportViewModel(
           _uiState.update {
             it.copy(
               errorCodeName = lastFailure.lastErrorCode,
-              errorHttpStatus = SupportReportBuilder.httpStatusFrom(lastFailure.lastErrorMessage),
+              errorHttpStatus = SupportReportBuilder.httpStatusFrom(
+                lastFailure.technicalErrorMessage ?: lastFailure.lastErrorMessage,
+              ),
             )
           }
         }

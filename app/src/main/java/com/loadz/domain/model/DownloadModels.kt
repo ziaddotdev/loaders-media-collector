@@ -220,6 +220,8 @@ data class DownloadTaskRecord(
   val updatedAt: Long,
   val lastErrorCode: String?,
   val lastErrorMessage: String?,
+  /** The engine's own words about the failure: shown on the details screen only. */
+  val lastErrorDetail: String? = null,
   val expectsAudio: Boolean = true,
   val preset: QualityPreset = QualityPreset.BEST_AVAILABLE,
   val audioOutputFormat: AudioOutputFormat = AudioOutputFormat.M4A,
@@ -243,3 +245,20 @@ data class EngineInfo(
   val jsRuntimeInfo: String,
   val initError: String? = null,
 )
+
+/** The plain, localized sentence a card shows. Older rows kept the technical detail in parentheses. */
+val DownloadTaskRecord.userFacingErrorMessage: String?
+  get() = lastErrorMessage
+    ?.substringBefore("\n(")
+    ?.trim()
+    ?.takeIf { it.isNotBlank() }
+
+/** The engine's technical detail: the stored field, or the parenthesised tail of an older row. */
+val DownloadTaskRecord.technicalErrorMessage: String?
+  get() = lastErrorDetail?.takeIf { it.isNotBlank() }
+    ?: lastErrorMessage
+      ?.takeIf { it.contains("\n(") }
+      ?.substringAfter("\n(")
+      ?.trim()
+      ?.removeSurrounding("(", ")")
+      ?.takeIf { it.isNotBlank() }

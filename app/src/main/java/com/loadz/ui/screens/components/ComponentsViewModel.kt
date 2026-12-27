@@ -172,10 +172,7 @@ class ComponentsViewModel(
     messageState.value = null
   }
 
-  private fun formatError(t: Throwable?): String {
-    return if (t is AppError) t.userMessage(appContext)
-    else t?.message ?: appContext.getString(R.string.error_update_check_failed)
-  }
+  private fun formatError(t: Throwable?): String = AppError.localizedMessage(appContext, t)
 
   class Factory(
     private val appContext: Context,

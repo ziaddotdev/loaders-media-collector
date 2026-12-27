@@ -251,7 +251,7 @@ class ExternalShareViewModel(
         val result = queueManager.enqueueDownload(ready.mediaInfo, selection, preset)
         if (result.isFailure) {
           val err = result.exceptionOrNull()
-          val msg = if (err is AppError) err.userMessage(appContext) else err?.message
+          val msg = AppError.localizedMessage(appContext, err)
           contentState.value = ExternalSharePopupContentState.Error(
             message = msg ?: appContext.getString(R.string.error_extract_failed),
             retryUrl = ready.url,
@@ -338,7 +338,7 @@ class ExternalShareViewModel(
           if (res.isSuccess) {
             savedCount++
           } else if (firstError == null) {
-            firstError = res.exceptionOrNull()?.message
+            firstError = AppError.localizedMessage(appContext, res.exceptionOrNull())
           }
         }
       }

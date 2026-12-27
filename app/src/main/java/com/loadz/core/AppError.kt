@@ -60,6 +60,15 @@ data class AppError(
   }
 
   companion object {
+    /**
+     * A throwable's own words, mapped to the app's localized sentence. Nothing raw ever reaches a
+     * screen: an unknown failure reads as the app's own extract-failed line.
+     */
+    fun localizedMessage(context: Context, throwable: Throwable?): String {
+      (throwable as? AppError)?.let { return it.userMessage(context) }
+      return fromEngineThrowable(throwable ?: Exception("unknown failure")).userMessage(context)
+    }
+
     private val AGE_RESTRICTED_REGEX =
       Regex("""\b(age[- ]?restricted|confirm your age|inappropriate for some users)\b""", RegexOption.IGNORE_CASE)
 

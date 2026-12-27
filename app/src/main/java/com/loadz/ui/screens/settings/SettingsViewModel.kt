@@ -330,8 +330,7 @@ class SettingsViewModel(
       runCatching { downloadEngine.refreshYtDlpVersion() }
       messageState.value = appContext.getString(R.string.settings_rollback_success)
     } else {
-      messageState.value = res.exceptionOrNull()?.message
-        ?: appContext.getString(R.string.error_update_check_failed)
+      messageState.value = AppError.localizedMessage(appContext, res.exceptionOrNull())
     }
   }
 

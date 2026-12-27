@@ -576,6 +576,7 @@
     <string name="downloads_detail_format">الصيغة</string>
     <string name="downloads_detail_save_location">مكان الحفظ</string>
     <string name="downloads_detail_created">أُضيف في</string>
+    <string name="downloads_detail_technical">تفاصيل تقنية</string>
     <string name="external_popup_sheet_label">نافذة التنزيل السريع</string>
     <string name="progress_indeterminate_label">قيد التنفيذ</string>
 

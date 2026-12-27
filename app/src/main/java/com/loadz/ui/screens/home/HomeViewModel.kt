@@ -84,6 +84,8 @@ data class HomeUiState(
   val sharedLocalMedia: SharedLocalMediaUiState? = null,
   val updates: SimpleUpdateUiState = SimpleUpdateUiState(),
   val supportedAudioFormats: Set<AudioOutputFormat> = setOf(AudioOutputFormat.MP3, AudioOutputFormat.M4A),
+  /** True until the first read of the database lands, so the list can show placeholders. */
+  val isLoading: Boolean = true,
 )
 
 class HomeViewModel(
@@ -230,6 +232,7 @@ class HomeViewModel(
         progress = if (updateStatus == SimpleUpdateStatus.UPDATING) updateProgress else UpdateProgressState(),
       ),
       supportedAudioFormats = supportedAudioFormats,
+      isLoading = false,
     )
   }.stateIn(
     scope = viewModelScope,
@@ -384,7 +387,7 @@ class HomeViewModel(
           if (res.isSuccess) {
             savedCount++
           } else if (firstError == null) {
-            firstError = res.exceptionOrNull()?.message
+            firstError = AppError.localizedMessage(appContext, res.exceptionOrNull())
           }
         }
       }
@@ -538,7 +541,7 @@ class HomeViewModel(
       val result = queueManager.enqueueDownload(media, selection, preset, subtitleOptions)
       if (result.isFailure) {
         val err = result.exceptionOrNull()
-        val msg = if (err is AppError) err.userMessage(appContext) else err?.message
+        val msg = AppError.localizedMessage(appContext, err)
         errorState.value = msg
         analysisPhaseState.value = AnalyzerPhase.Failed
       } else {
@@ -571,7 +574,7 @@ class HomeViewModel(
       )
       if (result.isFailure) {
         val err = result.exceptionOrNull()
-        val msg = if (err is AppError) err.userMessage(appContext) else err?.message
+        val msg = AppError.localizedMessage(appContext, err)
         errorState.value = msg
         analysisPhaseState.value = AnalyzerPhase.Failed
       } else {

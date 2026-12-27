@@ -48,6 +48,8 @@ data class DownloadsUiState(
   val missingFileIds: Set<String> = emptySet(),
   val isPreparingShare: Boolean = false,
   val actionMessage: String? = null,
+  /** True until the first read of the database lands, so the list can show placeholders. */
+  val isLoading: Boolean = true,
 )
 
 class DownloadsViewModel(
@@ -137,6 +139,7 @@ class DownloadsViewModel(
       missingFileIds = controls.missingIds.intersect(completedIds),
       isPreparingShare = preparingShare,
       actionMessage = message,
+      isLoading = false,
     )
   }.stateIn(
     scope = viewModelScope,

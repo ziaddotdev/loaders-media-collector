@@ -95,6 +95,7 @@ import com.loadz.ui.components.LoadersHeroCard
 import com.loadz.ui.components.LoadersMotionSpecs
 import com.loadz.ui.components.LoadersPrimaryButton
 import com.loadz.ui.components.LoadersSectionHeader
+import com.loadz.ui.components.LoadersSkeletonTaskCard
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTooltipIconButton
 import com.loadz.ui.components.LoadersWordmark
@@ -434,8 +435,15 @@ fun HomeScreenContent(
           }
         }
 
-        // Active downloads (capped at 3) or calm empty state
-        if (uiState.activeTasks.isNotEmpty()) {
+        // Active downloads (capped at 3), a placeholder while the list loads, or a calm empty state
+        if (uiState.isLoading && uiState.activeTasks.isEmpty()) {
+          item(key = "active_header_skeleton") {
+            LoadersSectionHeader(title = stringResource(R.string.home_active_downloads_title))
+          }
+          items(2) { index ->
+            LoadersSkeletonTaskCard(modifier = Modifier.testTag("home_skeleton_$index"))
+          }
+        } else if (uiState.activeTasks.isNotEmpty()) {
           item(key = "active_header") {
             LoadersSectionHeader(
               title = stringResource(R.string.home_active_downloads_title),
