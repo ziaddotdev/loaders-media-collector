@@ -776,7 +776,7 @@ fun FormatSelectionSheetContent(
           ) {
             if (sourceKbpsForUpscale != null && targetUpscaleKbps != null) {
               Surface(
-                color = MaterialTheme.accentContentContainer.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier
                   .fillMaxWidth()

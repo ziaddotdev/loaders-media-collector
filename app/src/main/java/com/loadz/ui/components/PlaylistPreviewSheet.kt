@@ -172,7 +172,7 @@ fun PlaylistPreviewSheetContent(
     ) {
       Surface(
         shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.accentContentContainer,
+        color = MaterialTheme.colorScheme.secondaryContainer,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         modifier = Modifier.size(40.dp),

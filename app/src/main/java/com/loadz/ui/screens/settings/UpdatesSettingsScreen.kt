@@ -120,7 +120,7 @@ fun UpdatesSettingsScreen(
             exit = loadersShrinkExit(reduceMotion),
           ) {
             Surface(
-              color = MaterialTheme.accentContentContainer,
+              color = MaterialTheme.colorScheme.secondaryContainer,
               shape = MaterialTheme.shapes.small,
               tonalElevation = 0.dp,
               shadowElevation = 0.dp,

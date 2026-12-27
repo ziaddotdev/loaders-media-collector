@@ -763,7 +763,7 @@ private fun HomeScreenPreview() {
 private fun AppUpdateHomeBanner(versionName: String, onOpen: () -> Unit) {
   Surface(
     shape = MaterialTheme.shapes.large,
-    color = MaterialTheme.accentContentContainer,
+    color = MaterialTheme.colorScheme.secondaryContainer,
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
     modifier = Modifier

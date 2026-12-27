@@ -655,7 +655,7 @@ fun ExternalSharePopupContent(
         ) {
           LoadersWordmark(modifier = Modifier.weight(1f))
           Surface(
-            color = MaterialTheme.accentContentContainer,
+            color = MaterialTheme.colorScheme.secondaryContainer,
             shape = PillShape,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,

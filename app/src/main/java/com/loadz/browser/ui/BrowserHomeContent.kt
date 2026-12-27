@@ -94,7 +94,7 @@ fun BrowserHomeContent(
       if (isIncognito) {
         item {
           Surface(
-            color = MaterialTheme.accentContentContainer.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
             shape = MaterialTheme.shapes.large,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
