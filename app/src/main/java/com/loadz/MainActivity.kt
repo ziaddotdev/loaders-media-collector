@@ -130,6 +130,7 @@ import com.loadz.ui.theme.LoadersTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalDensity
 
 @VisibleForTesting
 internal fun shouldShowLegacyBrandingOverlay(sdkInt: Int, isAppReady: Boolean): Boolean {
