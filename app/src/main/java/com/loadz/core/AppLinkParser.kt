@@ -126,7 +126,11 @@ object AppLinkParser {
     fun addIfSafeContentUri(uri: Uri?) {
       if (uri == null || result.size >= MAX_SHARED_VIDEO_COUNT) return
       val raw = uri.toString().trim()
-      if (raw.isEmpty() || BrowserUrlPolicy.isBlockedDangerousScheme(raw)) return
+      if (raw.isEmpty()) return
+      // The web-URL blocklist must not be applied here: it lists "content" as a scheme the browser
+      // refuses to navigate, which is right for a typed address and wrong for a shared gallery
+      // video. The check below already narrows this to content:// with a real authority, so
+      // file://, data: and the rest never get through.
       if (!uri.scheme.equals("content", ignoreCase = true)) return
       if (uri.authority.isNullOrBlank()) return
       if (seen.add(raw)) {
