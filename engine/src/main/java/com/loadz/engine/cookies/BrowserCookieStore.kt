@@ -3,6 +3,7 @@ package com.loadz.engine.cookies
 import android.content.Context
 import android.net.Uri
 import com.loadz.core.DiagnosticsLog
+import com.loadz.engine.process.CookieProvider
 import java.io.File
 import java.util.Locale
 
@@ -20,7 +21,7 @@ import java.util.Locale
 class BrowserCookieStore(
   private val appContext: Context,
   private val diagnosticsLog: DiagnosticsLog,
-) {
+) : CookieProvider {
 
   fun cookiesDir(): File = File(appContext.filesDir, COOKIES_DIR).apply { mkdirs() }
 
@@ -57,7 +58,7 @@ class BrowserCookieStore(
    * The cookie file to hand to yt-dlp for [url], or null when the browser never held cookies for it.
    * A link on a subdomain uses the file of the site it belongs to.
    */
-  fun cookieFileForUrl(url: String): File? {
+  override fun cookieFileForUrl(url: String): File? {
     val host = hostOf(url) ?: return null
     for (candidate in NetscapeCookies.candidateHosts(host)) {
       val file = cookieFileForHost(candidate)
@@ -77,12 +78,12 @@ class BrowserCookieStore(
   }
 
   /** The user agent the in-app browser used, so yt-dlp looks like the browser that signed in. */
-  fun browserUserAgent(): String? =
+  override fun browserUserAgent(): String? =
     runCatching { userAgentFile().takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() } }
       .getOrNull()
 
   /** Drops cookie files that no longer hold a cookie or that nobody refreshed for [maxAgeDays]. */
-  fun purgeStale(maxAgeDays: Long = MAX_AGE_DAYS): Int {
+  override fun purgeStale(maxAgeDays: Long = MAX_AGE_DAYS): Int {
     val now = System.currentTimeMillis()
     var removed = 0
     cookiesDir().listFiles()?.forEach { file ->

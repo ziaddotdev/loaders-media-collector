@@ -19,6 +19,12 @@ interface YtDlpProcess {
   /** Starts the extractor and FFmpeg. Throws when the engine cannot start at all. */
   fun initialize()
 
+  /**
+   * Starts FFmpeg on its own. The merger runs the binary directly and only needs this half; it is
+   * separate so a merge never depends on the extractor having started first.
+   */
+  fun initializeFfmpeg()
+
   /** The version of the yt-dlp binary that is actually on disk, or null when it cannot be read. */
   fun version(): String?
 

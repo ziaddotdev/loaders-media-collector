@@ -1,6 +1,5 @@
 package com.loadz.media
 
-import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
@@ -19,24 +18,26 @@ import com.loadz.domain.model.AudioOutputFormat
 import com.loadz.domain.model.AudioSampleRate
 import com.loadz.domain.model.FailurePhase
 import com.loadz.domain.updates.UpdateFailureStore
+import com.loadz.engine.EnginePaths
+import com.loadz.engine.process.YtDlpProcess
 import com.yausername.ffmpeg.FFmpeg
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 class FfmpegMediaMerger(
-  context: Context,
+  private val process: YtDlpProcess,
+  private val paths: EnginePaths,
   private val diagnosticsLog: DiagnosticsLog,
   private val updateFailureStore: UpdateFailureStore? = null,
 ) : MediaMerger {
 
-  private val appContext = context.applicationContext
   private val json = Json { ignoreUnknownKeys = true }
   @Volatile private var cachedSupportedAudioFormats: Set<AudioOutputFormat>? = null
 
@@ -294,8 +295,8 @@ class FfmpegMediaMerger(
   }
 
   private fun probeFfmpegEncodersOutput(): String? {
-    runCatching { FFmpeg.getInstance().init(appContext) }
-    val ffmpegBin = File(appContext.applicationInfo.nativeLibraryDir, "libffmpeg.so")
+    runCatching { process.initializeFfmpeg() }
+    val ffmpegBin = paths.ffmpegBinary
     if (!ffmpegBin.exists()) return null
     return runCatching {
       val pb = ProcessBuilder(ffmpegBin.absolutePath, "-hide_banner", "-encoders")
@@ -536,8 +537,8 @@ class FfmpegMediaMerger(
     outputFile: File,
     transcodeAudioToAac: Boolean,
   ): Result<File> {
-    runCatching { FFmpeg.getInstance().init(appContext) }
-    val ffmpegBin = File(appContext.applicationInfo.nativeLibraryDir, "libffmpeg.so")
+    runCatching { process.initializeFfmpeg() }
+    val ffmpegBin = paths.ffmpegBinary
     if (!ffmpegBin.exists()) {
       return Result.failure(AppError(ErrorCode.MERGE_FAILED, "FFmpeg binary unavailable"))
     }
@@ -585,8 +586,8 @@ class FfmpegMediaMerger(
     hasAudio: Boolean,
     copyAudio: Boolean,
   ): Result<File> {
-    runCatching { FFmpeg.getInstance().init(appContext) }
-    val ffmpegBin = File(appContext.applicationInfo.nativeLibraryDir, "libffmpeg.so")
+    runCatching { process.initializeFfmpeg() }
+    val ffmpegBin = paths.ffmpegBinary
     if (!ffmpegBin.exists()) {
       return Result.failure(AppError(ErrorCode.MERGE_FAILED, "FFmpeg binary unavailable"))
     }
@@ -641,7 +642,7 @@ class FfmpegMediaMerger(
   private fun transcodeVideoTrackToH264(videoFile: File, outputFile: File): Result<File> {
     val ffmpegH264Args = detectFfmpegH264EncoderArgs()
     if (ffmpegH264Args != null) {
-      val ffmpegBin = File(appContext.applicationInfo.nativeLibraryDir, "libffmpeg.so")
+      val ffmpegBin = paths.ffmpegBinary
       if (ffmpegBin.exists()) {
         val tempOut = File(outputFile.parentFile, "${outputFile.nameWithoutExtension}.vh264.tmp.mp4")
         if (tempOut.exists()) tempOut.delete()
@@ -675,7 +676,7 @@ class FfmpegMediaMerger(
   ): Result<File> {
     val ffmpegH264Args = detectFfmpegH264EncoderArgs()
       ?: return Result.failure(AppError(ErrorCode.MERGE_FAILED, "No H.264 encoder in FFmpeg"))
-    val ffmpegBin = File(appContext.applicationInfo.nativeLibraryDir, "libffmpeg.so")
+    val ffmpegBin = paths.ffmpegBinary
     if (!ffmpegBin.exists()) {
       return Result.failure(AppError(ErrorCode.MERGE_FAILED, "FFmpeg binary unavailable"))
     }
@@ -891,8 +892,8 @@ class FfmpegMediaMerger(
     outputFile: File,
     codecArgs: List<String>,
   ): Result<File> {
-    runCatching { FFmpeg.getInstance().init(appContext) }
-    val ffmpegBin = File(appContext.applicationInfo.nativeLibraryDir, "libffmpeg.so")
+    runCatching { process.initializeFfmpeg() }
+    val ffmpegBin = paths.ffmpegBinary
     if (!ffmpegBin.exists()) {
       return Result.failure(AppError(ErrorCode.MERGE_FAILED, "FFmpeg binary unavailable"))
     }
@@ -1090,8 +1091,8 @@ class FfmpegMediaMerger(
   }
 
   private fun inspectWithFfprobe(file: File): MediaInspectionResult? {
-    runCatching { FFmpeg.getInstance().init(appContext) }
-    val ffprobeBin = File(appContext.applicationInfo.nativeLibraryDir, "libffprobe.so")
+    runCatching { process.initializeFfmpeg() }
+    val ffprobeBin = paths.ffprobeBinary
     if (!ffprobeBin.exists()) return null
 
     return runCatching {
@@ -1174,12 +1175,12 @@ class FfmpegMediaMerger(
   }
 
   private fun buildLdLibraryPath(): String {
-    val packagesDir = File(appContext.noBackupFilesDir, "youtubedl-android/packages")
+    val packagesDir = paths.packagesDir
     return listOf(
       File(packagesDir, "ffmpeg/usr/lib").absolutePath,
       File(packagesDir, "python/usr/lib").absolutePath,
       File(packagesDir, "aria2c/usr/lib").absolutePath,
-      appContext.applicationInfo.nativeLibraryDir,
+      paths.nativeLibraryDir.absolutePath,
     ).joinToString(":")
   }
 

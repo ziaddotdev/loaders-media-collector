@@ -42,11 +42,16 @@ class EnginePlaylistGuardTest {
     }
   }
 
-  private fun engine(): YtDlpDownloadEngine = YtDlpDownloadEngine(
-    ApplicationProvider.getApplicationContext(),
-    DiagnosticsLog(),
-    unusedMerger,
-  )
+  private fun engine(): YtDlpDownloadEngine {
+    val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+    val diagnostics = DiagnosticsLog()
+    return YtDlpDownloadEngine(
+      process = testEngineProcess(context),
+      cookieStore = testCookieProvider(context, diagnostics),
+      diagnosticsLog = diagnostics,
+      mediaMerger = unusedMerger,
+    )
+  }
 
   private fun DownloadRequest.commandLine(): List<String> = engine().buildDownloadRequest(
     request = this,

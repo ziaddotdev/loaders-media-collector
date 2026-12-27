@@ -22,6 +22,10 @@ class AndroidYtDlpProcess(context: Context) : YtDlpProcess {
     FFmpeg.getInstance().init(appContext)
   }
 
+  override fun initializeFfmpeg() {
+    FFmpeg.getInstance().init(appContext)
+  }
+
   override fun version(): String? =
     runCatching { YoutubeDL.getInstance().version(appContext) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
 

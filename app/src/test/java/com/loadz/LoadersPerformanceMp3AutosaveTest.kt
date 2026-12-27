@@ -118,10 +118,12 @@ class LoadersPerformanceMp3AutosaveTest {
     val gate = CompletableDeferred<Unit>()
     val secondBatchGate = CompletableDeferred<Unit>()
 
+    val engineDiagnostics = DiagnosticsLog()
     val engine = YtDlpDownloadEngine(
-      context = context,
-      diagnosticsLog = DiagnosticsLog(),
-      mediaMerger = FfmpegMediaMerger(context, DiagnosticsLog()),
+      process = testEngineProcess(context),
+      cookieStore = testCookieProvider(context, engineDiagnostics),
+      diagnosticsLog = engineDiagnostics,
+      mediaMerger = FfmpegMediaMerger(testEngineProcess(context), testEnginePaths(context), DiagnosticsLog()),
       extractExecutorOverride = { url ->
         val n = calls.incrementAndGet()
         if (n == 1) gate.await() else secondBatchGate.await()
@@ -221,7 +223,7 @@ class LoadersPerformanceMp3AutosaveTest {
   fun `format selection and media rules handle MP3 encoding vs M4A and silent video policy`() = runBlocking {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val diagnostics = DiagnosticsLog()
-    val merger = FfmpegMediaMerger(context, diagnostics)
+    val merger = FfmpegMediaMerger(testEngineProcess(context), testEnginePaths(context), diagnostics)
 
     // 1. Silent video-only source (like Pinterest GIF/video without audio)
     val silentFormats = listOf(
@@ -290,7 +292,12 @@ class LoadersPerformanceMp3AutosaveTest {
         override suspend fun inspect(file: File) = MediaInspectionResult(true, false, true, 90_000L, "audio/mp4", null, null)
         override suspend fun cleanupTemporaryFiles(taskTempDir: File) {}
       }
-      val engine = YtDlpDownloadEngine(context, diagnostics, failingMp3Merger)
+      val engine = YtDlpDownloadEngine(
+        process = testEngineProcess(context),
+        cookieStore = testCookieProvider(context, diagnostics),
+        diagnosticsLog = diagnostics,
+        mediaMerger = failingMp3Merger,
+      )
       val mp3Req = DownloadRequest(
         taskId = "t-mp3-fail",
         sourceUrl = "https://example.org/song",
@@ -1068,7 +1075,7 @@ class LoadersPerformanceMp3AutosaveTest {
   @Test
   fun `ffmpeg audio args honor bitrate sample rate channels and original stream copy`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val merger = FfmpegMediaMerger(context, DiagnosticsLog())
+    val merger = FfmpegMediaMerger(testEngineProcess(context), testEnginePaths(context), DiagnosticsLog())
 
     val copyArgs = merger.buildAudioCodecArgs(
       targetExt = "m4a",

@@ -1,6 +1,5 @@
 package com.loadz.engine
 
-import android.content.Context
 import android.os.SystemClock
 import com.loadz.core.AppError
 import com.loadz.core.DiagnosticsLog
@@ -23,13 +22,21 @@ import com.loadz.domain.model.PlaylistInfoResult
 import com.loadz.domain.model.SubtitleMode
 import com.loadz.engine.CancelledSignalException
 import com.loadz.engine.PausedSignalException
-import com.loadz.engine.cookies.BrowserCookieStore
 import com.loadz.engine.UrlNormalizer
 import com.loadz.engine.cookies.NetscapeCookies
+import com.loadz.engine.process.CookieProvider
+import com.loadz.engine.process.YtDlpProcess
 import com.loadz.engine.routing.PlatformRouter
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
+import java.io.File
+import java.net.URI
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -44,24 +51,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.net.URI
-import java.util.Locale
-import kotlin.random.Random
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 
 class YtDlpDownloadEngine(
-  context: Context,
+  private val process: YtDlpProcess,
+  private val cookieStore: CookieProvider,
   private val diagnosticsLog: DiagnosticsLog,
   private val mediaMerger: MediaMerger,
   private val extractExecutorOverride: (suspend (String) -> MediaInfoResult)? = null,
   private val bundledRestorer: BundledYtDlpRestorer? = null,
 ) : DownloadEngine {
 
-  private val appContext = context.applicationContext
-  private val cookieStore = BrowserCookieStore(appContext, diagnosticsLog)
 
   @Volatile private var cookiePurgeDone = false
   private val initMutex = Mutex()
@@ -105,8 +104,7 @@ class YtDlpDownloadEngine(
 
   private fun runInitAttempt() {
     try {
-      YoutubeDL.getInstance().init(appContext)
-      FFmpeg.getInstance().init(appContext)
+      process.initialize()
       initialized = true
       initErrorMessage = null
       cachedYtDlpVersion = resolveYtDlpVersion()
@@ -139,7 +137,7 @@ class YtDlpDownloadEngine(
       initialize()
     } else {
       if (initialized) {
-        val currentDirect = runCatching { YoutubeDL.getInstance().version(appContext) }
+        val currentDirect = runCatching { process.version() }
           .getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
         if (currentDirect != null) {
           cachedYtDlpVersion = currentDirect
@@ -155,7 +153,7 @@ class YtDlpDownloadEngine(
     val info = initialize()
     if (!info.isInitialized) return@withContext null
     val probed = probeYtDlpVersionCli()
-      ?: runCatching { YoutubeDL.getInstance().version(appContext) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+      ?: runCatching { process.version() }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
     if (probed != null) {
       cachedYtDlpVersion = probed
     }
@@ -165,9 +163,9 @@ class YtDlpDownloadEngine(
   override fun getCachedYtDlpVersion(): String? = cachedYtDlpVersion
 
   private fun resolveYtDlpVersion(): String? {
-    val direct = runCatching { YoutubeDL.getInstance().version(appContext) }.getOrNull()
+    val direct = runCatching { process.version() }.getOrNull()
       ?.trim()?.takeIf { it.isNotEmpty() }
-      ?: runCatching { YoutubeDL.getInstance().versionName(appContext) }.getOrNull()
+      ?: runCatching { process.versionName() }.getOrNull()
         ?.trim()?.takeIf { it.isNotEmpty() }
     if (direct != null) return direct
     return probeYtDlpVersionCli()
@@ -835,7 +833,7 @@ class YtDlpDownloadEngine(
     }
   }
 
-  private fun ytDlpCacheDir(): File = File(appContext.cacheDir, "ytdlp_cache").apply { mkdirs() }
+  private fun ytDlpCacheDir(): File = process.cacheDirectory.apply { mkdirs() }
 
   private fun runDownloadAttempt(
     request: DownloadRequest,
