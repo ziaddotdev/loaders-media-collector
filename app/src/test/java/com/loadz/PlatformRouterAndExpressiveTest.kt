@@ -96,7 +96,7 @@ class PlatformRouterAndExpressiveTest {
   fun `splash screen vector drawables and theme attributes resolve cleanly`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     assertNotEquals(0, R.drawable.ic_splash_loaders)
-    assertNotEquals(0, R.drawable.ic_splash_branding_ziad)
+    assertNotEquals(0, R.drawable.ic_splash_branding_rocky)
     assertNotEquals(0, R.drawable.ic_loaders_symbol)
     assertNotEquals(0, R.style.Theme_Loaders_Splash)
     assertNotEquals(0, context.resources.getIdentifier("Theme.Loaders.Splash", "style", context.packageName))
