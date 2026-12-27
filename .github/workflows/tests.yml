@@ -91,6 +91,14 @@ jobs:
           "$SDKM" --install "platforms;android-37" || echo "platforms;android-37 not offered either"
           "$SDKM" --install "build-tools;37.0.0" || true
 
+      # The debug signing config points at debug.keystore, which is gitignored, so the job makes a
+      # throwaway one. It signs nothing that leaves the runner.
+      - name: Throwaway debug keystore
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Build a debug APK
         run: |
           chmod +x gradlew
