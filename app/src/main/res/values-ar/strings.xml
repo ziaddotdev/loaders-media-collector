@@ -401,7 +401,7 @@
          Tone, fixed by the user: warm and short, no shaming, no moralising, no
          exclamation marks, no error framing, no statute numbers. Do not turn the
          stance ("we respect ...") into a claim that the content is banned or illegal. -->
-    <string name="error_adult_content_blocked">هذا التطبيق مخصص لتنزيل روابط الفيديو والوسائط العادية، والمحتوى الإباحي ليس من ضمن مهامه، ولذلك لا يمكن تنزيل هذا الرابط من هنا. نحن نحترم القيم الأسرية المصرية، ومتاجر التطبيقات لا تسمح بهذا المحتوى. ونحرص من خلال هذا الحجب على ألا يصل الأطفال إلى هذا المحتوى عبر التطبيق. شكرًا لتفهّمكم.</string>
+    <string name="error_adult_content_blocked">هذا التطبيق مخصص لتنزيل روابط الفيديو والوسائط العادية، والمحتوى الإباحي ليس من ضمن مهامه، ولذلك لا يمكن تنزيل هذا الرابط من هنا. نحن نحترم القيم الأسرية العربية، ومتاجر التطبيقات لا تسمح بهذا المحتوى. ونحرص من خلال هذا الحجب على ألا يصل الأطفال إلى هذا المحتوى عبر التطبيق. شكرًا لتفهّمكم.</string>
     <string name="error_private_or_restricted">المحتوى خاص أو مقيّد بالعمر ولا يمكن تنزيله. افتحه في المتصفح للتأكد.</string>
     <string name="error_extract_failed">تعذر قراءة هذا الرابط. تأكد أنه يفتح في المتصفح ثم أعد المحاولة.</string>
     <string name="error_no_suitable_format">لا توجد صيغة فيديو أو صوت قابلة للتنزيل. جرّب إعداد جودة آخر.</string>
