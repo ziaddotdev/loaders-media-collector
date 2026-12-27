@@ -13,25 +13,37 @@ class ContentPolicyTest {
   private val policy = ContentPolicy()
 
   @Test
-  fun `a listed domain is refused`() {
+  fun `a domain on our own list is refused, and so is anything under it`() {
     assertTrue(policy.isBlocked("https://www.pornhub.com/view_video.php?viewkey=1"))
+    assertTrue(policy.isBlockedHost("cdn.pornhub.com"))
+    assertTrue(policy.isBlocked("https://m.xvideos.com/video123"))
+    assertTrue(policy.isBlockedHost("a.b.c.spankbang.com"))
+    assertTrue(policy.isBlockedHost("PORNHUB.COM."))
     val error = policy.rejection("https://xhamster.com/videos/example")
     assertNotNull(error)
     assertEquals(ErrorCode.UNSUPPORTED_SOURCE, error?.code)
   }
 
   @Test
-  fun `a subdomain of a listed domain is refused too`() {
-    assertTrue(policy.isBlockedHost("cdn.pornhub.com"))
-    assertTrue(policy.isBlocked("https://m.xvideos.com/video123"))
-    assertTrue(policy.isBlockedHost("a.b.c.spankbang.com"))
-    assertTrue(policy.isBlockedHost("PORNHUB.COM."))
+  fun `the UT1 list is matched exactly, never by suffix`() {
+    val ut1 = ContentPolicy(
+      adultHosts = setOf("listed.example", "www.listed.example"),
+      localDomains = emptySet(),
+    )
+    assertTrue(ut1.isBlockedHost("listed.example"))
+    assertTrue(ut1.isBlockedHost("www.listed.example"))
+    // A host the list does not carry stays reachable: suffix matching here would block every blog
+    // on a platform the list happens to name one member of.
+    assertFalse(ut1.isBlockedHost("cdn.listed.example"))
+    assertFalse(ut1.isBlockedHost("someblog.blogspot.com"))
+    assertFalse(ut1.isBlockedHost("x.com"))
   }
 
   @Test
   fun `an ordinary link passes`() {
     assertFalse(policy.isBlocked("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
     assertFalse(policy.isBlocked("https://v1.pinimg.com/videos/mc/720p/stream"))
+    assertFalse(policy.isBlocked("https://www.nhs.uk/conditions/"))
     assertFalse(policy.isBlockedHost("example.com"))
     assertNull(policy.rejection("https://example.org/page"))
   }
@@ -59,23 +71,25 @@ class ContentPolicyTest {
   }
 
   @Test
-  fun `the shipped list parses comments, blanks and case`() {
-    val parsed = AdultDomainBlocklist.parse(
-      sequenceOf(
-        "# a comment",
-        "",
-        "Example.COM   # trailing comment",
-        "  other.org  ",
-        ".",
-      ),
+  fun `both lists parse comments, blanks and case`() {
+    val parsed = LocalBlocklist.parse(
+      sequenceOf("# a comment", "", "Example.COM   # trailing comment", "  other.org  ", "."),
     )
     assertEquals(setOf("example.com", "other.org"), parsed)
+    assertEquals(parsed, AdultDomainBlocklist.parse(sequenceOf("Example.COM", "other.org")))
   }
 
   @Test
-  fun `the shipped list is present and has entries`() {
-    val shipped = AdultDomainBlocklist.load()
+  fun `our own list is present and has entries`() {
+    val shipped = LocalBlocklist.load()
     assertTrue("the list should not be empty", shipped.size >= 40)
     assertTrue(shipped.contains("pornhub.com"))
+  }
+
+  @Test
+  fun `a missing UT1 file leaves the engine working instead of refusing everything`() {
+    val withoutUt1 = ContentPolicy(adultHosts = AdultDomainBlocklist.load("/absent.txt"))
+    assertFalse(withoutUt1.isBlocked("https://www.youtube.com/watch?v=1"))
+    assertTrue(withoutUt1.isBlocked("https://www.pornhub.com/"))
   }
 }

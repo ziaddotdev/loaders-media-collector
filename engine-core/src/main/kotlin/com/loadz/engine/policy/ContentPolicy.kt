@@ -13,34 +13,44 @@ import java.util.Locale
  * in the engine core is deliberate: the Android app, the desktop build and any fork inherit the same
  * rule instead of each writing its own.
  *
- * The list itself is data, not code: [AdultDomainBlocklist] reads `rocky-engine/blocked-domains.txt`
- * out of the engine's own resources, so it can be updated without touching Kotlin.
+ * Two lists, matched differently on purpose:
+ *
+ *  - [AdultDomainBlocklist] is the UT1 adult category (CC BY-SA 4.0), shipped as a plain
+ *    newline-separated conversion of their file. It is matched **exactly**: no suffix, no wildcard.
+ *    The list already carries the subdomains it means to carry, and suffix matching would turn one
+ *    entry into a whole family of hosts.
+ *  - [LocalBlocklist] is our own short list of sites whose subdomains all serve the same thing. We
+ *    own it, so it is matched by suffix: a site cannot be reached through "cdn." or "m.".
  */
 data class ContentPolicyConfig(
   /** Default on. A fork that does not want this passes false and the engine behaves as before. */
   val blockAdultDomains: Boolean = true,
-  /** Extra domains for a particular build, matched the same way as the shipped list. */
+  /** Extra domains for a particular build, matched by suffix like [LocalBlocklist]. */
   val extraBlockedDomains: Set<String> = emptySet(),
 )
 
 class ContentPolicy(
   private val config: ContentPolicyConfig = ContentPolicyConfig(),
-  shippedDomains: Set<String> = AdultDomainBlocklist.load(),
+  adultHosts: Set<String> = AdultDomainBlocklist.load(),
+  localDomains: Set<String> = LocalBlocklist.load(),
 ) {
-  private val blockedDomains: Set<String> = buildSet {
-    addAll(shippedDomains)
-    config.extraBlockedDomains.forEach { add(normaliseDomain(it)) }
-  }.filter { it.isNotEmpty() }.toSet()
+  private val exactHosts: Set<String> =
+    adultHosts.mapNotNullTo(HashSet()) { normaliseHost(it).takeIf(String::isNotEmpty) }
+
+  private val suffixDomains: Set<String> = buildSet {
+    addAll(localDomains)
+    config.extraBlockedDomains.forEach { add(it) }
+  }.mapNotNullTo(HashSet()) { normaliseHost(it).takeIf(String::isNotEmpty) }
 
   val isEnabled: Boolean get() = config.blockAdultDomains
 
-  /** True for a blocked domain and for anything under it. */
+  /** True when the host is on either list. Subdomains only count for our own list. */
   fun isBlockedHost(host: String): Boolean {
     if (!config.blockAdultDomains) return false
-    val candidate = normaliseDomain(host)
+    val candidate = normaliseHost(host)
     if (candidate.isEmpty()) return false
-    if (candidate in blockedDomains) return true
-    return blockedDomains.any { domain -> candidate.endsWith(".$domain") }
+    if (candidate in exactHosts) return true
+    return suffixDomains.any { domain -> candidate == domain || candidate.endsWith(".$domain") }
   }
 
   fun isBlocked(rawUrl: String): Boolean {
@@ -60,8 +70,7 @@ class ContentPolicy(
 
     fun default(): ContentPolicy = DEFAULT
 
-    private fun normaliseDomain(value: String): String =
-      value.trim().lowercase(Locale.US).trimEnd('.')
+    private fun normaliseHost(value: String): String = value.trim().lowercase(Locale.US).trimEnd('.')
 
     private fun hostOf(rawUrl: String): String? {
       val trimmed = rawUrl.trim()
@@ -74,13 +83,46 @@ class ContentPolicy(
   }
 }
 
-/** Reads the shipped list. The file is the source of truth; this only parses it. */
+/**
+ * The UT1 adult category, converted line for line by `scripts/blocklist/build_ut1_adult.py`.
+ *
+ * Source: Fabrice Prigent, Université Toulouse Capitole — http://dsi.ut-capitole.fr/blacklists/ —
+ * licensed CC BY-SA 4.0. We modified it: dropped the blogspot, tumblr and x.com subdomain families,
+ * rejected entries that are not valid hostnames, and subtracted the sexual_education category.
+ * Those modifications are stated where the list is shipped; see THIRD-PARTY-NOTICES.md.
+ *
+ * The file is optional at runtime: without it the engine falls back to [LocalBlocklist] alone
+ * instead of refusing every link.
+ */
 object AdultDomainBlocklist {
+  const val RESOURCE_PATH: String = "/rocky-engine/ut1-adult-hosts.txt"
+
+  // The shipped file is hundreds of thousands of lines; parse it once per process.
+  private val shipped: Set<String> by lazy { read(RESOURCE_PATH) }
+
+  fun load(resourcePath: String = RESOURCE_PATH): Set<String> =
+    if (resourcePath == RESOURCE_PATH) shipped else read(resourcePath)
+
+  private fun read(resourcePath: String): Set<String> {
+    val stream = AdultDomainBlocklist::class.java.getResourceAsStream(resourcePath) ?: return emptySet()
+    return stream.bufferedReader(Charsets.UTF_8).useLines { lines -> parse(lines) }
+  }
+
+  fun parse(lines: Sequence<String>): Set<String> = buildSet {
+    lines.forEach { raw ->
+      val entry = raw.substringBefore('#').trim().lowercase(Locale.US).trimEnd('.')
+      if (entry.isNotEmpty()) add(entry)
+    }
+  }
+}
+
+/** Our own list: the sites whose subdomains all serve the same thing. Matched by suffix. */
+object LocalBlocklist {
   const val RESOURCE_PATH: String = "/rocky-engine/blocked-domains.txt"
 
   fun load(resourcePath: String = RESOURCE_PATH): Set<String> {
-    val stream = AdultDomainBlocklist::class.java.getResourceAsStream(resourcePath)
-      ?: error("The blocked-domain list is missing from the engine resources ($resourcePath)")
+    val stream = LocalBlocklist::class.java.getResourceAsStream(resourcePath)
+      ?: error("The local blocked-domain list is missing from the engine resources ($resourcePath)")
     return stream.bufferedReader(Charsets.UTF_8).useLines { lines -> parse(lines) }
   }
 
