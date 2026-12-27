@@ -70,6 +70,7 @@ import com.loadz.R
 import com.loadz.core.Formatters
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
+import com.loadz.domain.model.userFacingErrorMessage
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.PillShape
 import com.loadz.ui.theme.accentContent
@@ -134,7 +135,8 @@ fun DownloadTaskCard(
         if (!task.thumbnailUrl.isNullOrBlank()) {
           AsyncImage(
             model = task.thumbnailUrl,
-            contentDescription = task.title,
+            // The title is read out right beside it, so the picture stays silent.
+            contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
               .size(56.dp)
@@ -217,7 +219,8 @@ fun DownloadTaskCard(
           }
         }
 
-        // Trailing: playlist shortcut + single primary action + overflow menu
+        // Trailing: the playlist shortcut, one icon action, and the overflow menu.
+        // Buttons live under the title now, so the title keeps the full width.
         Row(verticalAlignment = Alignment.CenterVertically) {
           if (onOpenPlaylist != null && !task.playlistId.isNullOrBlank()) {
             IconButton(
@@ -251,97 +254,7 @@ fun DownloadTaskCard(
                 Icon(Icons.Default.Close, contentDescription = cancelLabel)
               }
             }
-            DownloadStatus.PAUSED -> {
-              FilledTonalButton(
-                onClick = { onResume(task.id) },
-                shape = PillShape,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                  containerColor = MaterialTheme.colorScheme.secondary,
-                  contentColor = MaterialTheme.colorScheme.onSecondary,
-                ),
-                modifier = Modifier
-                  .heightIn(min = 48.dp)
-                  .testTag("resume_button_${task.id}"),
-              ) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.action_resume))
-              }
-            }
-            DownloadStatus.FAILED, DownloadStatus.CANCELLED, DownloadStatus.RESUME_UNSUPPORTED -> {
-              OutlinedButton(
-                onClick = { onRetry(task.id) },
-                shape = PillShape,
-                modifier = Modifier
-                  .heightIn(min = 48.dp)
-                  .testTag("retry_button_${task.id}"),
-              ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.action_retry))
-              }
-            }
-            DownloadStatus.COMPLETED -> {
-              if (hasPendingLocalFile && task.finalUri.isNullOrBlank() && onSaveToDevice != null && !isFileMissing) {
-                FilledTonalButton(
-                  onClick = { onSaveToDevice(task) },
-                  shape = PillShape,
-                  colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary,
-                  ),
-                  modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("save_to_device_button_${task.id}"),
-                ) {
-                  Icon(Icons.Default.SaveAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                  Spacer(Modifier.width(4.dp))
-                  Text(stringResource(R.string.action_save_to_device))
-                }
-              } else {
-                // Both ways to watch, side by side and named: the in-app player and another app.
-                Row(
-                  horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
-                  verticalAlignment = Alignment.CenterVertically,
-                ) {
-                  FilledTonalButton(
-                    onClick = { onOpen(task) },
-                    shape = PillShape,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                      containerColor = MaterialTheme.colorScheme.secondary,
-                      contentColor = MaterialTheme.colorScheme.onSecondary,
-                    ),
-                    modifier = Modifier
-                      .weight(1f, fill = false)
-                      .heightIn(min = 48.dp)
-                      .testTag("play_button_${task.id}"),
-                  ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.action_play_in_app), maxLines = 1)
-                  }
-                  if (onOpenExternally != null && !isFileMissing) {
-                    OutlinedButton(
-                      onClick = { onOpenExternally(task) },
-                      shape = PillShape,
-                      modifier = Modifier
-                        .weight(1f, fill = false)
-                        .heightIn(min = 48.dp)
-                        .testTag("play_external_button_${task.id}"),
-                    ) {
-                      Icon(
-                        Icons.Default.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                      )
-                      Spacer(Modifier.width(4.dp))
-                      Text(stringResource(R.string.action_play_external), maxLines = 1)
-                    }
-                  }
-                }
-              }
-            }
-            DownloadStatus.READY -> Unit
+            else -> Unit
           }
 
           val showOverflow = task.status != DownloadStatus.MERGING &&
@@ -535,6 +448,110 @@ fun DownloadTaskCard(
         }
       }
 
+      // The primary action sits under the title, so it never squeezes the title row.
+      val showFailureCard = !task.userFacingErrorMessage.isNullOrBlank() &&
+        (task.status == DownloadStatus.FAILED || task.status == DownloadStatus.RESUME_UNSUPPORTED)
+      when {
+        task.status == DownloadStatus.PAUSED -> {
+          FilledTonalButton(
+            onClick = { onResume(task.id) },
+            shape = PillShape,
+            colors = ButtonDefaults.filledTonalButtonColors(
+              containerColor = MaterialTheme.colorScheme.secondary,
+              contentColor = MaterialTheme.colorScheme.onSecondary,
+            ),
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .testTag("resume_button_${task.id}"),
+          ) {
+            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(LoadersSpacing.xxs))
+            Text(stringResource(R.string.action_resume))
+          }
+        }
+        !showFailureCard && (
+          task.status == DownloadStatus.FAILED ||
+            task.status == DownloadStatus.CANCELLED ||
+            task.status == DownloadStatus.RESUME_UNSUPPORTED
+          ) -> {
+          OutlinedButton(
+            onClick = { onRetry(task.id) },
+            shape = PillShape,
+            modifier = Modifier
+              .fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .testTag("retry_button_${task.id}"),
+          ) {
+            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(LoadersSpacing.xxs))
+            Text(stringResource(R.string.action_retry))
+          }
+        }
+        task.status == DownloadStatus.COMPLETED -> {
+          if (hasPendingLocalFile && task.finalUri.isNullOrBlank() && onSaveToDevice != null && !isFileMissing) {
+            FilledTonalButton(
+              onClick = { onSaveToDevice(task) },
+              shape = PillShape,
+              colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary,
+              ),
+              modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("save_to_device_button_${task.id}"),
+            ) {
+              Icon(Icons.Default.SaveAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(Modifier.width(LoadersSpacing.xxs))
+              Text(stringResource(R.string.action_save_to_device))
+            }
+          } else {
+            // Both ways to watch, side by side and named: the in-app player and another app.
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              FilledTonalButton(
+                onClick = { onOpen(task) },
+                shape = PillShape,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                  containerColor = MaterialTheme.colorScheme.secondary,
+                  contentColor = MaterialTheme.colorScheme.onSecondary,
+                ),
+                modifier = Modifier
+                  .weight(1f)
+                  .heightIn(min = 48.dp)
+                  .testTag("play_button_${task.id}"),
+              ) {
+                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(LoadersSpacing.xxs))
+                Text(stringResource(R.string.action_play_in_app), maxLines = 1)
+              }
+              if (onOpenExternally != null && !isFileMissing) {
+                OutlinedButton(
+                  onClick = { onOpenExternally(task) },
+                  shape = PillShape,
+                  modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("play_external_button_${task.id}"),
+                ) {
+                  Icon(
+                    Icons.Default.OpenInNew,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                  )
+                  Spacer(Modifier.width(LoadersSpacing.xxs))
+                  Text(stringResource(R.string.action_play_external), maxLines = 1)
+                }
+              }
+            }
+          }
+        }
+      }
+
       if (task.status == DownloadStatus.COMPLETED) {
         if (!isFileMissing && !savedLocationText.isNullOrBlank()) {
           Text(
@@ -563,7 +580,7 @@ fun DownloadTaskCard(
         }
       }
 
-      if (!task.lastErrorMessage.isNullOrBlank() &&
+      if (!task.userFacingErrorMessage.isNullOrBlank() &&
         (task.status == DownloadStatus.FAILED ||
           task.status == DownloadStatus.PAUSED ||
           task.status == DownloadStatus.COMPLETED ||
@@ -571,13 +588,13 @@ fun DownloadTaskCard(
       ) {
         if (task.status == DownloadStatus.PAUSED || task.status == DownloadStatus.COMPLETED) {
           Text(
-            text = task.lastErrorMessage,
+            text = task.userFacingErrorMessage,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         } else {
           LoadersFailureCard(
-            reason = task.lastErrorMessage,
+            reason = task.userFacingErrorMessage,
             onRetry = { onRetry(task.id) },
             onDetails = onOpenDetails?.let { callback -> { callback(task) } },
           )

@@ -205,7 +205,7 @@ fun LoadersHeroCard(
             },
             label = {
               Text(
-                text = clipUrl,
+                text = bidiIsolateLtr(clipUrl),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )

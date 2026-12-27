@@ -61,12 +61,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.loadz.R
 import com.loadz.browser.domain.BrowserUrlPolicy
 import com.loadz.browser.tabs.BrowserTabState
 import com.loadz.ui.components.LoadersTooltipIconButton
+import com.loadz.ui.components.bidiIsolateLtr
 import com.loadz.ui.components.loadersExpandEnter
 import com.loadz.ui.components.loadersShrinkExit
 import com.loadz.ui.components.rememberReduceMotion
@@ -200,7 +202,7 @@ fun BrowserAddressBar(
             ) {
               if (!isFocused && hostLabel != null) {
                 Text(
-                  text = hostLabel,
+                  text = bidiIsolateLtr(hostLabel),
                   style = MaterialTheme.typography.bodyMedium,
                   fontWeight = FontWeight.Medium,
                   color = MaterialTheme.colorScheme.onSurface,
@@ -226,6 +228,7 @@ fun BrowserAddressBar(
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
                   color = MaterialTheme.colorScheme.onSurface,
+                  textDirection = TextDirection.Ltr,
                 ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
                 keyboardOptions = KeyboardOptions(

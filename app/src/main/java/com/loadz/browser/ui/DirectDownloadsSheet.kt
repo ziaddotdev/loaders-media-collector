@@ -40,6 +40,7 @@ import com.loadz.browser.downloads.DirectDownloadTask
 import com.loadz.core.Formatters
 import com.loadz.ui.components.LoadersEmptyState
 import com.loadz.ui.components.LoadersExpressiveProgressBar
+import com.loadz.ui.components.bidiIsolateLtr
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTooltipIconButton
 import com.loadz.ui.components.rememberReduceMotion
@@ -120,7 +121,7 @@ fun DirectDownloadsSheet(
                 ),
                 headlineContent = {
                   Text(
-                    text = task.fileName,
+                    text = bidiIsolateLtr(task.fileName),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                   )

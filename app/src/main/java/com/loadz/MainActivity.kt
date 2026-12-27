@@ -9,14 +9,13 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.VisibleForTesting
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -104,6 +103,7 @@ import com.loadz.ui.components.LoadersAdaptiveSpecs
 import com.loadz.ui.components.LoadersMotionSpecs
 import com.loadz.ui.components.LoadersWindowSizeClass
 import com.loadz.ui.components.rememberReduceMotion
+import com.loadz.ui.components.DownloadStatusHaptics
 import com.loadz.ui.navigation.LoadersRoute
 import com.loadz.ui.screens.diagnostics.DiagnosticsScreen
 import com.loadz.ui.screens.diagnostics.DiagnosticsViewModel
@@ -202,6 +202,9 @@ class MainActivity : ComponentActivity() {
           animateThemeSwitch = !reduceMotion,
         ) {
           Box(modifier = Modifier.fillMaxSize()) {
+            // Start, finish and failure all land as the same short buzz, once per change.
+            DownloadStatusHaptics(tasks = tasks)
+
             LoadersAppShell(
               container = container,
               activeDownloadCount = activeCount,
@@ -601,8 +604,13 @@ fun LoadersAppShell(
             if (reduceMotion) {
               EnterTransition.None
             } else {
+              // Start and End follow the layout direction, so the same motion reads right in Arabic.
               fadeIn(tween(LoadersMotionSpecs.DURATION_FAST)) +
-                slideInHorizontally(tween(LoadersMotionSpecs.DURATION_STANDARD)) { it / 18 }
+                slideIntoContainer(
+                  towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                  animationSpec = tween(LoadersMotionSpecs.DURATION_STANDARD),
+                  initialOffset = { it / 18 },
+                )
             }
           },
           exitTransition = {
@@ -624,7 +632,11 @@ fun LoadersAppShell(
               ExitTransition.None
             } else {
               fadeOut(tween(LoadersMotionSpecs.DURATION_FAST)) +
-                slideOutHorizontally(tween(LoadersMotionSpecs.DURATION_STANDARD)) { it / 18 }
+                slideOutOfContainer(
+                  towards = AnimatedContentTransitionScope.SlideDirection.End,
+                  animationSpec = tween(LoadersMotionSpecs.DURATION_STANDARD),
+                  targetOffset = { it / 18 },
+                )
             }
           },
           modifier = Modifier.weight(1f),
