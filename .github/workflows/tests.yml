@@ -42,7 +42,12 @@ jobs:
         run: |
           # gradlew is committed without the executable bit in this repository.
           chmod +x gradlew
-          ./gradlew :engine-core:test :app:testReleaseUnitTest --no-daemon --stacktrace
+          # The engine core module only exists on the branches that carry it, so ask for its tests
+          # only when the directory is there. The app's own tests always run.
+          TASKS=":app:testReleaseUnitTest"
+          if [ -d engine-core ]; then TASKS=":engine-core:test $TASKS"; fi
+          echo "gradle tasks: $TASKS"
+          ./gradlew $TASKS --no-daemon --stacktrace
 
       - name: Test reports
         if: always()
