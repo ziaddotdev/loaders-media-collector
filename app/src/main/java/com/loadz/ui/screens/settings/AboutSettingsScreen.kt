@@ -54,6 +54,14 @@ import com.loadz.ui.components.RockyEngineWordmark
 import com.loadz.ui.theme.PillShape
 import com.loadz.ui.theme.accentContent
 
+/**
+ * Callbacks the About screen needs. A holder of no-op lambdas so the screen can be rendered from
+ * a ui state alone, in tests and previews, without a [SettingsViewModel].
+ */
+class AboutSettingsActions(
+  val acceptAppLicense: () -> Unit = {},
+)
+
 @Composable
 fun AboutSettingsScreen(
   viewModel: SettingsViewModel,
@@ -64,12 +72,6 @@ fun AboutSettingsScreen(
   onNavigateToAppUpdate: (() -> Unit)? = null,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val settings = uiState.settings
-  val context = LocalContext.current
-  val repoOpenFailedMsg = stringResource(R.string.settings_app_repo_open_failed)
-
-  var showAppLicenseDialog by remember { mutableStateOf(false) }
-  var showPrivacyDialog by remember { mutableStateOf(false) }
 
   LaunchedEffect(uiState.actionMessage) {
     uiState.actionMessage?.let {
@@ -77,6 +79,37 @@ fun AboutSettingsScreen(
       viewModel.consumeMessage()
     }
   }
+
+  AboutSettingsContent(
+    uiState = uiState,
+    actions = remember(viewModel) {
+      AboutSettingsActions(acceptAppLicense = { viewModel.acceptAppLicense() })
+    },
+    onNavigateBack = onNavigateBack,
+    onNavigateToLicenses = onNavigateToLicenses,
+    onShowMessage = onShowMessage,
+    modifier = modifier,
+    onNavigateToAppUpdate = onNavigateToAppUpdate,
+  )
+}
+
+@Composable
+fun AboutSettingsContent(
+  uiState: SettingsUiState,
+  actions: AboutSettingsActions,
+  onNavigateBack: () -> Unit,
+  onNavigateToLicenses: () -> Unit,
+  onShowMessage: (String) -> Unit = {},
+  modifier: Modifier = Modifier,
+  onNavigateToAppUpdate: (() -> Unit)? = null,
+) {
+  val settings = uiState.settings
+  val context = LocalContext.current
+  val repoOpenFailedMsg = stringResource(R.string.settings_app_repo_open_failed)
+
+  var showAppLicenseDialog by remember { mutableStateOf(false) }
+  var showPrivacyDialog by remember { mutableStateOf(false) }
+
 
   Scaffold(
     modifier = modifier.fillMaxSize(),
@@ -91,7 +124,8 @@ fun AboutSettingsScreen(
     LazyColumn(
       modifier = Modifier
         .widthIn(max = LoadersAdaptiveSpecs.ContentMaxWidth)
-        .fillMaxSize(),
+        .fillMaxSize()
+        .testTag("settings_lazy_list"),
       contentPadding = padding,
     ) {
       if (onNavigateToAppUpdate != null) {
@@ -231,7 +265,7 @@ fun AboutSettingsScreen(
       isAccepted = settings.appLicenseAccepted,
       initialLanguage = settings.language,
       onAccept = {
-        viewModel.acceptAppLicense()
+        actions.acceptAppLicense()
         showAppLicenseDialog = false
       },
       onDeclineOrClose = { showAppLicenseDialog = false },
