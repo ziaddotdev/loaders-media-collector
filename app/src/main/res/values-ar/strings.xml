@@ -358,6 +358,7 @@
     <string name="licenses_purpose_androidx_datastore">حفظ إعدادات وتفضيلات التطبيق.</string>
     <string name="licenses_purpose_androidx_webkit">خصائص WebView المتقدمة للمتصفح الداخلي.</string>
     <string name="licenses_purpose_okhttp">عميل الشبكة لطلبات التحديث والتحقق.</string>
+    <string name="licenses_purpose_media3_exoplayer">المشغل الداخلي: تشغيل الملف المحمّل والمسارات والترجمة والتكرار.</string>
     <string name="licenses_purpose_coil">تحميل الصور والمصغّرات داخل Compose.</string>
     <string name="licenses_purpose_font_ibm_plex">خط الواجهة الأساسي الداعم للعربية واللاتينية.</string>
     <string name="licenses_purpose_font_space_grotesk">خط العناوين اللاتينية لعلامة لودرز.</string>
