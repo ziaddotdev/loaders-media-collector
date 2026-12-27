@@ -1,22 +1,24 @@
 package com.loadz.download
 
-import com.loadz.R
 import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.os.SystemClock
 import androidx.core.content.FileProvider
+import com.loadz.R
 import com.loadz.core.AppError
 import com.loadz.core.DiagnosticsLog
 import com.loadz.core.ErrorCode
 import com.loadz.core.Formatters
 import com.loadz.core.NetworkMonitor
 import com.loadz.core.SafeNetworkGuard
+import com.loadz.core.userMessage
 import com.loadz.data.repository.DownloadRepository
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.engine.DownloadEngine
 import com.loadz.domain.format.FormatSelectionRules
+import com.loadz.domain.format.PlaylistAndSubtitleRules
 import com.loadz.domain.format.ResolvedFormatSelection
 import com.loadz.domain.media.MediaMerger
 import com.loadz.domain.model.AppSettings
@@ -25,18 +27,21 @@ import com.loadz.domain.model.DownloadRequest
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
 import com.loadz.domain.model.FailurePhase
-import com.loadz.domain.updates.UpdateFailureStore
 import com.loadz.domain.model.FormatKind
 import com.loadz.domain.model.MediaInfoResult
 import com.loadz.domain.model.PlaylistEntry
 import com.loadz.domain.model.PlaylistInfoResult
-import com.loadz.domain.format.PlaylistAndSubtitleRules
 import com.loadz.domain.model.QualityPreset
 import com.loadz.domain.model.SubtitleDownloadOptions
 import com.loadz.domain.model.SubtitleMode
+import com.loadz.domain.updates.UpdateFailureStore
 import com.loadz.engine.YtDlpDownloadEngine
 import com.loadz.media.FfmpegMediaMerger
 import com.loadz.media.MediaStoreSaver
+import java.io.File
+import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -51,10 +56,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.Locale
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 internal class DynamicPermitPool(initialLimit: Int) {
   private val mutex = Mutex()

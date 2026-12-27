@@ -9,6 +9,8 @@ import com.loadz.browser.domain.BrowserRepository
 import com.loadz.browser.engine.BrowserWebViewFactory
 import com.loadz.core.AppError
 import com.loadz.core.ErrorCode
+import com.loadz.core.localizedMessage
+import com.loadz.core.userMessage
 import com.loadz.data.repository.DownloadRepository
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.engine.DownloadEngine

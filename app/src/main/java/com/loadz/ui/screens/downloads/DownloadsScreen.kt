@@ -85,8 +85,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -95,6 +95,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadz.R
 import com.loadz.core.Formatters
+import com.loadz.core.userMessage
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
 import com.loadz.domain.model.PlaylistProgressSummary
@@ -112,18 +113,18 @@ import com.loadz.ui.components.LoadersSearchField
 import com.loadz.ui.components.LoadersSkeletonTaskCard
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTooltipIconButton
-import com.loadz.ui.components.bidiIsolateLtr
 import com.loadz.ui.components.LoadersTopBar
 import com.loadz.ui.components.LoadersWindowSizeClass
+import com.loadz.ui.components.bidiIsolateLtr
 import com.loadz.ui.components.friendlyPlatformDisplayName
 import com.loadz.ui.components.loadersExpandEnter
 import com.loadz.ui.components.loadersShrinkExit
 import com.loadz.ui.components.rememberReduceMotion
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.PillShape
+import com.loadz.ui.theme.accentContent
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
-import com.loadz.ui.theme.accentContent
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

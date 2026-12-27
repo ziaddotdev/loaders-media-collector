@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.loadz.R
 import com.loadz.core.AppError
+import com.loadz.core.userMessage
 import com.loadz.data.repository.DownloadRepository
 import com.loadz.domain.model.DownloadTaskRecord
 import com.loadz.download.DownloadQueueManager
