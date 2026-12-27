@@ -954,11 +954,12 @@ class YtDlpDownloadEngine(
         // Sidecar subtitles are fetched separately, as a best-effort step after the media lands
         // (see withBestEffortSubtitles). Only EMBED mode still rides along with the media command,
         // because the track has to be muxed into the same output file.
+        val embeddedSubtitleLanguage = request.subtitleLanguage
         if (request.downloadSubtitles &&
           request.subtitleMode == SubtitleMode.EMBED &&
-          !request.subtitleLanguage.isNullOrBlank()
+          !embeddedSubtitleLanguage.isNullOrBlank()
         ) {
-          val subLang = request.subtitleLanguage.trim()
+          val subLang = embeddedSubtitleLanguage.trim()
           addOption("--write-subs")
           addOption("--write-auto-subs")
           addOption("--sub-langs", subLang)

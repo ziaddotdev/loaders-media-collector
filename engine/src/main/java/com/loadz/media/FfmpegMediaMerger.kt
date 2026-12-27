@@ -58,8 +58,9 @@ class FfmpegMediaMerger(
         val aInfo = inspect(audioFile)
         val videoIsCompatibleH264 = isH264VideoCodec(vInfo.videoCodec) &&
           isCompatible8BitPixelFormat(vInfo.pixelFormat)
+        val aChannels = aInfo.audioChannels
         val audioIsCompatibleAac = isAacAudioCodec(aInfo.audioCodec) &&
-          (aInfo.audioChannels == null || aInfo.audioChannels <= 2)
+          (aChannels == null || aChannels <= 2)
 
         val effectiveVideoFile = if (videoIsCompatibleH264) {
           videoFile
@@ -188,8 +189,9 @@ class FfmpegMediaMerger(
     }
 
     val videoIsH264 = isH264VideoCodec(info.videoCodec) && isCompatible8BitPixelFormat(info.pixelFormat)
+    val infoChannels = info.audioChannels
     val audioIsStereoAac = !info.hasAudioTrack ||
-      (isAacAudioCodec(info.audioCodec) && (info.audioChannels == null || info.audioChannels <= 2))
+      (isAacAudioCodec(info.audioCodec) && (infoChannels == null || infoChannels <= 2))
 
     if (videoIsH264) {
       val remuxRes = remuxToFaststartMp4(
