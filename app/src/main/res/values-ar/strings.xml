@@ -5,7 +5,7 @@
     <string name="brand_tagline">جامع الوسائط</string>
     <string name="splash_byline">Rocky Engine</string>
     <string name="settings_section_rocky_engine">Rocky Engine</string>
-    <string name="settings_rocky_engine_empty">المكوّنات وإصداراتها</string>
+    <string name="settings_rocky_engine_summary">المكوّنات وإصداراتها</string>
     <string name="settings_about_engine_title">Rocky Engine</string>
     <string name="settings_about_engine_body">تطبيق LOADERS بيشتغل على Rocky Engine، محرك التحميل الخاص بيه.</string>
     <string name="quality_best_mp4">أفضل MP4</string>

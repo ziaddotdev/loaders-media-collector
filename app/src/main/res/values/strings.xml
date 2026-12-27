@@ -5,7 +5,7 @@
     <string name="brand_tagline">Media Collector</string>
     <string name="splash_byline">Rocky Engine</string>
     <string name="settings_section_rocky_engine">Rocky Engine</string>
-    <string name="settings_rocky_engine_empty">Components and versions</string>
+    <string name="settings_rocky_engine_summary">Components and versions</string>
     <string name="settings_about_engine_title">Rocky Engine</string>
     <string name="settings_about_engine_body">LOADERS runs on Rocky Engine, its own download engine.</string>
     <string name="quality_best_mp4">Best MP4</string>

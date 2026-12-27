@@ -1,0 +1,66 @@
+name: Tests
+
+# Unit tests only. The release workflow builds and publishes the APK; this one proves the code
+# under it, on every push and every pull request, so a merge never rests on a build alone.
+#
+# Two source sets are exercised: the pure engine core, which runs on a plain JVM with no Android
+# runtime, and the app's own unit tests against the release variant. The Android SDK setup is the
+# same as the release workflow's, because configuring the app module needs a platform.
+on:
+  push:
+    branches: [main, 'engine-*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --install "platforms;android-37.1" || echo "platforms;android-37.1 not offered by this SDK repository"
+          "$SDKM" --install "platforms;android-37" || echo "platforms;android-37 not offered either"
+          "$SDKM" --install "build-tools;37.0.0" || true
+
+      # Blocking: the engine core is pure Kotlin, so its tests are the gate. A red gate that
+      # everyone learns to ignore is worse than a narrow one, so the app's own suite runs below
+      # without blocking until it is repaired.
+      - name: Engine core unit tests
+        if: ${{ hashFiles('engine-core/build.gradle.kts') != '' }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :engine-core:test --no-daemon --stacktrace
+
+      # Not blocking yet: the app suite still carries assertions from older screens. It runs on
+      # every push so its state stays visible, and the report below is uploaded either way.
+      - name: App unit tests (not blocking yet)
+        continue-on-error: true
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:test --no-daemon --stacktrace
+
+      - name: Test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            engine-core/build/reports/tests/**
+            app/build/reports/tests/**
+          if-no-files-found: ignore

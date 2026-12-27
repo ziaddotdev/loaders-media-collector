@@ -12,14 +12,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +50,7 @@ import com.loadz.ui.components.AppLicenseDialog
 import com.loadz.ui.components.LoadersAdaptiveSpecs
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTopBar
+import com.loadz.ui.components.RockyEngineWordmark
 import com.loadz.ui.theme.PillShape
 import com.loadz.ui.theme.accentContent
 
@@ -135,7 +136,7 @@ fun AboutSettingsScreen(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
         ListItem(
-          headlineContent = { Text(stringResource(R.string.settings_about_engine_title)) },
+          headlineContent = { RockyEngineWordmark(width = 140.dp) },
           supportingContent = { Text(stringResource(R.string.settings_about_engine_body)) },
           leadingContent = { Icon(Icons.Outlined.Memory, contentDescription = null) },
           colors = transparentSettingsListItemColors(),
