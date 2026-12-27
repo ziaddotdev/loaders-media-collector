@@ -133,10 +133,26 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalConfiguration
+import com.loadz.ui.components.RockyEngineWordmark
+import kotlinx.coroutines.delay
 
 @VisibleForTesting
 internal fun shouldShowLegacyBrandingOverlay(sdkInt: Int, isAppReady: Boolean): Boolean {
   return sdkInt < Build.VERSION_CODES.S && !isAppReady
+}
+
+/**
+ * The branded launch screen. Android 12+ draws the wordmark only as a thin strip at the bottom of
+ * the system splash, so the app shows its own for a moment on a cold start: the same background,
+ * the mark large in the middle. It runs alongside the first settings read rather than after it, it
+ * never holds the app open past [MIN_VISIBLE_MS], and it is skipped when the system asks for
+ * reduced motion. One constant turns it off.
+ */
+internal object LaunchSplash {
+  const val ENABLED: Boolean = true
+  const val MIN_VISIBLE_MS: Long = 550L
 }
 
 class MainActivity : ComponentActivity() {
@@ -161,6 +177,13 @@ class MainActivity : ComponentActivity() {
     val container = app.container
 
     setContent {
+      var launchSplashDone by rememberSaveable { mutableStateOf(false) }
+      LaunchedEffect(Unit) {
+        if (!launchSplashDone) {
+          delay(LaunchSplash.MIN_VISIBLE_MS)
+          launchSplashDone = true
+        }
+      }
       LaunchedEffect(Unit) {
         runCatching { container.settingsDataStore.settingsFlow.first() }
         isAppReady = true
@@ -237,6 +260,14 @@ class MainActivity : ComponentActivity() {
               exit = fadeOut(tween(durationMillis = if (reduceMotion) 0 else 180)),
             ) {
               LegacySplashBrandingOverlay(isDark = useDark)
+            }
+
+            AnimatedVisibility(
+              visible = LaunchSplash.ENABLED && !launchSplashDone && !reduceMotion,
+              enter = EnterTransition.None,
+              exit = fadeOut(tween(durationMillis = 220)),
+            ) {
+              LaunchSplashOverlay(isDark = useDark)
             }
           }
         }
@@ -1004,6 +1035,30 @@ private fun TabIcon(
 }
 
 @Composable
+@Composable
+private fun LaunchSplashOverlay(
+  isDark: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  val bgColor = if (isDark) {
+    colorResource(R.color.splash_background_dark)
+  } else {
+    colorResource(R.color.splash_background_light)
+  }
+  val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+  Box(
+    modifier = modifier
+      .fillMaxSize()
+      .background(bgColor)
+      .testTag("launch_splash_overlay"),
+    contentAlignment = Alignment.Center,
+  ) {
+    RockyEngineWordmark(
+      width = (screenWidth * 0.66f).coerceIn(180.dp, 340.dp),
+    )
+  }
+}
+
 internal fun LegacySplashBrandingOverlay(
   isDark: Boolean,
   modifier: Modifier = Modifier,
