@@ -18,8 +18,8 @@ android {
     applicationId = "com.ziadev.loaders"
     minSdk = 24
     targetSdk = 36
-    versionCode = 31
-    versionName = "2.0.2"
+    versionCode = 32
+    versionName = "2.1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -75,7 +75,15 @@ android {
       useLegacyPackaging = true
     }
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      // One test at a time: these are Robolectric tests that touch shared Android globals
+      // (device configuration, locales, app singletons). Running them in parallel made the suite
+      // fail or pass depending on which test happened to run first.
+      all { it.maxParallelForks = 1 }
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true

@@ -361,7 +361,7 @@
     <string name="licenses_purpose_media3_exoplayer">المشغل الداخلي: تشغيل الملف المحمّل والمسارات والترجمة والتكرار.</string>
     <string name="licenses_purpose_coil">تحميل الصور والمصغّرات داخل Compose.</string>
     <string name="licenses_purpose_font_ibm_plex">خط الواجهة الأساسي الداعم للعربية واللاتينية.</string>
-    <string name="licenses_purpose_font_space_grotesk">خط العناوين اللاتينية لعلامة لودرز.</string>
+    <string name="licenses_purpose_font_space_grotesk">خط العناوين اللاتينية لوردمارك Rocky Engine وعناوين علامة لودرز.</string>
     <string name="licenses_purpose_font_jetbrains_mono">خط أحادي العرض للإصدارات والبادجات والسجلات.</string>
     <string name="licenses_build_tools_note">أدوات البناء والاختبار (AGP، Gradle، KSP، JUnit، Robolectric، Espresso) لا تُشحن داخل ملف التطبيق ومذكورة في NOTICE.md.</string>
 

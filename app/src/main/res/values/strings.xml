@@ -349,7 +349,7 @@
     <string name="licenses_purpose_media3_exoplayer">Built-in player: playback of a downloaded file, tracks, subtitles and repeat.</string>
     <string name="licenses_purpose_coil">Image and thumbnail loading for Compose.</string>
     <string name="licenses_purpose_font_ibm_plex">Primary UI typeface supporting Arabic RTL and Latin.</string>
-    <string name="licenses_purpose_font_space_grotesk">Latin display typeface for LOADERS brand titles.</string>
+    <string name="licenses_purpose_font_space_grotesk">Latin display typeface for the Rocky Engine wordmark and LOADERS brand titles.</string>
     <string name="licenses_purpose_font_jetbrains_mono">Monospace typeface for versions, badges, and logs.</string>
     <string name="licenses_build_tools_note">Build and test tools (AGP, Gradle, KSP, JUnit, Robolectric, Espresso) are not shipped in the APK and are listed in NOTICE.md.</string>
 

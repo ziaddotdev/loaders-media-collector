@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -124,6 +125,7 @@ fun <T> SettingsSegmentedRow(
   onSelect: (T) -> Unit,
   modifier: Modifier = Modifier,
   leadingIcon: ImageVector? = null,
+  optionTagPrefix: String? = null,
 ) {
   val colors = SegmentedButtonDefaults.colors(
     activeContainerColor = MaterialTheme.colorScheme.secondary,
@@ -151,7 +153,15 @@ fun <T> SettingsSegmentedRow(
           shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
           colors = colors,
           label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-          modifier = Modifier.heightIn(min = 48.dp),
+          modifier = Modifier
+            .heightIn(min = 48.dp)
+            .then(
+              (value as? Enum<*>)?.let { enumValue ->
+                optionTagPrefix?.let { prefix ->
+                  Modifier.testTag("${prefix}_${enumValue.name.lowercase()}")
+                }
+              } ?: Modifier,
+            ),
         )
       }
     }

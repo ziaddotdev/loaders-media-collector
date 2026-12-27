@@ -51,6 +51,20 @@ import com.loadz.ui.components.LoadersSelectableOptionRow
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTopBar
 
+/**
+ * Callbacks the browser settings screen needs, so the screen can be rendered from a ui state alone.
+ */
+class BrowserSettingsActions(
+  val setJavaScriptEnabled: (Boolean) -> Unit = {},
+  val setCookiesEnabled: (Boolean) -> Unit = {},
+  val setSafeBrowsingEnabled: (Boolean) -> Unit = {},
+  val setHomePage: (BrowserHomePageMode, String?) -> Unit = { _, _ -> },
+  val clearHistory: () -> Unit = {},
+  val clearSiteData: () -> Unit = {},
+  val setSearchEngine: (SearchEngineOption) -> Unit = {},
+  val setExternalLinkPolicy: (ExternalLinkPolicy) -> Unit = {},
+)
+
 @Composable
 fun BrowserSettingsScreen(
   viewModel: SettingsViewModel,
@@ -59,6 +73,42 @@ fun BrowserSettingsScreen(
   modifier: Modifier = Modifier,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+  LaunchedEffect(uiState.actionMessage) {
+    uiState.actionMessage?.let {
+      onShowMessage(it)
+      viewModel.consumeMessage()
+    }
+  }
+
+  BrowserSettingsContent(
+    uiState = uiState,
+    actions = remember(viewModel) {
+      BrowserSettingsActions(
+        setJavaScriptEnabled = { viewModel.setBrowserJavaScriptEnabled(it) },
+        setCookiesEnabled = { viewModel.setBrowserCookiesEnabled(it) },
+        setSafeBrowsingEnabled = { viewModel.setBrowserSafeBrowsingEnabled(it) },
+        setHomePage = { a, b -> viewModel.setBrowserHomePage(a, b) },
+        clearHistory = { viewModel.clearBrowserHistory() },
+        clearSiteData = { viewModel.clearBrowserSiteData() },
+        setSearchEngine = { viewModel.setBrowserSearchEngine(it) },
+        setExternalLinkPolicy = { viewModel.setBrowserExternalLinkPolicy(it) },
+      )
+    },
+    onNavigateBack = onNavigateBack,
+    onShowMessage = onShowMessage,
+    modifier = modifier,
+  )
+}
+
+@Composable
+fun BrowserSettingsContent(
+  uiState: SettingsUiState,
+  actions: BrowserSettingsActions,
+  onNavigateBack: () -> Unit,
+  onShowMessage: (String) -> Unit = {},
+  modifier: Modifier = Modifier,
+) {
   val settings = uiState.settings
   val haptics = LocalHapticFeedback.current
 
@@ -67,12 +117,6 @@ fun BrowserSettingsScreen(
   var showClearHistoryDialog by remember { mutableStateOf(false) }
   var showClearSiteDataDialog by remember { mutableStateOf(false) }
 
-  LaunchedEffect(uiState.actionMessage) {
-    uiState.actionMessage?.let {
-      onShowMessage(it)
-      viewModel.consumeMessage()
-    }
-  }
 
   Scaffold(
     modifier = modifier.fillMaxSize(),
@@ -87,7 +131,8 @@ fun BrowserSettingsScreen(
     LazyColumn(
       modifier = Modifier
         .widthIn(max = LoadersAdaptiveSpecs.ContentMaxWidth)
-        .fillMaxSize(),
+        .fillMaxSize()
+        .testTag("settings_lazy_list"),
       contentPadding = padding,
     ) {
       item {
@@ -125,7 +170,7 @@ fun BrowserSettingsScreen(
             ExternalLinkPolicy.BLOCK to stringResource(R.string.settings_browser_external_block),
           ),
           selected = settings.browser.externalLinkPolicy,
-          onSelect = viewModel::setBrowserExternalLinkPolicy,
+          onSelect = actions.setExternalLinkPolicy,
           modifier = Modifier.testTag("settings_browser_external_links_row"),
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -137,7 +182,7 @@ fun BrowserSettingsScreen(
           checked = settings.browser.javaScriptEnabled,
           onChange = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            viewModel.setBrowserJavaScriptEnabled(it)
+            actions.setJavaScriptEnabled(it)
           },
           modifier = Modifier.testTag("settings_browser_js_switch"),
         )
@@ -150,7 +195,7 @@ fun BrowserSettingsScreen(
           checked = settings.browser.cookiesEnabled,
           onChange = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            viewModel.setBrowserCookiesEnabled(it)
+            actions.setCookiesEnabled(it)
           },
           modifier = Modifier.testTag("settings_browser_cookies_switch"),
         )
@@ -163,7 +208,7 @@ fun BrowserSettingsScreen(
           checked = settings.browser.safeBrowsingEnabled,
           onChange = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            viewModel.setBrowserSafeBrowsingEnabled(it)
+            actions.setSafeBrowsingEnabled(it)
           },
           modifier = Modifier.testTag("settings_browser_safe_browsing_switch"),
         )
@@ -199,7 +244,7 @@ fun BrowserSettingsScreen(
       title = stringResource(R.string.settings_browser_search_engine),
       options = SearchEngineOption.entries.map { it to it.displayName },
       selected = settings.browser.searchEngine,
-      onSelect = viewModel::setBrowserSearchEngine,
+      onSelect = actions.setSearchEngine,
       onDismiss = { showSearchEngineSheet = false },
     )
   }
@@ -258,9 +303,9 @@ fun BrowserSettingsScreen(
                 urlError = true
                 return@TextButton
               }
-              viewModel.setBrowserHomePage(BrowserHomePageMode.CUSTOM_URL, trimmed)
+              actions.setHomePage(BrowserHomePageMode.CUSTOM_URL, trimmed)
             } else {
-              viewModel.setBrowserHomePage(BrowserHomePageMode.INTERNAL_HOME, settings.browser.customHomeUrl)
+              actions.setHomePage(BrowserHomePageMode.INTERNAL_HOME, settings.browser.customHomeUrl)
             }
             showBrowserHomeDialog = false
           },
@@ -290,7 +335,7 @@ fun BrowserSettingsScreen(
         TextButton(
           onClick = {
             showClearHistoryDialog = false
-            viewModel.clearBrowserHistory()
+            actions.clearHistory()
           },
         ) {
           Text(stringResource(R.string.dialog_confirm))
@@ -314,7 +359,7 @@ fun BrowserSettingsScreen(
         TextButton(
           onClick = {
             showClearSiteDataDialog = false
-            viewModel.clearBrowserSiteData()
+            actions.clearSiteData()
           },
         ) {
           Text(stringResource(R.string.dialog_confirm))
