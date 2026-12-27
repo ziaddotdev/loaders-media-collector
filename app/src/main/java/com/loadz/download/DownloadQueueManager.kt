@@ -542,9 +542,9 @@ class DownloadQueueManager(
   suspend fun saveTaskToDevice(taskId: String): Result<String> = withContext(Dispatchers.IO) {
     val task = downloadRepository.getTask(taskId)
       ?: return@withContext Result.failure(AppError(ErrorCode.STORAGE_SAVE_FAILED, "Task not found"))
-    val savedUri = task.finalUri
-    if (!savedUri.isNullOrBlank() && mediaStoreSaver.exists(savedUri)) {
-      return@withContext Result.success(savedUri)
+    val existingUri = task.finalUri
+    if (!existingUri.isNullOrBlank() && mediaStoreSaver.exists(existingUri)) {
+      return@withContext Result.success(existingUri)
     }
 
     val stagedFile = findStagedMediaFile(task)
