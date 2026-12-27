@@ -41,6 +41,7 @@ All Apache-2.0 unless the licence column says otherwise.
 | androidx.webkit:webkit | 1.14.0 | Apache-2.0 | https://developer.android.com/jetpack/androidx/releases/webkit | The WebView features the in-app browser needs: a separate profile for private tabs, Safe Browsing, and algorithmic darkening. |
 | OkHttp | 4.10.0 | Apache-2.0 | https://square.github.io/okhttp/ | HTTP client for release checks and verified update downloads. |
 | Coil (coil-compose) | 2.7.0 | Apache-2.0 | https://coil-kt.github.io/coil/ | Loading thumbnails and images in Compose. |
+| Media3 ExoPlayer (media3-exoplayer, media3-ui) | 1.11.2 | Apache-2.0 | https://developer.android.com/media/media3/exoplayer | The in-app player: playback, tracks, subtitles, repeat mode and the player surface. |
 
 ## Fonts
 

@@ -321,6 +321,20 @@
           "artifacts": [
             "coil-compose"
           ]
+        },
+        {
+          "id": "media3-exoplayer",
+          "name": "Media3 ExoPlayer",
+          "version": "1.11.2",
+          "licence": "Apache-2.0",
+          "url": "https://developer.android.com/media/media3/exoplayer",
+          "purpose": "licenses_purpose_media3_exoplayer",
+          "badge": "M3",
+          "group": null,
+          "artifacts": [
+            "androidx-media3-exoplayer",
+            "androidx-media3-ui"
+          ]
         }
       ]
     },
