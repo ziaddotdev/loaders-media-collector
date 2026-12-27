@@ -59,7 +59,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 import java.net.InetAddress
@@ -521,8 +520,8 @@ class ProductionHardeningAndAppLinksTest {
   }
 
   @Test
+  @Config(sdk = [36], qualifiers = "w1000dp-h800dp")
   fun `downloads screen shows two-pane detail view on expanded width`() {
-    RuntimeEnvironment.setQualifiers("+w1000dp-h800dp")
     val sampleTask = DownloadTaskRecord(
       id = "task-1",
       sourceUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
