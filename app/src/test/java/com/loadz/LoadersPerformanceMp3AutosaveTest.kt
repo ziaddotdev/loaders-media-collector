@@ -128,6 +128,7 @@ class LoadersPerformanceMp3AutosaveTest {
       process = testEngineProcess(context),
       cookieStore = testCookieProvider(context, engineDiagnostics),
       diagnosticsLog = engineDiagnostics,
+      paths = testEnginePaths(context),
       mediaMerger = FfmpegMediaMerger(testEngineProcess(context), testEnginePaths(context), DiagnosticsLog()),
       extractExecutorOverride = { url ->
         val n = calls.incrementAndGet()
@@ -301,7 +302,8 @@ class LoadersPerformanceMp3AutosaveTest {
         process = testEngineProcess(context),
         cookieStore = testCookieProvider(context, diagnostics),
         diagnosticsLog = diagnostics,
-        mediaMerger = failingMp3Merger,
+        paths = testEnginePaths(context),
+      mediaMerger = failingMp3Merger,
       )
       val mp3Req = DownloadRequest(
         taskId = "t-mp3-fail",

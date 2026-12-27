@@ -354,6 +354,7 @@ class PlatformAndSecurityTest {
         process = testEngineProcess(context),
         cookieStore = testCookieProvider(context, engineDiagnostics),
         diagnosticsLog = engineDiagnostics,
+        paths = testEnginePaths(context),
         mediaMerger = fakeMerger,
       )
 

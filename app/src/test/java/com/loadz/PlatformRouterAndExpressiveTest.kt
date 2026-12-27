@@ -151,7 +151,13 @@ class PlatformRouterAndExpressiveTest {
     assertEquals(8, policy.selectConcurrentFragments(isUnmeteredOverride = true, isLowRamOverride = false, cpuCoresOverride = 8))
 
     val merger = fakeMerger(hasAudioOnInspect = true, mergeShouldSucceed = true)
-    val ytEngine = YtDlpDownloadEngine(context, DiagnosticsLog(), merger)
+    val ytEngine = YtDlpDownloadEngine(
+      process = testEngineProcess(context),
+      cookieStore = testCookieProvider(context, DiagnosticsLog()),
+      diagnosticsLog = DiagnosticsLog(),
+      mediaMerger = merger,
+      paths = testEnginePaths(context),
+    )
     val nowMs = System.currentTimeMillis()
     val nowSec = nowMs / 1000L
     val freshValid = MediaInfoResult(
@@ -719,9 +725,11 @@ class PlatformRouterAndExpressiveTest {
     val diagnostics = DiagnosticsLog()
     val merger = fakeMerger(hasAudioOnInspect = true, mergeShouldSucceed = true)
     val ytDlp = YtDlpDownloadEngine(
-      context = context,
+      process = testEngineProcess(context),
+      cookieStore = testCookieProvider(context, diagnostics),
       diagnosticsLog = diagnostics,
       mediaMerger = merger,
+      paths = testEnginePaths(context),
       extractExecutorOverride = { url ->
         MediaInfoResult(
           sourceUrl = url,
