@@ -498,6 +498,8 @@ private fun PlaybackScreen(
           }
         },
         onRestart = {
+          // The same guard as the play button: restart must work from the end and from a cold source.
+          if (player.playbackState == Player.STATE_IDLE) player.prepare()
           player.seekTo(0L)
           player.play()
         },
