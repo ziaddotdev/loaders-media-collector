@@ -1,0 +1,75 @@
+# Rocky Engine content policy: domains the engine refuses to touch.
+#
+# One domain per line. Everything after a '#' is a comment. Blank lines are ignored. Matching is by
+# suffix, so "example.com" also refuses "www.example.com" and "cdn.example.com": a site cannot be
+# reached through a subdomain. No leading dot, no scheme; "pornhub.com" is the whole entry.
+#
+# This list ships inside the engine, so Android, the desktop build and anything built on the engine
+# all read the same file. To update it: add or remove lines here, keep each block alphabetical, and
+# bump the list date below. Nothing else needs to change.
+#
+# List date: 2026-12-27
+# Policy default: on. A fork that wants it off passes ContentPolicyConfig(blockAdultDomains = false).
+
+# --- Tubes
+beeg.com
+drtuber.com
+eporner.com
+hclips.com
+hdzog.com
+motherless.com
+porn.com
+pornhub.com
+porntrex.com
+redtube.com
+spankbang.com
+sunporno.com
+tnaflix.com
+tube8.com
+tubegalore.com
+txxx.com
+vjav.com
+xhamster.com
+xhamster.desi
+xnxx.com
+xvideos.com
+youporn.com
+
+# --- Studios and networks
+adulttime.com
+bangbros.com
+brazzers.com
+digitalplayground.com
+evilangel.com
+fakehub.com
+mofos.com
+naughtyamerica.com
+realitykings.com
+teamskeet.com
+
+# --- Subscription and fan platforms
+fansly.com
+manyvids.com
+onlyfans.com
+
+# --- Live cams
+bongacams.com
+cam4.com
+chaturbate.com
+livejasmin.com
+myfreecams.com
+stripchat.com
+
+# --- Comics, art and stories
+e-hentai.org
+hanime.tv
+hentaihaven.com
+literotica.com
+nhentai.net
+rule34.xxx
+sankakucomplex.com
+sex.com
+
+# --- Japanese studios and streaming
+javhd.com
+missav.com
