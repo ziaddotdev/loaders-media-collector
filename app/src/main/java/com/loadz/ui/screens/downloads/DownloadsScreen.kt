@@ -962,11 +962,12 @@ fun TaskDetailContent(
       )
     }
 
-    if (!task.userFacingErrorMessage.isNullOrBlank() &&
+    val failureMessage = task.userFacingErrorMessage
+    if (!failureMessage.isNullOrBlank() &&
       (task.status == DownloadStatus.FAILED || task.status == DownloadStatus.RESUME_UNSUPPORTED)
     ) {
       LoadersFailureCard(
-        reason = task.userFacingErrorMessage,
+        reason = failureMessage,
         onRetry = { onRetry(task.id) },
       )
     }

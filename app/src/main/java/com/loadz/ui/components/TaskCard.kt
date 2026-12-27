@@ -580,7 +580,8 @@ fun DownloadTaskCard(
         }
       }
 
-      if (!task.userFacingErrorMessage.isNullOrBlank() &&
+      val failureMessage = task.userFacingErrorMessage
+      if (!failureMessage.isNullOrBlank() &&
         (task.status == DownloadStatus.FAILED ||
           task.status == DownloadStatus.PAUSED ||
           task.status == DownloadStatus.COMPLETED ||
@@ -588,13 +589,13 @@ fun DownloadTaskCard(
       ) {
         if (task.status == DownloadStatus.PAUSED || task.status == DownloadStatus.COMPLETED) {
           Text(
-            text = task.userFacingErrorMessage,
+            text = failureMessage,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         } else {
           LoadersFailureCard(
-            reason = task.userFacingErrorMessage,
+            reason = failureMessage,
             onRetry = { onRetry(task.id) },
             onDetails = onOpenDetails?.let { callback -> { callback(task) } },
           )
