@@ -675,6 +675,8 @@
     <string name="action_play">تشغيل</string>
     <string name="action_open_external">فتح في تطبيق آخر</string>
     <string name="player_title">المشغّل</string>
+    <string name="player_rotate">لف الشاشة</string>
+    <string name="player_restart">إعادة من الأول</string>
     <string name="player_fullscreen">شاشة كاملة</string>
     <string name="player_exit_fullscreen">الخروج من الشاشة الكاملة</string>
     <string name="player_missing_title">الملف غير موجود</string>

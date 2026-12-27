@@ -890,7 +890,7 @@ private const val SKIP_MS = 10_000L
 private const val CONTROLS_AUTO_HIDE_MS = 3_500L
 
 /** A clock label that shows 0:00 at the start instead of an empty string. */
-private fun formatClock(totalSeconds: Long): String {
+internal fun formatClock(totalSeconds: Long): String {
   val safe = totalSeconds.coerceAtLeast(0L)
   val hours = safe / 3600
   val minutes = (safe % 3600) / 60

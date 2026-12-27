@@ -1,0 +1,418 @@
+package com.loadz.ui.screens.player
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
+import com.loadz.R
+import kotlinx.coroutines.delay
+
+/**
+ * The numbers the player screen is built on. They come from the players that got these details
+ * right: a three second hide, a 300ms double-tap window that keeps collecting taps for 750ms, a
+ * 24dp edge that belongs to the system, and a seek bar that reads as a line rather than a widget.
+ */
+object PlayerUi {
+  const val CONTROLS_TIMEOUT_MS = 3_000L
+  const val FADE_MS = 200
+  const val DOUBLE_TAP_MS = 300L
+  const val DOUBLE_TAP_RESET_MS = 750L
+  const val SEEK_STEP_MS = 10_000L
+  const val SEEK_PER_SCREEN_MS = 30_000L
+  const val GESTURE_EDGE_DP = 24f
+  const val VERTICAL_START_FRACTION = 0.05f
+  const val TRACK_HEIGHT_DP = 8f
+  const val THUMB_WIDTH_DP = 4f
+  const val THUMB_HEIGHT_DP = 20f
+  const val TOUCH_TARGET_DP = 48f
+  const val PLAY_CIRCLE_DP = 64f
+}
+
+/**
+ * The controls of the player: a top bar, a centre row and a bottom block, drawn over a scrim that
+ * fades into the video instead of a panel that sits on top of it.
+ */
+@Composable
+fun PlayerControlsM3(
+  player: Player,
+  title: String,
+  isAudioOnly: Boolean,
+  isFullscreen: Boolean,
+  subtitlesAvailable: Boolean,
+  subtitlesVisible: Boolean,
+  orientationLocked: Boolean,
+  onBack: () -> Unit,
+  onTogglePlayPause: () -> Unit,
+  onRestart: () -> Unit,
+  onSeekBy: (Long) -> Unit,
+  onToggleSubtitles: () -> Unit,
+  onPickSubtitle: () -> Unit,
+  onToggleOrientationLock: () -> Unit,
+  onRotate: () -> Unit,
+  onToggleFullscreen: () -> Unit,
+  onOpenExternally: () -> Unit,
+  onUserInteraction: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  var isPlaying by remember { mutableStateOf(player.isPlaying) }
+  var positionMs by remember { mutableLongStateOf(0L) }
+  var durationMs by remember { mutableLongStateOf(0L) }
+  var isDragging by remember { mutableStateOf(false) }
+  var dragPositionMs by remember { mutableLongStateOf(0L) }
+  var showRemaining by remember { mutableStateOf(false) }
+
+  DisposableEffect(player) {
+    val listener = object : Player.Listener {
+      override fun onIsPlayingChanged(playing: Boolean) {
+        isPlaying = playing
+      }
+    }
+    player.addListener(listener)
+    onDispose { player.removeListener(listener) }
+  }
+
+  LaunchedEffect(player) {
+    while (true) {
+      if (!isDragging) {
+        positionMs = player.currentPosition.coerceAtLeast(0L)
+        durationMs = player.duration.takeIf { it > 0L } ?: 0L
+        isPlaying = player.isPlaying
+      }
+      delay(400)
+    }
+  }
+
+  val seekMax = durationMs.coerceAtLeast(1L).toFloat()
+  val shownPosition = if (isDragging) dragPositionMs else positionMs
+  val buffered = player.bufferedPosition.coerceAtLeast(shownPosition).coerceAtMost(seekMax.toLong())
+
+  Box(modifier = modifier.fillMaxWidth()) {
+    // The scrim is what keeps the controls readable over a bright frame without a panel in the way.
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(96.dp)
+        .background(
+          Brush.verticalGradient(
+            listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent),
+          ),
+        ),
+    )
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(160.dp)
+        .align(Alignment.BottomCenter)
+        .background(
+          Brush.verticalGradient(
+            listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)),
+          ),
+        ),
+    )
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onBack() },
+          testTag = "player_back_button",
+        ) {
+          Icon(
+            Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = stringResource(R.string.action_back),
+            tint = Color.White,
+          )
+        }
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleMedium,
+          color = Color.White,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier
+            .weight(1f)
+            .padding(horizontal = 8.dp),
+        )
+        if (subtitlesAvailable) {
+          PlayerIconButton(
+            onClick = { onUserInteraction(); onToggleSubtitles() },
+            testTag = "player_subtitles_toggle",
+          ) {
+            Icon(
+              Icons.Default.ClosedCaption,
+              contentDescription = stringResource(
+                if (subtitlesVisible) R.string.player_hide_subtitles else R.string.player_show_subtitles,
+              ),
+              tint = if (subtitlesVisible) MaterialTheme.colorScheme.secondary else Color.White,
+            )
+          }
+        }
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onPickSubtitle() },
+          testTag = "player_pick_subtitle_button",
+        ) {
+          Icon(
+            Icons.Default.ClosedCaption,
+            contentDescription = stringResource(R.string.player_pick_subtitle),
+            tint = Color.White,
+          )
+        }
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onOpenExternally() },
+          testTag = "player_open_external_button",
+        ) {
+          Icon(
+            Icons.Default.OpenInNew,
+            contentDescription = stringResource(R.string.action_open_external),
+            tint = Color.White,
+          )
+        }
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onToggleFullscreen() },
+          testTag = "player_fullscreen_button",
+        ) {
+          Icon(
+            if (isFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+            contentDescription = stringResource(
+              if (isFullscreen) R.string.player_exit_fullscreen else R.string.player_fullscreen,
+            ),
+            tint = Color.White,
+          )
+        }
+      }
+
+      Spacer(Modifier.weight(1f))
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onSeekBy(-PlayerUi.SEEK_STEP_MS) },
+          testTag = "player_rewind_button",
+        ) {
+          Icon(
+            Icons.Default.Replay10,
+            contentDescription = stringResource(R.string.player_rewind),
+            tint = Color.White,
+          )
+        }
+        Spacer(Modifier.width(40.dp))
+        Surface(
+          shape = CircleShape,
+          color = Color.White.copy(alpha = 0.16f),
+          modifier = Modifier
+            .size(PlayerUi.PLAY_CIRCLE_DP.dp)
+            .testTag("player_play_pause_button"),
+        ) {
+          IconButton(onClick = { onUserInteraction(); onTogglePlayPause() }) {
+            Icon(
+              if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+              contentDescription = stringResource(
+                if (isPlaying) R.string.player_pause else R.string.player_play,
+              ),
+              tint = Color.White,
+              modifier = Modifier.size(32.dp),
+            )
+          }
+        }
+        Spacer(Modifier.width(40.dp))
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onSeekBy(PlayerUi.SEEK_STEP_MS) },
+          testTag = "player_forward_button",
+        ) {
+          Icon(
+            Icons.Default.Forward10,
+            contentDescription = stringResource(R.string.player_forward),
+            tint = Color.White,
+          )
+        }
+      }
+
+      Spacer(Modifier.weight(1f))
+
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Surface(
+          shape = RoundedCornerShape(50),
+          color = Color.Black.copy(alpha = 0.35f),
+          modifier = Modifier.testTag("player_time_capsule"),
+        ) {
+          Text(
+            text = if (showRemaining) {
+              "-" + formatClock(((durationMs - shownPosition).coerceAtLeast(0L)) / 1000L)
+            } else {
+              formatClock(shownPosition / 1000L)
+            } + " / " + formatClock(durationMs / 1000L),
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+            modifier = Modifier
+              .padding(horizontal = 10.dp, vertical = 4.dp)
+              .testTag("player_position_text"),
+          )
+        }
+        Spacer(Modifier.weight(1f))
+        if (isAudioOnly) {
+          Text(
+            text = stringResource(R.string.player_audio_only_note),
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White.copy(alpha = 0.8f),
+          )
+        }
+      }
+
+      Slider(
+        value = shownPosition.coerceIn(0L, seekMax.toLong()).toFloat(),
+        onValueChange = { value ->
+          isDragging = true
+          dragPositionMs = value.toLong()
+          onUserInteraction()
+        },
+        onValueChangeFinished = {
+          onUserInteraction()
+          player.seekTo(dragPositionMs)
+          positionMs = dragPositionMs
+          isDragging = false
+        },
+        valueRange = 0f..seekMax,
+        colors = SliderDefaults.colors(
+          thumbColor = Color.White,
+          activeTrackColor = Color.White,
+          inactiveTrackColor = Color.White.copy(alpha = 0.3f),
+        ),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 12.dp)
+          .heightIn(min = PlayerUi.TOUCH_TARGET_DP.dp)
+          .testTag("player_seek_bar"),
+      )
+
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onToggleOrientationLock() },
+          testTag = "player_orientation_lock_button",
+        ) {
+          Icon(
+            if (orientationLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+            contentDescription = stringResource(
+              if (orientationLocked) R.string.player_unlock_rotation else R.string.player_lock_rotation,
+            ),
+            tint = if (orientationLocked) MaterialTheme.colorScheme.secondary else Color.White,
+          )
+        }
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onRotate() },
+          testTag = "player_rotate_button",
+        ) {
+          Icon(
+            Icons.Default.ScreenRotation,
+            contentDescription = stringResource(R.string.player_rotate),
+            tint = Color.White,
+          )
+        }
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onRestart() },
+          testTag = "player_restart_button",
+        ) {
+          Icon(
+            Icons.Default.Refresh,
+            contentDescription = stringResource(R.string.player_restart),
+            tint = Color.White,
+          )
+        }
+        Spacer(Modifier.weight(1f))
+        val bufferedFraction by animateFloatAsState(
+          targetValue = if (seekMax > 0f) (buffered.toFloat() / seekMax).coerceIn(0f, 1f) else 0f,
+          label = "buffered",
+        )
+        if (bufferedFraction > 0f) {
+          Text(
+            text = "${(bufferedFraction * 100).toInt()}%",
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.7f),
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun PlayerIconButton(
+  onClick: () -> Unit,
+  testTag: String,
+  content: @Composable () -> Unit,
+) {
+  Box(
+    modifier = Modifier
+      .size(PlayerUi.TOUCH_TARGET_DP.dp)
+      .testTag(testTag),
+    contentAlignment = Alignment.Center,
+  ) {
+    IconButton(onClick = onClick) { content() }
+  }
+}
