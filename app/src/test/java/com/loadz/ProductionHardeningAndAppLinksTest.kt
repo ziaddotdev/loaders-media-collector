@@ -582,7 +582,7 @@ class ProductionHardeningAndAppLinksTest {
     composeTestRule.onNodeWithText("Expanded Pane Video").performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("downloads_detail_pane").assertIsDisplayed()
-    composeTestRule.onNodeWithContentDescription("Sort: Newest").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("downloads_sort_button").assertIsDisplayed()
   }
 
   @Test

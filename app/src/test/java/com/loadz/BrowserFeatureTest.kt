@@ -493,6 +493,9 @@ class BrowserFeatureTest {
     composeTestRule.onNodeWithTag("nav_downloads").performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithText("Downloads & Library").assertIsDisplayed()
+    // The search field is collapsed until the toggle opens it.
+    composeTestRule.onNodeWithTag("downloads_search_toggle_button").performClick()
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("downloads_search_input").assertIsDisplayed()
     composeTestRule.onNodeWithTag("filter_completed").assertIsDisplayed()
     composeTestRule.onNodeWithTag("downloads_sort_button").assertIsDisplayed()

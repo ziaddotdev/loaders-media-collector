@@ -31,8 +31,11 @@ object Redactor {
 
   // 5. Long opaque tokens (32+ chars of [A-Za-z0-9_\-\.=])
   // Avoid matching normal dotted Kotlin/Java class names or file names containing path slashes.
+  // A diagnostic code such as "code=PINTEREST_SIGNED_URL_EXPIRED" is long enough to look like a
+  // token once its key is counted, but it names a failure rather than carrying a secret, and
+  // hiding it removes the one thing the log line exists to say.
   private val LONG_TOKEN_REGEX =
-    Regex("""(?<![A-Za-z0-9_/.-])(?=[A-Za-z0-9_.-]*[0-9=_-])([A-Za-z0-9_=\-]{32,})(?![A-Za-z0-9_/-])""")
+    Regex("""(?<![A-Za-z0-9_/.-])(?<!code=)(?<!error_code=)(?<!errorCode=)(?=[A-Za-z0-9_.-]*[0-9=_-])([A-Za-z0-9_=\-]{32,})(?![A-Za-z0-9_/-])""")
   private val LONG_ALPHA_TOKEN_REGEX =
     Regex("""(?<![A-Za-z0-9_/.-])([A-Za-z0-9_\-]{32,})(?![A-Za-z0-9_/-])""")
 
