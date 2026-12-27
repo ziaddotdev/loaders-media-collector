@@ -1035,7 +1035,6 @@ private fun TabIcon(
 }
 
 @Composable
-@Composable
 private fun LaunchSplashOverlay(
   isDark: Boolean,
   modifier: Modifier = Modifier,
@@ -1059,6 +1058,7 @@ private fun LaunchSplashOverlay(
   }
 }
 
+@Composable
 internal fun LegacySplashBrandingOverlay(
   isDark: Boolean,
   modifier: Modifier = Modifier,
