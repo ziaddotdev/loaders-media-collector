@@ -234,7 +234,8 @@
     <string name="updates_auto_rollback_notice">An issue occurred with the update; the previous version was restored.</string>
 
     <string name="settings_section_about">About, License &amp; Repository</string>
-    <string name="settings_crafted_by">Crafted with love by Ziad Yahya</string>
+    <string name="settings_crafted_by">Made with love by Ziad Yahya</string>
+    <string name="settings_crafted_by_en">Made with love by Ziad Yahya</string>
     <string name="settings_app_license_title">App license</string>
     <string name="settings_app_license_accepted_desc">Accepted · English (LICENSE) &amp; Arabic (LICENSE-ar.md)</string>
     <string name="settings_app_license_pending_desc">Approval required · Review and accept the license</string>
