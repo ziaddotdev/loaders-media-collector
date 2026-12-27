@@ -95,6 +95,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import com.loadz.ui.screens.settings.DownloadsSettingsContent
+import com.loadz.ui.screens.settings.DownloadsSettingsActions
+import com.loadz.ui.screens.settings.UpdatesSettingsContent
+import com.loadz.ui.screens.settings.UpdatesSettingsActions
+import androidx.compose.ui.test.performScrollTo
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])

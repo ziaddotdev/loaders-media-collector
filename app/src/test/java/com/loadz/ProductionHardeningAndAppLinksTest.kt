@@ -63,6 +63,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 import java.net.InetAddress
+import com.loadz.ui.screens.settings.AboutSettingsContent
+import com.loadz.ui.screens.settings.AboutSettingsActions
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])

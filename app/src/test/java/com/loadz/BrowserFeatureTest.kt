@@ -67,6 +67,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import com.loadz.ui.screens.settings.BrowserSettingsContent
+import com.loadz.ui.screens.settings.BrowserSettingsActions
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])

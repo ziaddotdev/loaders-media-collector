@@ -40,6 +40,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Locale
+import com.loadz.ui.screens.settings.UpdatesSettingsContent
+import com.loadz.ui.screens.settings.UpdatesSettingsActions
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
