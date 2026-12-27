@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -158,6 +159,13 @@ private fun PlaybackScreen(
   var interactionTick by remember(media.uri) { mutableIntStateOf(0) }
   var subtitlePickerOpen by remember(media.uri) { mutableStateOf(false) }
   var forcedOrientation by remember(media.uri) { mutableStateOf<Int?>(null) }
+  var seekPreviewTarget by remember(media.uri) { mutableStateOf<Long?>(null) }
+  var seekPreviewDelta by remember(media.uri) { mutableLongStateOf(0L) }
+  var volumeFraction by remember(media.uri) { mutableStateOf<Float?>(null) }
+  var brightnessFraction by remember(media.uri) { mutableStateOf<Float?>(null) }
+  val audioManager = remember(context) {
+    context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager
+  }
   var isPlaying by remember(media.uri) { mutableStateOf(true) }
   val noteInteraction: () -> Unit = { interactionTick++ }
 
@@ -305,17 +313,70 @@ private fun PlaybackScreen(
       VideoSurface(player = player, modifier = Modifier.fillMaxSize())
     }
 
-    // A tap anywhere that is not a control shows or hides the controls.
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .pointerInput(Unit) {
-          detectTapGestures {
-            controlsVisible = !controlsVisible
-            interactionTick++
+    // One pointer loop decides between a tap, a double tap and a drag, so the three never fight.
+    PlayerGestureLayer(
+      enabled = !playbackFailed,
+      onTap = {
+        controlsVisible = !controlsVisible
+        interactionTick++
+      },
+      onDoubleTap = { zone ->
+        when (zone) {
+          PlayerTapZone.BACK -> seekBy(player, -PlayerUi.SEEK_STEP_MS)
+          PlayerTapZone.FORWARD -> seekBy(player, PlayerUi.SEEK_STEP_MS)
+          PlayerTapZone.CENTER -> if (player.isPlaying) player.pause() else player.play()
+        }
+        interactionTick++
+      },
+      onSeekPreview = { delta ->
+        seekPreviewDelta = delta
+        seekPreviewTarget = seekTarget(player, delta)
+      },
+      onSeekCommit = { delta ->
+        seekBy(player, delta)
+        seekPreviewTarget = null
+        interactionTick++
+      },
+      onSeekCancel = {
+        seekPreviewTarget = null
+      },
+      onBrightnessStart = {
+        val window = context.findActivity()?.window
+        val current = window?.attributes?.screenBrightness ?: -1f
+        if (current >= 0f) current else 0.5f
+      },
+      onBrightnessChange = { fraction ->
+        brightnessFraction = fraction
+        runCatching {
+          val window = context.findActivity()?.window ?: return@runCatching
+          val attributes = window.attributes
+          attributes.screenBrightness = fraction.coerceIn(0.01f, 1f)
+          window.attributes = attributes
+        }
+        interactionTick++
+      },
+      onVolumeStart = {
+        val max = audioManager?.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) ?: 1
+        val current = audioManager?.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) ?: 0
+        if (max > 0) current.toFloat() / max.toFloat() else 0f
+      },
+      onVolumeChange = { fraction ->
+        volumeFraction = fraction
+        val max = audioManager?.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) ?: 0
+        if (max > 0) {
+          val target = (fraction * max).toInt().coerceIn(0, max)
+          runCatching {
+            audioManager?.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, target, 0)
           }
         }
-        .testTag("player_tap_area"),
+        interactionTick++
+      },
+      onGestureStart = {
+        controlsVisible = true
+        volumeFraction = null
+        brightnessFraction = null
+      },
+      modifier = Modifier.fillMaxSize(),
     )
 
     AnimatedVisibility(
@@ -398,6 +459,30 @@ private fun PlaybackScreen(
           ),
         )
       }
+    }
+
+    seekPreviewTarget?.let { target ->
+      PlayerDragOverlay(
+        label = (if (seekPreviewDelta >= 0) "+" else "-") + formatClock(kotlin.math.abs(seekPreviewDelta) / 1000L),
+        value = formatClock(target / 1000L) + " / " + formatClock(player.duration.coerceAtLeast(0L) / 1000L),
+        modifier = Modifier.align(Alignment.Center),
+      )
+    }
+
+    volumeFraction?.let { fraction ->
+      PlayerDragOverlay(
+        label = stringResource(R.string.player_volume),
+        value = "${(fraction * 100).toInt()}%",
+        modifier = Modifier.align(Alignment.CenterEnd),
+      )
+    }
+
+    brightnessFraction?.let { fraction ->
+      PlayerDragOverlay(
+        label = stringResource(R.string.player_brightness),
+        value = "${(fraction * 100).toInt()}%",
+        modifier = Modifier.align(Alignment.CenterStart),
+      )
     }
 
     if (playbackFailed) {
@@ -850,6 +935,45 @@ private const val SKIP_MS = 10_000L
 private const val CONTROLS_AUTO_HIDE_MS = 3_500L
 
 /** A clock label that shows 0:00 at the start instead of an empty string. */
+/** Moves the player by [deltaMs], kept inside the file. */
+private fun seekBy(player: Player, deltaMs: Long) {
+  val total = player.duration.takeIf { it > 0L }
+  val target = (player.currentPosition + deltaMs).coerceAtLeast(0L)
+  player.seekTo(total?.let { target.coerceAtMost(it) } ?: target)
+}
+
+/** Where a drag would land, for the preview the user sees while dragging. */
+private fun seekTarget(player: Player, deltaMs: Long): Long {
+  val total = player.duration.takeIf { it > 0L } ?: Long.MAX_VALUE
+  return (player.currentPosition + deltaMs).coerceIn(0L, total)
+}
+
+/** The capsule a drag shows: what the gesture is doing and where it would land. */
+@Composable
+private fun PlayerDragOverlay(label: String, value: String, modifier: Modifier = Modifier) {
+  Surface(
+    shape = RoundedCornerShape(16.dp),
+    color = Color.Black.copy(alpha = 0.6f),
+    modifier = modifier.padding(LoadersSpacing.md),
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = LoadersSpacing.md, vertical = LoadersSpacing.xs),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Text(
+        text = label,
+        color = Color.White,
+        style = MaterialTheme.typography.titleMedium,
+      )
+      Text(
+        text = value,
+        color = Color.White.copy(alpha = 0.85f),
+        style = MaterialTheme.typography.labelLarge,
+      )
+    }
+  }
+}
+
 internal fun formatClock(totalSeconds: Long): String {
   val safe = totalSeconds.coerceAtLeast(0L)
   val hours = safe / 3600
