@@ -48,5 +48,5 @@ All Apache-2.0 unless the licence column says otherwise.
 | Asset | Licence | Upstream | Used for |
 | --- | --- | --- | --- |
 | IBM Plex Sans Arabic | OFL-1.1 | https://github.com/IBM/plex | The main UI typeface, Arabic and Latin in one family. |
-| Space Grotesk | OFL-1.1 | https://github.com/floriankarsten/space-grotesk | The LOADERS wordmark and brand headings. |
+| Space Grotesk | OFL-1.1 | https://github.com/floriankarsten/space-grotesk | The Rocky Engine wordmark and LOADERS brand headings. |
 | JetBrains Mono | OFL-1.1 | https://github.com/JetBrains/JetBrainsMono | The diagnostics log. |

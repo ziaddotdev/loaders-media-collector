@@ -15,7 +15,7 @@ import com.loadz.R
  * font is loaded at runtime. The night variant is a separate resource with the same name, so the
  * ink follows the theme without a tint.
  *
- * The vector's viewport is the exact ink box (1000 x 84.54), so the height follows from the width
+ * The vector's viewport is the exact ink box (1060.28 x 94), so the height follows from the width
  * and there is no padding to compensate for.
  */
 @Composable
@@ -28,6 +28,6 @@ fun RockyEngineWordmark(
     contentDescription = "Rocky Engine",
     modifier = modifier
       .width(width)
-      .height(width * (84.54f / 1000f)),
+      .height(width * (94f / 1060.28f)),
   )
 }

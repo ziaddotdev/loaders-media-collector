@@ -57,7 +57,7 @@ All three are under the SIL Open Font License 1.1, which allows bundling and red
 | Font | Weights | What it is used for | Source |
 | --- | --- | --- | --- |
 | IBM Plex Sans Arabic | 400, 500, 600, 700 | The main UI typeface. It covers Arabic and Latin in one family, so the interface looks the same in both languages and works offline. | https://github.com/IBM/plex |
-| Space Grotesk | 400, 500, 700 | The LOADERS wordmark and brand headings only, never body text. | https://github.com/floriankarsten/space-grotesk |
+| Space Grotesk | 400, 500, 700 | The Rocky Engine wordmark and the LOADERS brand headings, never body text. | https://github.com/floriankarsten/space-grotesk |
 | JetBrains Mono | 400, 500 | The optional diagnostics log, where fixed-width matters. | https://github.com/JetBrains/JetBrainsMono |
 
 ## 4. Build and test tooling, not shipped in the APK
