@@ -29,6 +29,7 @@ import com.loadz.engine.process.CookieProvider
 import com.loadz.engine.process.ProcessRunner
 import com.loadz.engine.process.YtDlpOutput
 import com.loadz.engine.process.YtDlpProcess
+import com.loadz.engine.process.YtDlpProgress
 import com.loadz.engine.process.YtDlpRequest
 import com.loadz.engine.routing.PlatformRouter
 import com.yausername.ffmpeg.FFmpeg
@@ -1478,61 +1479,24 @@ class YtDlpDownloadEngine(
     return excludedSuffixes.none { name.endsWith(it) }
   }
 
+  /**
+   * Turns one progress line into the event a screen shows. The rule itself lives in
+   * [YtDlpProgress], where it is tested on a JVM; this keeps the signature the engine and its
+   * tests already use.
+   */
   internal fun parseProgressLine(
     taskId: String,
     rawProgress: Float,
     rawEta: Long,
     line: String,
     fallbackTotalBytes: Long?,
-  ): DownloadProgressEvent {
-    val lower = line.lowercase()
-    val status = when {
-      "[merger]" in lower || "[extractaudio]" in lower || "[fixup" in lower || "merging formats" in lower ->
-        DownloadStatus.MERGING
-      else -> DownloadStatus.DOWNLOADING
-    }
-
-    val percent = rawProgress.takeIf { it in 0f..100f } ?: 0f
-    val totalBytes = parseBytesToken(TOTAL_SIZE_REGEX.find(line)?.groupValues?.getOrNull(1))
-      ?: fallbackTotalBytes
-    val speedBps = parseBytesToken(SPEED_REGEX.find(line)?.groupValues?.getOrNull(1))
-    val downloadedBytes = if (totalBytes != null && totalBytes > 0L && percent > 0f) {
-      ((totalBytes.toDouble() * percent.toDouble()) / 100.0).toLong()
-    } else {
-      0L
-    }
-    val eta = rawEta.takeIf { it > 0L }
-
-    return DownloadProgressEvent(
-      taskId = taskId,
-      status = status,
-      progressPercent = percent,
-      downloadedBytes = downloadedBytes,
-      estimatedTotalBytes = totalBytes,
-      speedBytesPerSecond = speedBps,
-      etaSeconds = eta,
-      supportsResume = if ("resuming download at byte" in lower) true else null,
-    )
-  }
-
-  private fun parseBytesToken(token: String?): Long? {
-    if (token.isNullOrBlank()) return null
-    val match = SIZE_VALUE_REGEX.find(token.trim()) ?: return null
-    val num = match.groupValues[1].toDoubleOrNull() ?: return null
-    val unit = match.groupValues[2].lowercase()
-    val multiplier = when (unit) {
-      "b" -> 1.0
-      "k", "kb" -> 1000.0
-      "kib" -> 1024.0
-      "m", "mb" -> 1000.0 * 1000.0
-      "mib" -> 1024.0 * 1024.0
-      "g", "gb" -> 1000.0 * 1000.0 * 1000.0
-      "gib" -> 1024.0 * 1024.0 * 1024.0
-      else -> 1.0
-    }
-    return (num * multiplier).toLong()
-  }
-
+  ): DownloadProgressEvent = YtDlpProgress.parse(
+    taskId = taskId,
+    rawPercent = rawProgress.takeIf { it in 0f..100f }?.toString(),
+    rawEta = rawEta,
+    line = line,
+    fallbackTotalBytes = fallbackTotalBytes,
+  )
 
   /**
    * The same request in the old library's type, for the path that keeps running until the process
@@ -1557,9 +1521,6 @@ class YtDlpDownloadEngine(
     private val CACHE_TTL_MS = TimeUnit.MINUTES.toMillis(10)
     private val EXPIRE_PARAM_REGEX = Regex("""(?:[?&])expire=(\d{9,12})""", RegexOption.IGNORE_CASE)
     private val HEIGHT_REGEX = Regex("""(\d{3,4})p""")
-    private val TOTAL_SIZE_REGEX = Regex("""of\s+~?\s*([0-9]+(?:\.[0-9]+)?\s*[KMG]?i?B)""", RegexOption.IGNORE_CASE)
-    private val SPEED_REGEX = Regex("""at\s+([0-9]+(?:\.[0-9]+)?\s*[KMG]?i?B)/s""", RegexOption.IGNORE_CASE)
-    private val SIZE_VALUE_REGEX = Regex("""([0-9]+(?:\.[0-9]+)?)\s*([KMG]?i?B)""", RegexOption.IGNORE_CASE)
 
     /**
      * Kept on the engine so existing callers and tests keep a single entry point; the rule itself
