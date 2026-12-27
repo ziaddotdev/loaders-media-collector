@@ -82,8 +82,10 @@ class BrowserCookieStore(
     runCatching { userAgentFile().takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() } }
       .getOrNull()
 
+  override fun purgeStale(): Int = purgeStale(MAX_AGE_DAYS)
+
   /** Drops cookie files that no longer hold a cookie or that nobody refreshed for [maxAgeDays]. */
-  override fun purgeStale(maxAgeDays: Long = MAX_AGE_DAYS): Int {
+  fun purgeStale(maxAgeDays: Long): Int {
     val now = System.currentTimeMillis()
     var removed = 0
     cookiesDir().listFiles()?.forEach { file ->

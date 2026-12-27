@@ -835,6 +835,9 @@ class YtDlpDownloadEngine(
 
   private fun ytDlpCacheDir(): File = process.cacheDirectory.apply { mkdirs() }
 
+  /** The host of a link, for a log line; the cookie store's own rule stays on the Android side. */
+  private fun cookieStoreHostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()
+
   private fun runDownloadAttempt(
     request: DownloadRequest,
     formatSelector: String,
@@ -903,7 +906,7 @@ class YtDlpDownloadEngine(
     addOption("--cookies", file.absolutePath)
     cookieStore.browserUserAgent()?.let { addOption("--user-agent", it) }
     val count = NetscapeCookies.count(runCatching { file.readText() }.getOrDefault(""))
-    diagnosticsLog.log("Cookies", "using $count cookies for ${BrowserCookieStore.hostOf(url) ?: "unknown host"}")
+    diagnosticsLog.log("Cookies", "using $count cookies for ${cookieStoreHostOf(url) ?: "unknown host"}")
   }
 
   /**

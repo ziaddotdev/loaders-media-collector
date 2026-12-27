@@ -10,6 +10,7 @@ import java.io.File
  * ever asks for a file.
  */
 interface CookieProvider {
+  /** Drops cookie files that are empty or older than the provider's own limit. */
   fun purgeStale(): Int
   fun cookieFileForUrl(url: String): File?
   fun browserUserAgent(): String?
