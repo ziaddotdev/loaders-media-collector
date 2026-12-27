@@ -114,6 +114,7 @@ fun UpdatesSettingsScreen(
   )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun UpdatesSettingsContent(
   uiState: SettingsUiState,
