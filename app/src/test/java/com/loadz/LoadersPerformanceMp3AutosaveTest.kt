@@ -833,6 +833,8 @@ class LoadersPerformanceMp3AutosaveTest {
       .performScrollToNode(hasTestTag("format_no_audio_warning_banner"))
     composeTestRule.onNodeWithTag("format_no_audio_warning_banner").assertIsDisplayed()
     composeTestRule.onNodeWithTag("start_download_button").assertIsNotEnabled()
+    composeTestRule.onNodeWithTag("format_sheet_list")
+      .performScrollToNode(hasTestTag("include_audio_switch"))
     composeTestRule.onNodeWithTag("include_audio_switch").performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("start_download_button").assertIsEnabled().performClick()

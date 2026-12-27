@@ -89,9 +89,21 @@ object Redactor {
 
   fun redact(input: String): String = redact(input, activeSandbox)
 
+  private val DIAGNOSTIC_CODE_REGEX =
+    Regex("""\b(?:code|error_code|errorCode)=[A-Z][A-Z0-9_]{3,}""")
+
   fun redact(input: String, sandbox: SandboxPaths): String {
     if (input.isEmpty()) return ""
     var out = input
+
+    // A diagnostic code such as "code=PINTEREST_SIGNED_URL_EXPIRED" is 32+ characters once the key
+    // is counted, so the token rules below would replace it with <token> and hide the one thing the
+    // entry exists to say. Park the codes, run the rules, then put them back.
+    val codes = mutableListOf<String>()
+    out = DIAGNOSTIC_CODE_REGEX.replace(out) { match ->
+      codes += match.value
+      "__code${codes.size - 1}__"
+    }
 
     // 11. First normalize newlines/control chars so header regex won't swallow across lines,
     // wait: run header redaction per-line first so single-line headers don't leak past \n.
@@ -131,6 +143,8 @@ object Redactor {
       val value = match.value
       if (value.startsWith("LOADERS-")) value else "<token>"
     }
+
+    codes.forEachIndexed { index, code -> out = out.replace("__code${index}__", code) }
 
     // 11. Control characters, tabs, newlines -> single space
     out = out.replace(CONTROL_CHARS_REGEX, " ").trim()
