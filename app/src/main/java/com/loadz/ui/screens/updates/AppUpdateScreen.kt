@@ -16,8 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -40,9 +40,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadz.R
+import com.loadz.appupdate.AppUpdateFailure
+import com.loadz.appupdate.AppUpdateState
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
-import com.loadz.domain.updates.app.AppUpdateFailure
-import com.loadz.domain.updates.app.AppUpdateState
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTopBar
 import com.loadz.ui.theme.PillShape
@@ -289,7 +290,7 @@ private fun ReleaseCard(
         Text(
           text = stringResource(
             R.string.app_update_size,
-            Formatters.formatBytes(androidx.compose.ui.platform.LocalContext.current, sizeBytes),
+            AndroidFormatters.formatBytes(androidx.compose.ui.platform.LocalContext.current, sizeBytes),
           ),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -372,9 +373,9 @@ private fun DownloadingCard(
       )
       Text(
         text = if (totalBytes != null && totalBytes > 0L) {
-          "${Formatters.formatBytes(context, downloadedBytes)} / ${Formatters.formatBytes(context, totalBytes)}"
+          "${AndroidFormatters.formatBytes(context, downloadedBytes)} / ${AndroidFormatters.formatBytes(context, totalBytes)}"
         } else {
-          Formatters.formatBytes(context, downloadedBytes)
+          AndroidFormatters.formatBytes(context, downloadedBytes)
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -426,9 +427,9 @@ private fun RetryingCard(
       }
       Text(
         text = if (totalBytes != null && totalBytes > 0L) {
-          "${Formatters.formatBytes(context, downloadedBytes)} / ${Formatters.formatBytes(context, totalBytes)}"
+          "${AndroidFormatters.formatBytes(context, downloadedBytes)} / ${AndroidFormatters.formatBytes(context, totalBytes)}"
         } else {
-          Formatters.formatBytes(context, downloadedBytes)
+          AndroidFormatters.formatBytes(context, downloadedBytes)
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

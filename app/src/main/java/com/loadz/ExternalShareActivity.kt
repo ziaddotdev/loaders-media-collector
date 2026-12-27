@@ -8,10 +8,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
-import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -69,8 +69,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -82,11 +82,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.loadz.browser.domain.BrowserUrlPolicy
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.AppError
 import com.loadz.core.AppLinkParser
 import com.loadz.core.Formatters
 import com.loadz.core.IncomingNavigationTarget
 import com.loadz.core.LocalizedAppWrapper
+import com.loadz.core.localizedMessage
+import com.loadz.core.userMessage
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.engine.DownloadEngine
 import com.loadz.domain.format.ResolvedFormatSelection
@@ -111,6 +114,7 @@ import com.loadz.ui.screens.home.SharedLocalFileItem
 import com.loadz.ui.screens.home.SharedLocalMediaUiState
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.PillShape
+import com.loadz.ui.theme.accentContent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -123,7 +127,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.loadz.ui.theme.accentContent
 
 sealed interface ExternalSharePopupContentState {
   data class Analyzing(val url: String) : ExternalSharePopupContentState
@@ -842,7 +845,7 @@ fun ExternalSharePopupContent(
                       maxLines = 2,
                       overflow = TextOverflow.Ellipsis,
                     )
-                    val sizeLabel = single.sizeBytes?.let { Formatters.formatBytes(context, it) }
+                    val sizeLabel = single.sizeBytes?.let { AndroidFormatters.formatBytes(context, it) }
                       ?: stringResource(R.string.format_size_unknown)
                     Text(
                       text = "$sizeLabel · ${single.mimeType}",
@@ -850,7 +853,7 @@ fun ExternalSharePopupContent(
                       color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                   } else {
-                    val totalLabel = localState.totalSizeBytes?.let { Formatters.formatBytes(context, it) }
+                    val totalLabel = localState.totalSizeBytes?.let { AndroidFormatters.formatBytes(context, it) }
                       ?: stringResource(R.string.format_size_unknown)
                     Text(
                       text = pluralStringResource(

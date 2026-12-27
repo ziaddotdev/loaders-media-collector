@@ -65,3 +65,73 @@ jobs:
             app/build/reports/tests/**
             app/build/test-results/**
           if-no-files-found: ignore
+
+  # The adult blocklist is a 5MB gzipped resource inside a library module. A unit test proves the
+  # file reads from a classpath; only the packaged APK proves it reads from the APK. This job builds
+  # one, pulls the entry back out of the zip and searches it, which is the same bytes and the same
+  # path the engine resolves at runtime.
+  apk-resource-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --install "platforms;android-37.1" || echo "platforms;android-37.1 not offered by this SDK repository"
+          "$SDKM" --install "platforms;android-37" || echo "platforms;android-37 not offered either"
+          "$SDKM" --install "build-tools;37.0.0" || true
+
+      # The debug signing config points at debug.keystore, which is gitignored, so the job makes a
+      # throwaway one. It signs nothing that leaves the runner.
+      - name: Throwaway debug keystore
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Build a debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Read the blocklist back out of the APK
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          echo "APK: $APK ($(stat -c%s "$APK") bytes)"
+          python3 - "$APK" <<'PY'
+          import gzip, sys, zipfile
+
+          apk = zipfile.ZipFile(sys.argv[1])
+          wanted = "ut1-adult-hosts.txt.gz"
+          matches = [n for n in apk.namelist() if n.endswith(wanted)]
+          if not matches:
+              print("Entries containing 'rocky-engine':")
+              for n in apk.namelist():
+                  if "rocky" in n or "blocklist" in n:
+                      print(" ", n)
+              raise SystemExit(f"FAIL: {wanted} is not in the APK")
+          entry = matches[0]
+          print(f"found {entry}")
+          # The engine resolves this through the classloader, so the APK path has to be exactly the
+          # resource path it asks for: /rocky-engine/ut1-adult-hosts.txt.gz
+          if entry != "rocky-engine/" + wanted and entry != "resources/rocky-engine/" + wanted:
+              raise SystemExit(f"FAIL: unexpected path {entry}")
+          data = gzip.decompress(apk.read(entry))
+          lines = data.decode("utf-8").splitlines()
+          print(f"{len(lines)} hosts, {len(data)} bytes raw")
+          if len(lines) < 700000:
+              raise SystemExit("FAIL: the list is too short, it looks truncated")
+          if lines != sorted(lines):
+              raise SystemExit("FAIL: the list is not sorted, the binary search would be wrong")
+          print("OK: the APK carries the list, whole and sorted")
+          PY

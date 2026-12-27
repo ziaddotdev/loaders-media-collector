@@ -25,3 +25,5 @@ dependencyResolutionManagement {
 rootProject.name = "LOADERS"
 
 include(":app")
+include(":engine-core")
+include(":engine")

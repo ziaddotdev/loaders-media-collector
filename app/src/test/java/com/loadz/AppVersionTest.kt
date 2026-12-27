@@ -1,6 +1,6 @@
 package com.loadz
 
-import com.loadz.domain.updates.app.AppVersion
+import com.loadz.appupdate.AppVersion
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

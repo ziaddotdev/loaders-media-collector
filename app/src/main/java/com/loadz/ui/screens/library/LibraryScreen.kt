@@ -62,8 +62,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -71,6 +71,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.loadz.R
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.domain.model.DownloadTaskRecord
 import com.loadz.media.MediaStoreSaver
@@ -576,7 +577,7 @@ private fun LibraryGridCard(
           text = if (isMissing) {
             stringResource(R.string.library_file_missing_badge)
           } else {
-            Formatters.formatBytes(context, sizeBytes)
+            AndroidFormatters.formatBytes(context, sizeBytes)
           },
           style = MaterialTheme.typography.labelSmall,
           color = if (isMissing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,

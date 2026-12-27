@@ -1,6 +1,10 @@
 package com.loadz
 
 import android.content.Context
+import android.os.Environment
+import com.loadz.appupdate.AppUpdateChecker
+import com.loadz.appupdate.AppUpdateInstaller
+import com.loadz.appupdate.AppUpdateStore
 import com.loadz.browser.data.BrowserRepositoryImpl
 import com.loadz.browser.domain.BrowserRepository
 import com.loadz.browser.domain.usecase.AddBookmarkUseCase
@@ -9,7 +13,6 @@ import com.loadz.browser.domain.usecase.RecordVisitUseCase
 import com.loadz.browser.downloads.BrowserMediaHandoff
 import com.loadz.browser.downloads.DirectFileDownloadManager
 import com.loadz.browser.tabs.BrowserTabManager
-import android.os.Environment
 import com.loadz.core.DiagnosticsLog
 import com.loadz.core.DiagnosticsSettings
 import com.loadz.core.NetworkMonitor
@@ -23,18 +26,17 @@ import com.loadz.domain.media.MediaMerger
 import com.loadz.domain.model.SandboxPaths
 import com.loadz.domain.updates.ComponentUpdateManager
 import com.loadz.domain.updates.UpdateFailureStore
-import com.loadz.domain.updates.app.AppUpdateChecker
-import com.loadz.domain.updates.app.AppUpdateInstaller
-import com.loadz.domain.updates.app.AppUpdateStore
 import com.loadz.download.DownloadQueueManager
-import java.io.File
+import com.loadz.engine.AndroidYtDlpProcess
 import com.loadz.engine.BundledYtDlpRestorer
-import com.loadz.engine.cookies.BrowserCookieStore
+import com.loadz.engine.EnginePaths
 import com.loadz.engine.YtDlpDownloadEngine
+import com.loadz.engine.cookies.BrowserCookieStore
 import com.loadz.engine.pinterest.PinterestAudioValidator
 import com.loadz.engine.pinterest.PinterestDownloadProvider
 import com.loadz.engine.pinterest.PinterestExtractor
 import com.loadz.engine.pinterest.PinterestMediaResolver
+import com.loadz.engine.process.YtDlpProcess
 import com.loadz.engine.routing.GenericYtDlpProvider
 import com.loadz.engine.routing.RoutedDownloadEngine
 import com.loadz.engine.youtube.YouTubeDownloadProvider
@@ -43,6 +45,7 @@ import com.loadz.media.FfmpegMediaMerger
 import com.loadz.media.MediaStoreSaver
 import com.loadz.support.SupportFormClient
 import com.loadz.updates.OfficialComponentUpdateManager
+import java.io.File
 
 class AppContainer(context: Context) {
   private val appContext = context.applicationContext
@@ -60,6 +63,19 @@ class AppContainer(context: Context) {
     ).absolutePath,
   ).also { Redactor.configureSandbox(it) }
 
+  /** The directories the engine works in, built once from the platform's own. */
+  val enginePaths = EnginePaths(
+    // Always set on a device. It is null under a JVM test runner, and File(null) throws, so the
+    // files directory stands in rather than taking the whole container down.
+    nativeLibraryDir = File(appContext.applicationInfo?.nativeLibraryDir ?: appContext.filesDir.absolutePath),
+    noBackupFilesDir = appContext.noBackupFilesDir,
+    cacheDir = appContext.cacheDir,
+    filesDir = appContext.filesDir,
+  )
+
+  /** The one object that holds a Context on the engine's behalf. */
+  val ytDlpProcess: YtDlpProcess = AndroidYtDlpProcess(appContext)
+
   val diagnosticsSettings = DiagnosticsSettings()
   val diagnosticsLog = DiagnosticsLog(settings = diagnosticsSettings)
   val browserCookieStore = BrowserCookieStore(appContext, diagnosticsLog)
@@ -72,7 +88,7 @@ class AppContainer(context: Context) {
   val downloadRepository = DownloadRepository(database.downloadTaskDao())
   val componentRepository = ComponentRepository(database.componentDao())
 
-  val mediaMerger: MediaMerger = FfmpegMediaMerger(appContext, diagnosticsLog, updateFailureStore)
+  val mediaMerger: MediaMerger = FfmpegMediaMerger(ytDlpProcess, enginePaths, diagnosticsLog, updateFailureStore)
   val mediaStoreSaver = MediaStoreSaver(appContext)
 
   val appUpdateChecker = AppUpdateChecker(diagnosticsLog)
@@ -80,7 +96,17 @@ class AppContainer(context: Context) {
   val appUpdateStore = AppUpdateStore(appContext)
 
   private val ytDlpRestorer = BundledYtDlpRestorer(appContext, diagnosticsLog)
-  private val ytDlpEngine = YtDlpDownloadEngine(appContext, diagnosticsLog, mediaMerger, bundledRestorer = ytDlpRestorer)
+  private val ytDlpEngine = YtDlpDownloadEngine(
+    process = ytDlpProcess,
+    cookieStore = browserCookieStore,
+    paths = enginePaths,
+    diagnosticsLog = diagnosticsLog,
+    mediaMerger = mediaMerger,
+    bundledRestorer = ytDlpRestorer,
+    // One switch for the whole app: the extractor runs as our own process only when a build sets
+    // this, and a device proves it before the old path is removed.
+    useProcessPath = EngineFeatureFlags.USE_PROCESS_EXTRACTOR,
+  )
   private val youTubeFragmentPolicy = YouTubeFragmentPolicy(appContext, networkMonitor)
   private val youTubeProvider = YouTubeDownloadProvider(
     ytDlpEngine = ytDlpEngine,

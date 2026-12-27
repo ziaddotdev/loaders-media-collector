@@ -82,6 +82,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.loadz.R
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.domain.format.FormatSelectionRules
 import com.loadz.domain.format.ResolvedFormatSelection
@@ -99,8 +100,8 @@ import com.loadz.domain.model.SubtitleMode
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.LocalIsDarkTheme
 import com.loadz.ui.theme.PillShape
-import java.util.Locale
 import com.loadz.ui.theme.accentContent
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -907,11 +908,11 @@ fun FormatSelectionSheetContent(
             when {
               bytes == null -> stringResource(R.string.format_size_unknown)
               itemAudioResolution.isEstimatedSize ->
-                stringResource(R.string.format_audio_estimated_size, Formatters.formatBytes(context, bytes))
-              else -> Formatters.formatBytes(context, bytes)
+                stringResource(R.string.format_audio_estimated_size, AndroidFormatters.formatBytes(context, bytes))
+              else -> AndroidFormatters.formatBytes(context, bytes)
             }
           } else {
-            item.estimatedBytes?.let { Formatters.formatBytes(context, it) }
+            item.estimatedBytes?.let { AndroidFormatters.formatBytes(context, it) }
               ?: stringResource(R.string.format_size_unknown)
           }
 
@@ -967,9 +968,9 @@ fun FormatSelectionSheetContent(
             val summaryTitle = resolvedSelection?.qualityLabel.orEmpty()
             val summarySize = resolvedSelection?.estimatedTotalBytes?.let { bytes ->
               if (resolvedSelection.isEstimatedSize) {
-                stringResource(R.string.format_audio_estimated_size, Formatters.formatBytes(context, bytes))
+                stringResource(R.string.format_audio_estimated_size, AndroidFormatters.formatBytes(context, bytes))
               } else {
-                Formatters.formatBytes(context, bytes)
+                AndroidFormatters.formatBytes(context, bytes)
               }
             }.orEmpty()
             if (summaryTitle.isNotBlank()) {
@@ -1156,9 +1157,10 @@ private fun FormatOptionRow(
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
           )
-          if (item.fps != null && item.fps > 0 && item.kind != FormatKind.AUDIO_ONLY) {
+          val itemFps = item.fps
+          if (itemFps != null && itemFps > 0 && item.kind != FormatKind.AUDIO_ONLY) {
             Text(
-              text = stringResource(R.string.format_fps_suffix, item.fps),
+              text = stringResource(R.string.format_fps_suffix, itemFps),
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

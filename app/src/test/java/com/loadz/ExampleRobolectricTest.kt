@@ -291,7 +291,11 @@ class ExampleRobolectricTest {
   @Test
   fun `ffprobe json parser detects video and audio tracks in mkv output`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val merger = com.loadz.media.FfmpegMediaMerger(context, com.loadz.core.DiagnosticsLog())
+    val merger = com.loadz.media.FfmpegMediaMerger(
+      testEngineProcess(context),
+      testEnginePaths(context),
+      com.loadz.core.DiagnosticsLog(),
+    )
     val json = """
       {
         "streams": [

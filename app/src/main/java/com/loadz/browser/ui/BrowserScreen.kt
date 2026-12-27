@@ -10,8 +10,8 @@ import android.net.Uri
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.WebChromeClient
 import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
@@ -68,10 +68,11 @@ import com.loadz.R
 import com.loadz.browser.domain.BrowserUrlPolicy
 import com.loadz.browser.engine.BrowserChromeClient
 import com.loadz.browser.engine.BrowserDownloadListener
-import com.loadz.browser.engine.BrowserWebViewPool
 import com.loadz.browser.engine.BrowserWebViewClient
 import com.loadz.browser.engine.BrowserWebViewFactory
+import com.loadz.browser.engine.BrowserWebViewPool
 import com.loadz.browser.engine.PendingDirectDownload
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.domain.format.ResolvedFormatSelection
 import com.loadz.domain.model.QualityPreset
@@ -616,7 +617,7 @@ fun BrowserScreen(
 
   uiState.pendingDirectDownload?.let { pending ->
     val sizeText = if (pending.contentLength > 0L) {
-      Formatters.formatBytes(context, pending.contentLength)
+      AndroidFormatters.formatBytes(context, pending.contentLength)
     } else {
       stringResource(R.string.format_size_unknown)
     }

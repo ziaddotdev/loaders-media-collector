@@ -349,7 +349,14 @@ class PlatformAndSecurityTest {
         }
       }
 
-      val engine = YtDlpDownloadEngine(context, DiagnosticsLog(), fakeMerger)
+      val engineDiagnostics = DiagnosticsLog()
+      val engine = YtDlpDownloadEngine(
+        process = testEngineProcess(context),
+        cookieStore = testCookieProvider(context, engineDiagnostics),
+        diagnosticsLog = engineDiagnostics,
+        paths = testEnginePaths(context),
+        mediaMerger = fakeMerger,
+      )
 
       // 1. Audio-only downloaded as muxed .mp4 -> triggers extractAudio to media.m4a
       val audioDir = File(tempRoot, "audio_case").apply { mkdirs() }

@@ -11,6 +11,8 @@ import com.loadz.core.AppError
 import com.loadz.core.ErrorCode
 import com.loadz.core.Formatters
 import com.loadz.core.SafeNetworkGuard
+import com.loadz.core.localizedMessage
+import com.loadz.core.userMessage
 import com.loadz.data.repository.DownloadRepository
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.engine.DownloadEngine
@@ -29,13 +31,13 @@ import com.loadz.domain.model.PlaylistInfoResult
 import com.loadz.domain.model.QualityPreset
 import com.loadz.domain.model.SubtitleDownloadOptions
 import com.loadz.domain.model.SubtitleMode
+import com.loadz.domain.updates.ComponentUpdateManager
+import com.loadz.domain.updates.UpdateProgressState
 import com.loadz.download.DownloadQueueManager
 import com.loadz.media.MediaStoreSaver
 import com.loadz.ui.components.AnalyzerPhase
 import com.loadz.ui.screens.settings.SimpleUpdateStatus
 import com.loadz.ui.screens.settings.SimpleUpdateUiState
-import com.loadz.domain.updates.ComponentUpdateManager
-import com.loadz.domain.updates.UpdateProgressState
 import com.loadz.updates.OfficialComponentUpdateManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

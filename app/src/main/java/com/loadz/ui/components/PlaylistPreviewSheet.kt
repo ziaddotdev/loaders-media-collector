@@ -202,9 +202,10 @@ fun PlaylistPreviewSheetContent(
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
-        if (!playlist.uploader.isNullOrBlank()) {
+        val uploader = playlist.uploader
+        if (!uploader.isNullOrBlank()) {
           Text(
-            text = playlist.uploader,
+            text = uploader,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
             maxLines = 1,

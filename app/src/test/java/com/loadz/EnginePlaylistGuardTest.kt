@@ -42,11 +42,17 @@ class EnginePlaylistGuardTest {
     }
   }
 
-  private fun engine(): YtDlpDownloadEngine = YtDlpDownloadEngine(
-    ApplicationProvider.getApplicationContext(),
-    DiagnosticsLog(),
-    unusedMerger,
-  )
+  private fun engine(): YtDlpDownloadEngine {
+    val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+    val diagnostics = DiagnosticsLog()
+    return YtDlpDownloadEngine(
+      process = testEngineProcess(context),
+      cookieStore = testCookieProvider(context, diagnostics),
+      diagnosticsLog = diagnostics,
+      mediaMerger = unusedMerger,
+      paths = testEnginePaths(context),
+    )
+  }
 
   private fun DownloadRequest.commandLine(): List<String> = engine().buildDownloadRequest(
     request = this,
@@ -54,7 +60,7 @@ class EnginePlaylistGuardTest {
     outputTemplate = "%(id)s.%(ext)s",
     concurrentFragments = 4,
     useFallbackYoutubeClients = false,
-  ).buildCommand()
+  ).arguments
 
   private fun valueOf(command: List<String>, option: String): String? {
     val index = command.indexOf(option)
@@ -65,7 +71,7 @@ class EnginePlaylistGuardTest {
   fun `extract request leaves a playlist link alone so its entries can be listed`() {
     val command = engine()
       .buildExtractRequest("https://x.com/SpaceX/status/2135491927021932996", useFallbackYoutubeClients = false)
-      .buildCommand()
+      .arguments
 
     assertFalse(command.contains("--playlist-items"))
     assertTrue(command.contains("--no-playlist"))

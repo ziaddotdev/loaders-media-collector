@@ -15,11 +15,12 @@ import androidx.core.content.ContextCompat
 import com.loadz.LoadersApplication
 import com.loadz.MainActivity
 import com.loadz.R
+import com.loadz.browser.downloads.DirectDownloadStatus
+import com.loadz.browser.downloads.DirectDownloadTask
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
-import com.loadz.browser.downloads.DirectDownloadStatus
-import com.loadz.browser.downloads.DirectDownloadTask
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -148,7 +149,7 @@ class DownloadForegroundService : Service() {
       }
       val pct = task.progressPercent.toInt().coerceIn(0, 100)
       if (pct > 0) append("$pct%")
-      val speed = task.speedBytesPerSecond?.let { Formatters.formatSpeed(this@DownloadForegroundService, it) }
+      val speed = task.speedBytesPerSecond?.let { AndroidFormatters.formatSpeed(this@DownloadForegroundService, it) }
       if (!speed.isNullOrBlank()) {
         if (isNotEmpty()) append(" · ")
         append(speed)

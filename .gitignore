@@ -22,3 +22,6 @@ debug.keystore
 *.keystore
 my-upload-key.jks
 app/release/
+
+# Gradle outputs in every module, not only the root
+**/build/

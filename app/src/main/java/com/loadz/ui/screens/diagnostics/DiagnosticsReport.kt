@@ -204,8 +204,9 @@ object DiagnosticsReport {
   ) {
     sb.appendLine()
     sb.appendLine("[APP]")
-    if (app.unavailableReason != null) {
-      sb.appendLine(capLine("unavailable: ${safe(app.unavailableReason, sandbox)}"))
+    val appUnavailable = app.unavailableReason
+    if (appUnavailable != null) {
+      sb.appendLine(capLine("unavailable: ${safe(appUnavailable, sandbox)}"))
       return
     }
     sb.appendLine(
@@ -230,8 +231,9 @@ object DiagnosticsReport {
   ) {
     sb.appendLine()
     sb.appendLine("[DEVICE]")
-    if (device.unavailableReason != null) {
-      sb.appendLine(capLine("unavailable: ${safe(device.unavailableReason, sandbox)}"))
+    val deviceUnavailable = device.unavailableReason
+    if (deviceUnavailable != null) {
+      sb.appendLine(capLine("unavailable: ${safe(deviceUnavailable, sandbox)}"))
       return
     }
     sb.appendLine(capLine("manufacturer: ${safe(device.manufacturer, sandbox)}"))
@@ -255,8 +257,9 @@ object DiagnosticsReport {
   ) {
     sb.appendLine()
     sb.appendLine("[DISPLAY]")
-    if (display.unavailableReason != null) {
-      sb.appendLine(capLine("unavailable: ${safe(display.unavailableReason, sandbox)}"))
+    val displayUnavailable = display.unavailableReason
+    if (displayUnavailable != null) {
+      sb.appendLine(capLine("unavailable: ${safe(displayUnavailable, sandbox)}"))
       return
     }
     sb.appendLine(capLine("resolution_px: ${safe(display.resolutionPx, sandbox)}"))
@@ -276,8 +279,9 @@ object DiagnosticsReport {
   ) {
     sb.appendLine()
     sb.appendLine("[STORAGE]")
-    if (storage.unavailableReason != null) {
-      sb.appendLine(capLine("unavailable: ${safe(storage.unavailableReason, sandbox)}"))
+    val storageUnavailable = storage.unavailableReason
+    if (storageUnavailable != null) {
+      sb.appendLine(capLine("unavailable: ${safe(storageUnavailable, sandbox)}"))
       return
     }
     sb.appendLine(capLine("internal_total: ${storage.internalTotalBytes?.let(::formatBytes) ?: "unknown"}"))
@@ -302,8 +306,9 @@ object DiagnosticsReport {
   ) {
     sb.appendLine()
     sb.appendLine("[MEMORY]")
-    if (memory.unavailableReason != null) {
-      sb.appendLine(capLine("unavailable: ${safe(memory.unavailableReason, sandbox)}"))
+    val memoryUnavailable = memory.unavailableReason
+    if (memoryUnavailable != null) {
+      sb.appendLine(capLine("unavailable: ${safe(memoryUnavailable, sandbox)}"))
       return
     }
     sb.appendLine(capLine("ram_total: ${memory.ramTotalBytes?.let(::formatBytes) ?: "unknown"}"))

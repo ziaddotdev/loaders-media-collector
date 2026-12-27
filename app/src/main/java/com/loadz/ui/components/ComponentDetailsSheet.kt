@@ -47,6 +47,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.loadz.R
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.domain.model.ComponentRecord
 import com.loadz.domain.model.ComponentUpdateStatus
@@ -142,14 +143,15 @@ fun ComponentDetailsSheet(
 
           component.updateSizeBytes?.takeIf { it > 0L }?.let { bytes ->
             Text(
-              text = stringResource(R.string.components_size_label, Formatters.formatBytes(context, bytes)),
+              text = stringResource(R.string.components_size_label, AndroidFormatters.formatBytes(context, bytes)),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
 
-          if (!component.checksum.isNullOrBlank()) {
-            val shortChecksum = component.checksum.take(12)
+          val checksum = component.checksum
+          if (!checksum.isNullOrBlank()) {
+            val shortChecksum = checksum.take(12)
             Row(
               modifier = Modifier.fillMaxWidth(),
               verticalAlignment = Alignment.CenterVertically,
@@ -160,7 +162,7 @@ fun ComponentDetailsSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
               )
-              IconButton(onClick = { clipboard.setText(AnnotatedString(component.checksum)) }) {
+              IconButton(onClick = { clipboard.setText(AnnotatedString(checksum)) }) {
                 Icon(
                   imageVector = Icons.Default.ContentCopy,
                   contentDescription = stringResource(R.string.components_copy_checksum),
@@ -194,9 +196,10 @@ fun ComponentDetailsSheet(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
 
-          if (!component.releaseNotes.isNullOrBlank()) {
+          val releaseNotes = component.releaseNotes
+          if (!releaseNotes.isNullOrBlank()) {
             Text(
-              text = component.releaseNotes,
+              text = releaseNotes,
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurface,
               modifier = Modifier.padding(top = LoadersSpacing.xs),

@@ -52,6 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadz.R
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.domain.model.ComponentRecord
 import com.loadz.domain.model.ComponentUpdateStatus
@@ -175,7 +176,7 @@ fun ComponentsScreenContent(
       item {
         val hasNeeded = uiState.neededUpdateCount > 0
         val sizeText = if (uiState.neededDownloadBytes > 0L) {
-          Formatters.formatBytes(context, uiState.neededDownloadBytes)
+          AndroidFormatters.formatBytes(context, uiState.neededDownloadBytes)
         } else {
           uiState.neededUpdateCount.toString()
         }
@@ -258,7 +259,7 @@ fun ComponentsScreenContent(
                     if (uiState.neededDownloadBytes > 0L) {
                       stringResource(
                         R.string.components_update_needed_action,
-                        Formatters.formatBytes(context, uiState.neededDownloadBytes),
+                        AndroidFormatters.formatBytes(context, uiState.neededDownloadBytes),
                       )
                     } else {
                       stringResource(R.string.components_update_needed_no_size)
