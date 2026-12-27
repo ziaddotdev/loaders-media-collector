@@ -294,11 +294,9 @@ class ProductionHardeningAndAppLinksTest {
         Intent.EXTRA_STREAM,
         arrayListOf(videoUri1, videoUri2, videoUri1, Uri.parse("file:///tmp/bad.mp4")),
       )
-      clipData = ClipData.newUri(
-        ApplicationProvider.getApplicationContext<Context>().contentResolver,
-        "video",
-        videoUri2,
-      )
+      // newUri asks the content resolver for the type and the display name, and there is no
+      // provider behind a made-up media id in a unit test; the parser only reads the URI.
+      clipData = ClipData.newRawUri("video", videoUri2)
     }
     val multiParsed = AppLinkParser.parseIncomingIntent(multiVideoShare)
     assertEquals(
