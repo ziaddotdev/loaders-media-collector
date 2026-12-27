@@ -117,6 +117,8 @@ import com.loadz.ui.screens.player.PlayerScreen
 import com.loadz.ui.screens.player.PlayerViewModel
 import com.loadz.ui.screens.updates.AppUpdateScreen
 import com.loadz.ui.screens.updates.AppUpdateViewModel
+import com.loadz.ui.screens.components.ComponentsScreen
+import com.loadz.ui.screens.components.ComponentsViewModel
 import com.loadz.ui.screens.settings.AboutSettingsScreen
 import com.loadz.ui.screens.settings.AppearanceSettingsScreen
 import com.loadz.ui.screens.settings.BrowserSettingsScreen
@@ -792,6 +794,22 @@ fun LoadersAppShell(
               ),
             )
             UpdatesSettingsScreen(
+              viewModel = vm,
+              onNavigateBack = { navController.popBackStack() },
+              onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+            )
+          }
+
+          composable<LoadersRoute.SettingsComponents> {
+            val vm: ComponentsViewModel = viewModel(
+              factory = ComponentsViewModel.Factory(
+                appContext = navController.context.applicationContext,
+                updateManager = container.componentUpdateManager,
+                downloadRepository = container.downloadRepository,
+                downloadEngine = container.downloadEngine,
+              ),
+            )
+            ComponentsScreen(
               viewModel = vm,
               onNavigateBack = { navController.popBackStack() },
               onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },

@@ -74,29 +74,16 @@ fun SettingsRootScreen(
           onClick = { onNavigate(LoadersRoute.SettingsUpdates) },
           modifier = Modifier.testTag("settings_nav_updates"),
         )
-      }
-
-      item {
-        // Rocky Engine is the name of the engine layer; its parts keep their own names and versions.
-        LoadersSectionHeader(stringResource(R.string.settings_section_rocky_engine))
-        uiState.components.forEach { component ->
-          SettingsNavRow(
-            icon = Icons.Outlined.Memory,
-            label = component.displayName,
-            supportingText = component.installedVersion,
-            onClick = { onNavigate(LoadersRoute.SettingsUpdates) },
-            modifier = Modifier.testTag("settings_rocky_engine_${component.componentId}"),
-          )
-          HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-        }
-        if (uiState.components.isEmpty()) {
-          SettingsNavRow(
-            icon = Icons.Outlined.Memory,
-            label = stringResource(R.string.settings_rocky_engine_empty),
-            onClick = { onNavigate(LoadersRoute.SettingsUpdates) },
-            modifier = Modifier.testTag("settings_rocky_engine_row"),
-          )
-        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        // Rocky Engine is the name of the engine layer; the parts it is made of, with their own
+        // names and versions, live on their own screen so this list stays short.
+        SettingsNavRow(
+          icon = Icons.Outlined.Memory,
+          label = stringResource(R.string.settings_section_rocky_engine),
+          supportingText = stringResource(R.string.settings_rocky_engine_summary),
+          onClick = { onNavigate(LoadersRoute.SettingsComponents) },
+          modifier = Modifier.testTag("settings_rocky_engine_row"),
+        )
       }
 
       item {
