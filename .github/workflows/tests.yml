@@ -44,7 +44,7 @@ jobs:
           chmod +x gradlew
           # The engine core module only exists on the branches that carry it, so ask for its tests
           # only when the directory is there. The app's own tests always run.
-          TASKS=":app:testReleaseUnitTest"
+          TASKS=":app:test"
           if [ -d engine-core ]; then TASKS=":engine-core:test $TASKS"; fi
           echo "gradle tasks: $TASKS"
           ./gradlew $TASKS --no-daemon --stacktrace
