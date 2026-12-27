@@ -65,7 +65,9 @@ class AppContainer(context: Context) {
 
   /** The directories the engine works in, built once from the platform's own. */
   val enginePaths = EnginePaths(
-    nativeLibraryDir = File(appContext.applicationInfo.nativeLibraryDir),
+    // Always set on a device. It is null under a JVM test runner, and File(null) throws, so the
+    // files directory stands in rather than taking the whole container down.
+    nativeLibraryDir = File(appContext.applicationInfo?.nativeLibraryDir ?: appContext.filesDir.absolutePath),
     noBackupFilesDir = appContext.noBackupFilesDir,
     cacheDir = appContext.cacheDir,
     filesDir = appContext.filesDir,
