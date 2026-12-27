@@ -420,6 +420,7 @@ fun LoadersAppShell(
       mediaHandoff = container.browserMediaHandoff,
       directDownloadManager = container.directFileDownloadManager,
       cookieStore = container.browserCookieStore,
+      diagnosticsLog = container.diagnosticsLog,
     ),
   )
 

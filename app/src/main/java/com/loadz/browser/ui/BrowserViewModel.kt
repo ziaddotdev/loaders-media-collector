@@ -89,6 +89,7 @@ class BrowserViewModel(
   private val mediaHandoff: BrowserMediaHandoff,
   private val directDownloadManager: DirectFileDownloadManager,
   private val cookieStore: BrowserCookieStore,
+  private val diagnosticsLog: DiagnosticsLog,
 ) : ViewModel() {
 
   private val _commands = MutableSharedFlow<BrowserCommand>(extraBufferCapacity = 16)
@@ -352,7 +353,7 @@ class BrowserViewModel(
    * looked up by the same reason code, and the url is dropped so no retry can pick it up.
    */
   fun onContentBlocked(tabId: String?, refusal: ContentRefusal) {
-    DiagnosticsLog.log("Browser", "Refused a page before load ${refusal.logLine()} path=browser")
+    diagnosticsLog.log("Browser", "Refused a page before load ${refusal.logLine()} path=browser")
     if (tabId == null) return
     tabManager.updateTab(tabId) {
       it.copy(
@@ -627,6 +628,7 @@ class BrowserViewModel(
     private val mediaHandoff: BrowserMediaHandoff,
     private val directDownloadManager: DirectFileDownloadManager,
     private val cookieStore: BrowserCookieStore,
+    private val diagnosticsLog: DiagnosticsLog,
   ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -641,6 +643,7 @@ class BrowserViewModel(
         mediaHandoff = mediaHandoff,
         directDownloadManager = directDownloadManager,
         cookieStore = cookieStore,
+        diagnosticsLog = diagnosticsLog,
       ) as T
     }
   }
