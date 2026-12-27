@@ -1,8 +1,12 @@
 package com.loadz.ui.screens.player
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,22 +46,26 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -360,7 +368,7 @@ fun PlayerControlsM3(
       ) {
         Surface(
           shape = RoundedCornerShape(50),
-          color = Color.Black.copy(alpha = 0.35f),
+          color = Color.Black.copy(alpha = 0.22f),
           modifier = Modifier.testTag("player_time_capsule"),
         ) {
           Text(
@@ -369,7 +377,7 @@ fun PlayerControlsM3(
             } else {
               formatClock(shownPosition / 1000L)
             } + " / " + formatClock(durationMs / 1000L),
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             color = Color.White,
             modifier = Modifier
               .padding(horizontal = 10.dp, vertical = 4.dp)
@@ -386,30 +394,25 @@ fun PlayerControlsM3(
         }
       }
 
-      Slider(
-        value = shownPosition.coerceIn(0L, seekMax.toLong()).toFloat(),
-        onValueChange = { value ->
+      PlayerSeekBar(
+        positionMs = shownPosition,
+        durationMs = durationMs,
+        bufferedMs = buffered,
+        onScrubStart = {
           isDragging = true
-          dragPositionMs = value.toLong()
           onUserInteraction()
         },
-        onValueChangeFinished = {
+        onScrub = { value ->
+          dragPositionMs = value
+          onUserInteraction()
+        },
+        onScrubEnd = {
           onUserInteraction()
           player.seekTo(dragPositionMs)
           positionMs = dragPositionMs
           isDragging = false
         },
-        valueRange = 0f..seekMax,
-        colors = SliderDefaults.colors(
-          thumbColor = Color.White,
-          activeTrackColor = Color.White,
-          inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-        ),
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 12.dp)
-          .heightIn(min = PlayerUi.TOUCH_TARGET_DP.dp)
-          .testTag("player_seek_bar"),
+        modifier = Modifier.padding(horizontal = 12.dp),
       )
 
       Row(
@@ -465,6 +468,113 @@ fun PlayerControlsM3(
           )
         }
       }
+    }
+  }
+}
+
+/**
+ * The seek bar: a thin line that grows under the finger, the way the players people already use
+ * behave. The bar is 3dp and the thumb 13dp at rest, both grow while scrubbing, and the 48dp
+ * touch strip never shrinks, so a thin look never costs a bigger target.
+ */
+@Composable
+private fun PlayerSeekBar(
+  positionMs: Long,
+  durationMs: Long,
+  bufferedMs: Long,
+  onScrubStart: () -> Unit,
+  onScrub: (Long) -> Unit,
+  onScrubEnd: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  var scrubbing by remember { mutableStateOf(false) }
+  var widthPx by remember { mutableIntStateOf(0) }
+  val trackHeight by animateDpAsState(
+    targetValue = if (scrubbing) 6.dp else 3.dp,
+    label = "seekTrackHeight",
+  )
+  val thumbSize by animateDpAsState(
+    targetValue = if (scrubbing) 20.dp else 13.dp,
+    label = "seekThumbSize",
+  )
+  val fraction = if (durationMs > 0L) {
+    (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+  } else {
+    0f
+  }
+  val bufferedFraction = if (durationMs > 0L) {
+    (bufferedMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+  } else {
+    0f
+  }
+
+  Box(
+    modifier = modifier
+      .fillMaxWidth()
+      .heightIn(min = PlayerUi.TOUCH_TARGET_DP.dp)
+      .onSizeChanged { widthPx = it.width }
+      .pointerInput(durationMs, widthPx) {
+        if (durationMs <= 0L || widthPx <= 0) return@pointerInput
+        awaitEachGesture {
+          val down = awaitFirstDown(requireUnconsumed = true)
+          down.consume()
+          val msAt = { x: Float -> ((x / widthPx).coerceIn(0f, 1f) * durationMs).toLong() }
+          scrubbing = true
+          onScrubStart()
+          onScrub(msAt(down.position.x))
+          var pressed = true
+          while (pressed) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            pressed = change.pressed
+            change.consume()
+            onScrub(msAt(change.position.x))
+          }
+          scrubbing = false
+          onScrubEnd()
+        }
+      }
+      .testTag("player_seek_bar"),
+    contentAlignment = Alignment.CenterStart,
+  ) {
+    Canvas(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(thumbSize),
+    ) {
+      val thickness = trackHeight.toPx()
+      val radius = thickness / 2f
+      val centerY = size.height / 2f
+      val corner = CornerRadius(radius, radius)
+      drawRoundRect(
+        color = Color.White.copy(alpha = 0.24f),
+        topLeft = Offset(0f, centerY - radius),
+        size = Size(size.width, thickness),
+        cornerRadius = corner,
+      )
+      if (bufferedFraction > 0f) {
+        drawRoundRect(
+          color = Color.White.copy(alpha = 0.4f),
+          topLeft = Offset(0f, centerY - radius),
+          size = Size(size.width * bufferedFraction, thickness),
+          cornerRadius = corner,
+        )
+      }
+      if (fraction > 0f) {
+        drawRoundRect(
+          color = Color.White,
+          topLeft = Offset(0f, centerY - radius),
+          size = Size(size.width * fraction, thickness),
+          cornerRadius = corner,
+        )
+      }
+      val thumbRadius = thumbSize.toPx() / 2f
+      val thumbX = (size.width * fraction).coerceIn(thumbRadius, size.width - thumbRadius)
+      drawCircle(
+        color = Color.White,
+        radius = thumbRadius,
+        center = Offset(thumbX, centerY),
+      )
     }
   }
 }
