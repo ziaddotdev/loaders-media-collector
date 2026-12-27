@@ -21,6 +21,7 @@ import com.loadz.browser.engine.PendingDirectDownload
 import com.loadz.browser.tabs.BrowserTabManager
 import com.loadz.browser.tabs.BrowserTabState
 import com.loadz.core.AppError
+import com.loadz.core.DiagnosticsLog
 import com.loadz.core.userMessage
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.format.ResolvedFormatSelection
@@ -31,6 +32,8 @@ import com.loadz.domain.model.MediaInfoResult
 import com.loadz.domain.model.QualityPreset
 import com.loadz.domain.model.SaveLocationMode
 import com.loadz.engine.cookies.BrowserCookieStore
+import com.loadz.engine.policy.ContentPolicy
+import com.loadz.engine.policy.ContentRefusal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -225,6 +228,13 @@ class BrowserViewModel(
 
   fun openUrlInNewTab(url: String, isIncognito: Boolean = false) {
     if (!BrowserUrlPolicy.isHttpOrHttps(url)) return
+    // Refused before the tab exists, so there is no WebView to load anything.
+    ContentPolicy.default().refusal(url.trim())?.let { refusal ->
+      val target = tabManager.snapshot.value.activeTab
+        ?: tabManager.openNewTab(isIncognito = isIncognito, activate = true)
+      onContentBlocked(target.id, refusal)
+      return
+    }
     val created = tabManager.openNewTab(initialUrl = url.trim(), isIncognito = isIncognito, activate = true)
     _commands.tryEmit(BrowserCommand.LoadUrl(created.id, url.trim()))
   }
@@ -240,6 +250,10 @@ class BrowserViewModel(
     }
     val created = tabManager.openNewTab(initialUrl = initialUrl, isIncognito = isIncognito, activate = true)
     if (initialUrl != null) {
+      ContentPolicy.default().refusal(initialUrl)?.let { refusal ->
+        onContentBlocked(created.id, refusal)
+        return
+      }
       _commands.tryEmit(BrowserCommand.LoadUrl(created.id, initialUrl))
     }
   }
@@ -312,6 +326,12 @@ class BrowserViewModel(
   }
 
   private fun navigateTabToUrl(tabId: String, url: String) {
+    // The same policy the engine uses, asked before the tab is pointed anywhere. Nothing is
+    // fetched, because the WebView never sees the url.
+    ContentPolicy.default().refusal(url)?.let { refusal ->
+      onContentBlocked(tabId, refusal)
+      return
+    }
     tabManager.updateTab(tabId) {
       it.copy(
         url = url,
@@ -320,9 +340,33 @@ class BrowserViewModel(
         errorDescription = null,
         sslErrorHost = null,
         rendererCrashed = false,
+        contentBlocked = false,
+        blockedHost = null,
       )
     }
     _commands.tryEmit(BrowserCommand.LoadUrl(tabId, url))
+  }
+
+  /**
+   * A page the content policy refused. The browser shows the same sentence the downloader shows,
+   * looked up by the same reason code, and the url is dropped so no retry can pick it up.
+   */
+  fun onContentBlocked(tabId: String?, refusal: ContentRefusal) {
+    DiagnosticsLog.log("Browser", "Refused a page before load ${refusal.logLine()} path=browser")
+    if (tabId == null) return
+    tabManager.updateTab(tabId) {
+      it.copy(
+        url = null,
+        isLoading = false,
+        progress = 0,
+        errorDescription = null,
+        sslErrorHost = null,
+        rendererCrashed = false,
+        contentBlocked = true,
+        blockedHost = refusal.host,
+      )
+    }
+    _commands.tryEmit(BrowserCommand.StopTab(tabId))
   }
 
   fun onPageStarted(tabId: String, url: String) {
@@ -334,6 +378,8 @@ class BrowserViewModel(
         errorDescription = null,
         sslErrorHost = null,
         rendererCrashed = false,
+        contentBlocked = false,
+        blockedHost = null,
       )
     }
   }

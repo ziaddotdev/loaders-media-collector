@@ -13,4 +13,7 @@ data class BrowserTabState(
   val errorDescription: String? = null,
   val sslErrorHost: String? = null,
   val rendererCrashed: Boolean = false,
+  /** The content policy refused this page. Set before any load, so nothing was fetched. */
+  val contentBlocked: Boolean = false,
+  val blockedHost: String? = null,
 )

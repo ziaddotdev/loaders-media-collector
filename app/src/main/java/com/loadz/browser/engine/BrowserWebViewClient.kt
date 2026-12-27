@@ -12,6 +12,8 @@ import android.webkit.WebViewClient
 import com.loadz.browser.domain.BrowserUrlPolicy
 import com.loadz.core.SafeNetworkGuard
 import com.loadz.domain.model.ExternalLinkPolicy
+import com.loadz.engine.policy.ContentPolicy
+import com.loadz.engine.policy.ContentRefusal
 import java.util.Locale
 
 class BrowserWebViewClient(
@@ -25,6 +27,8 @@ class BrowserWebViewClient(
   private val onPageErrorCallback: (description: String) -> Unit,
   private val onRenderProcessGoneCallback: (didCrash: Boolean) -> Unit,
   private val onPageCookiesCallback: (url: String, cookieHeader: String?, userAgent: String?) -> Unit = { _, _, _ -> },
+  private val contentPolicy: ContentPolicy = ContentPolicy.default(),
+  private val onContentBlockedCallback: (ContentRefusal) -> Unit = {},
 ) : WebViewClient() {
 
   override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -33,6 +37,13 @@ class BrowserWebViewClient(
     val scheme = uri.scheme?.lowercase(Locale.US).orEmpty()
 
     if (scheme == "http" || scheme == "https") {
+      // Before anything is fetched. This is also the redirect path: WebView reports the redirect
+      // target here first, so a redirect from an allowed host to a blocked one stops at this line
+      // and the blocked host is never requested.
+      contentPolicy.refusal(url)?.let { refusal ->
+        onContentBlockedCallback(refusal)
+        return true
+      }
       if (!SafeNetworkGuard.isSafePublicHttpUrl(url)) {
         onBlockedSchemeCallback(uri.host ?: scheme)
         return true

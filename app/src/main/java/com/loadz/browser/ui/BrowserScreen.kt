@@ -297,7 +297,7 @@ fun BrowserScreen(
         },
     ) {
       val tabUrl = activeTab?.url
-      if (activeTab == null || tabUrl.isNullOrBlank()) {
+      if (activeTab == null || (tabUrl.isNullOrBlank() && !activeTab.contentBlocked)) {
         BrowserHomeContent(
           isIncognito = activeTab?.isIncognito == true,
           isPrivateIsolated = uiState.isPrivateProfileIsolated,
@@ -311,6 +311,32 @@ fun BrowserScreen(
           onOpenAllHistory = onOpenHistory,
           onShowPrivateInfo = { showPrivateInfoDialog = true },
         )
+      } else if (activeTab.contentBlocked) {
+        // Refused before the WebView was created, so no request was made for this page. The
+        // sentence is the downloader's own, looked up by the same reason code.
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(LoadersSpacing.xl)
+            .testTag("browser_content_blocked_overlay"),
+          contentAlignment = Alignment.Center,
+        ) {
+          Column(
+            modifier = Modifier.widthIn(max = 480.dp),
+            verticalArrangement = Arrangement.spacedBy(LoadersSpacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+          ) {
+            LoadersErrorState(message = stringResource(R.string.error_adult_content_blocked))
+            OutlinedButton(
+              onClick = viewModel::openHomeInActiveTab,
+              shape = PillShape,
+              modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+              Text(stringResource(R.string.browser_home))
+            }
+          }
+        }
       } else {
         key(activeTab.id) {
           AndroidView(
@@ -354,6 +380,9 @@ fun BrowserScreen(
                     },
                     onPageCookiesCallback = { url, cookieHeader, userAgent ->
                       viewModel.onPageCookies(url, cookieHeader, userAgent, activeTab.isIncognito)
+                    },
+                    onContentBlockedCallback = { refusal ->
+                      viewModel.onContentBlocked(tabId, refusal)
                     },
                   )
                   webChromeClient = BrowserChromeClient(
