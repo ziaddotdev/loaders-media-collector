@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -246,12 +247,24 @@ fun AboutSettingsContent(
                 tint = MaterialTheme.accentContent,
                 modifier = Modifier.size(16.dp),
               )
-              Text(
-                text = stringResource(R.string.settings_crafted_by),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
+              Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                  text = stringResource(R.string.settings_crafted_by),
+                  style = MaterialTheme.typography.bodySmall,
+                  fontWeight = FontWeight.Medium,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                // The signature reads the same everywhere: the Arabic line and the English line
+                // both belong here, so the credit matches the Windows build exactly.
+                val englishSignature = stringResource(R.string.settings_crafted_by_en)
+                if (englishSignature != stringResource(R.string.settings_crafted_by)) {
+                  Text(
+                    text = englishSignature,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                  )
+                }
+              }
             }
           }
         }

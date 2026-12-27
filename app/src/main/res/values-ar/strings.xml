@@ -244,6 +244,7 @@
 
     <string name="settings_section_about">حول التطبيق والرخصة والمستودع</string>
     <string name="settings_crafted_by">صنع بكل حب بواسطة زياد يحيى</string>
+    <string name="settings_crafted_by_en">Made with love by Ziad Yahya</string>
     <string name="settings_app_license_title">رخصة التطبيق</string>
     <string name="settings_app_license_accepted_desc">تمت الموافقة · الإنجليزية (LICENSE) والعربية (LICENSE-ar.md)</string>
     <string name="settings_app_license_pending_desc">مطلوب الموافقة · عرض وقبول رخصة التطبيق</string>
