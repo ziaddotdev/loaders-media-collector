@@ -68,6 +68,18 @@ import com.loadz.ui.theme.PillShape
 import com.loadz.ui.theme.accentContent
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Callbacks the engine updates screen needs, so the screen can be rendered from a ui state alone.
+ */
+class UpdatesSettingsActions(
+  val primaryUpdateAction: () -> Unit = {},
+  val restoreBundledEngine: () -> Unit = {},
+  val setAutoCheckUpdates: (Boolean) -> Unit = {},
+  val setWifiOnlyUpdates: (Boolean) -> Unit = {},
+  val confirmRollback: () -> Unit = {},
+  val dismissAutoRollbackNotice: () -> Unit = {},
+)
+
 @Composable
 fun UpdatesSettingsScreen(
   viewModel: SettingsViewModel,
@@ -76,6 +88,41 @@ fun UpdatesSettingsScreen(
   modifier: Modifier = Modifier,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+  LaunchedEffect(uiState.actionMessage) {
+    uiState.actionMessage?.let {
+      onShowMessage(it)
+      viewModel.consumeMessage()
+    }
+  }
+
+  UpdatesSettingsContent(
+    uiState = uiState,
+    actions = remember(viewModel) {
+      UpdatesSettingsActions(
+        primaryUpdateAction = { viewModel.onPrimaryUpdateAction() },
+        restoreBundledEngine = { viewModel.restoreBundledEngine() },
+        setAutoCheckUpdates = { viewModel.setAutoCheckUpdates(it) },
+        setWifiOnlyUpdates = { viewModel.setWifiOnlyUpdates(it) },
+        confirmRollback = { viewModel.confirmRollbackLastUpdate() },
+        dismissAutoRollbackNotice = { viewModel.dismissAutoRollbackNotice() },
+      )
+    },
+    onNavigateBack = onNavigateBack,
+    onShowMessage = onShowMessage,
+    modifier = modifier,
+  )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun UpdatesSettingsContent(
+  uiState: SettingsUiState,
+  actions: UpdatesSettingsActions,
+  onNavigateBack: () -> Unit,
+  onShowMessage: (String) -> Unit = {},
+  modifier: Modifier = Modifier,
+) {
   val settings = uiState.settings
   val updates = uiState.updates
   val context = LocalContext.current
@@ -84,12 +131,6 @@ fun UpdatesSettingsScreen(
   val isDark = LocalIsDarkTheme.current
   var showRollbackDialog by remember { mutableStateOf(false) }
 
-  LaunchedEffect(uiState.actionMessage) {
-    uiState.actionMessage?.let {
-      onShowMessage(it)
-      viewModel.consumeMessage()
-    }
-  }
 
   Scaffold(
     modifier = modifier.fillMaxSize(),
@@ -104,7 +145,8 @@ fun UpdatesSettingsScreen(
     LazyColumn(
       modifier = Modifier
         .widthIn(max = LoadersAdaptiveSpecs.ContentMaxWidth)
-        .fillMaxSize(),
+        .fillMaxSize()
+        .testTag("settings_lazy_list"),
       contentPadding = padding,
     ) {
       item {
@@ -148,7 +190,7 @@ fun UpdatesSettingsScreen(
                 val closeLabel = stringResource(R.string.format_close)
                 LoadersTooltipIconButton(
                   tooltipText = closeLabel,
-                  onClick = viewModel::dismissAutoRollbackNotice,
+                  onClick = actions.dismissAutoRollbackNotice,
                 ) {
                   Icon(
                     imageVector = Icons.Outlined.Close,
@@ -286,7 +328,7 @@ fun UpdatesSettingsScreen(
           Button(
             onClick = {
               haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-              viewModel.onPrimaryUpdateAction()
+              actions.primaryUpdateAction()
             },
             enabled = !isBusy,
             shape = PillShape,
@@ -353,7 +395,7 @@ fun UpdatesSettingsScreen(
           OutlinedButton(
             onClick = {
               haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-              viewModel.restoreBundledEngine()
+              actions.restoreBundledEngine()
             },
             enabled = !isBusy && !isRestoringEngine,
             shape = PillShape,
@@ -395,7 +437,7 @@ fun UpdatesSettingsScreen(
           checked = settings.autoCheckUpdates,
           onChange = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            viewModel.setAutoCheckUpdates(it)
+            actions.setAutoCheckUpdates(it)
           },
           modifier = Modifier.testTag("settings_auto_check_updates"),
         )
@@ -406,7 +448,7 @@ fun UpdatesSettingsScreen(
           enabled = settings.autoCheckUpdates,
           onChange = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            viewModel.setWifiOnlyUpdates(it)
+            actions.setWifiOnlyUpdates(it)
           },
           modifier = Modifier.testTag("settings_wifi_only_updates"),
         )
@@ -424,7 +466,7 @@ fun UpdatesSettingsScreen(
         TextButton(
           onClick = {
             showRollbackDialog = false
-            viewModel.confirmRollbackLastUpdate()
+            actions.confirmRollback()
           },
           modifier = Modifier.testTag("confirm_rollback_button"),
         ) {

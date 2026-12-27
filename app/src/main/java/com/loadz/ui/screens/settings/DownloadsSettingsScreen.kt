@@ -54,6 +54,23 @@ import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTooltipIconButton
 import com.loadz.ui.components.LoadersTopBar
 
+/** Callbacks the download settings screen needs, so the screen can be rendered from a ui state alone. */
+class DownloadsSettingsActions(
+  val setSaveLocation: (SaveLocationMode) -> Unit = {},
+  val setAutoSaveToDevice: (Boolean) -> Unit = {},
+  val setDefaultQuality: (QualityPreset) -> Unit = {},
+  val setPreferredContainer: (ContainerPreference) -> Unit = {},
+  val setAudioOutputFormat: (AudioOutputFormat) -> Unit = {},
+  val setAudioBitratePreset: (AudioBitratePreset) -> Unit = {},
+  val setAudioSampleRate: (AudioSampleRate) -> Unit = {},
+  val setAutoDownloadSubtitles: (Boolean) -> Unit = {},
+  val setSubtitleMode: (SubtitleMode) -> Unit = {},
+  val setWifiOnlyDownloads: (Boolean) -> Unit = {},
+  val setConcurrentDownloads: (Int) -> Unit = {},
+  val setNotificationsEnabled: (Boolean) -> Unit = {},
+  val setCleanupTempFiles: (Boolean) -> Unit = {},
+)
+
 @Composable
 fun DownloadsSettingsScreen(
   viewModel: SettingsViewModel,
@@ -62,11 +79,7 @@ fun DownloadsSettingsScreen(
   modifier: Modifier = Modifier,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val settings = uiState.settings
   val context = LocalContext.current
-  val haptics = LocalHapticFeedback.current
-  var showFolderSheet by remember { mutableStateOf(false) }
-  var showBitrateSheet by remember { mutableStateOf(false) }
 
   LaunchedEffect(uiState.actionMessage) {
     uiState.actionMessage?.let {
@@ -90,6 +103,44 @@ fun DownloadsSettingsScreen(
     }
   }
 
+  DownloadsSettingsContent(
+    uiState = uiState,
+    actions = remember(viewModel) {
+      DownloadsSettingsActions(
+        setSaveLocation = { viewModel.setSaveLocation(it) },
+        setAutoSaveToDevice = { viewModel.setAutoSaveToDevice(it) },
+        setDefaultQuality = { viewModel.setDefaultQuality(it) },
+        setPreferredContainer = { viewModel.setPreferredContainer(it) },
+        setAudioOutputFormat = { viewModel.setAudioOutputFormat(it) },
+        setAudioBitratePreset = { viewModel.setAudioBitratePreset(it) },
+        setAudioSampleRate = { viewModel.setAudioSampleRate(it) },
+        setAutoDownloadSubtitles = { viewModel.setAutoDownloadSubtitles(it) },
+        setSubtitleMode = { viewModel.setSubtitleMode(it) },
+        setWifiOnlyDownloads = { viewModel.setWifiOnlyDownloads(it) },
+        setConcurrentDownloads = { viewModel.setConcurrentDownloads(it) },
+        setNotificationsEnabled = { viewModel.setNotificationsEnabled(it) },
+        setCleanupTempFiles = { viewModel.setCleanupTempFiles(it) },
+      )
+    },
+    onNavigateBack = onNavigateBack,
+    onChooseCustomFolder = { safPicker.launch(null) },
+    modifier = modifier,
+  )
+}
+
+@Composable
+fun DownloadsSettingsContent(
+  uiState: SettingsUiState,
+  actions: DownloadsSettingsActions,
+  onNavigateBack: () -> Unit,
+  onChooseCustomFolder: () -> Unit = {},
+  modifier: Modifier = Modifier,
+) {
+  val settings = uiState.settings
+  val haptics = LocalHapticFeedback.current
+  var showFolderSheet by remember { mutableStateOf(false) }
+  var showBitrateSheet by remember { mutableStateOf(false) }
+
   Scaffold(
     modifier = modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.background,
@@ -103,7 +154,8 @@ fun DownloadsSettingsScreen(
     LazyColumn(
       modifier = Modifier
         .widthIn(max = LoadersAdaptiveSpecs.ContentMaxWidth)
-        .fillMaxSize(),
+        .fillMaxSize()
+        .testTag("settings_lazy_list"),
       contentPadding = padding,
     ) {
       item {
@@ -127,7 +179,7 @@ fun DownloadsSettingsScreen(
           checked = settings.autoSaveToDevice,
           onChange = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            viewModel.setAutoSaveToDevice(it)
+            actions.setAutoSaveToDevice(it)
           },
           modifier = Modifier.testTag("settings_auto_save_switch"),
         )
@@ -145,7 +197,7 @@ fun DownloadsSettingsScreen(
           } else {
             settings.defaultQualityPreset
           },
-          onSelect = viewModel::setDefaultQuality,
+          onSelect = actions.setDefaultQuality,
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         SettingsSegmentedRow(
@@ -156,7 +208,7 @@ fun DownloadsSettingsScreen(
             ContainerPreference.WEBM to stringResource(R.string.container_webm),
           ),
           selected = settings.preferredContainer,
-          onSelect = viewModel::setPreferredContainer,
+          onSelect = actions.setPreferredContainer,
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         val audioFormatOptions = buildList {
@@ -171,7 +223,9 @@ fun DownloadsSettingsScreen(
           leadingIcon = Icons.Outlined.MusicNote,
           options = audioFormatOptions,
           selected = settings.audioOutputFormat,
-          onSelect = viewModel::setAudioOutputFormat,
+          onSelect = actions.setAudioOutputFormat,
+          modifier = Modifier.testTag("settings_audio_format_row"),
+          optionTagPrefix = "settings_audio_format",
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         val bitrateLabel = settings.audioBitratePreset.kbps?.let { stringResource(R.string.audio_kbps_value, it) }
@@ -190,7 +244,7 @@ fun DownloadsSettingsScreen(
             AudioSampleRate.HZ_48000 to stringResource(R.string.audio_khz_value, "48"),
           ),
           selected = settings.audioSampleRate,
-          onSelect = viewModel::setAudioSampleRate,
+          onSelect = actions.setAudioSampleRate,
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         SettingsSwitchRow(
@@ -200,7 +254,7 @@ fun DownloadsSettingsScreen(
           checked = settings.autoDownloadSubtitles,
           onChange = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            viewModel.setAutoDownloadSubtitles(it)
+            actions.setAutoDownloadSubtitles(it)
           },
           modifier = Modifier.testTag("settings_auto_subtitles_switch"),
         )
@@ -212,7 +266,7 @@ fun DownloadsSettingsScreen(
               SubtitleMode.EMBED to stringResource(R.string.subtitle_mode_embed),
             ),
             selected = settings.subtitleMode,
-            onSelect = viewModel::setSubtitleMode,
+            onSelect = actions.setSubtitleMode,
           )
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -223,7 +277,7 @@ fun DownloadsSettingsScreen(
           checked = settings.wifiOnlyDownloads,
           onChange = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            viewModel.setWifiOnlyDownloads(it)
+            actions.setWifiOnlyDownloads(it)
           },
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -246,7 +300,7 @@ fun DownloadsSettingsScreen(
                 tooltipText = decreaseLabel,
                 onClick = {
                   haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                  viewModel.setConcurrentDownloads((settings.concurrentDownloads - 1).coerceAtLeast(1))
+                  actions.setConcurrentDownloads((settings.concurrentDownloads - 1).coerceAtLeast(1))
                 },
                 enabled = settings.concurrentDownloads > 1,
               ) {
@@ -261,7 +315,7 @@ fun DownloadsSettingsScreen(
                 tooltipText = increaseLabel,
                 onClick = {
                   haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                  viewModel.setConcurrentDownloads((settings.concurrentDownloads + 1).coerceAtMost(4))
+                  actions.setConcurrentDownloads((settings.concurrentDownloads + 1).coerceAtMost(4))
                 },
                 enabled = settings.concurrentDownloads < 4,
               ) {
@@ -278,7 +332,7 @@ fun DownloadsSettingsScreen(
           checked = settings.notificationsEnabled,
           onChange = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            viewModel.setNotificationsEnabled(it)
+            actions.setNotificationsEnabled(it)
           },
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -288,7 +342,7 @@ fun DownloadsSettingsScreen(
           checked = settings.cleanupTempFiles,
           onChange = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            viewModel.setCleanupTempFiles(it)
+            actions.setCleanupTempFiles(it)
           },
         )
       }
@@ -303,10 +357,10 @@ fun DownloadsSettingsScreen(
         SaveLocationMode.MOVIES to stringResource(R.string.save_loc_movies),
       ),
       selected = settings.saveLocationMode,
-      onSelect = { viewModel.setSaveLocation(it) },
+      onSelect = { actions.setSaveLocation(it) },
       onDismiss = { showFolderSheet = false },
       footerActionLabel = stringResource(R.string.settings_choose_custom_folder),
-      onFooterAction = { safPicker.launch(null) },
+      onFooterAction = onChooseCustomFolder,
     )
   }
 
@@ -318,7 +372,7 @@ fun DownloadsSettingsScreen(
           ?: stringResource(R.string.audio_quality_original))
       },
       selected = settings.audioBitratePreset,
-      onSelect = viewModel::setAudioBitratePreset,
+      onSelect = actions.setAudioBitratePreset,
       onDismiss = { showBitrateSheet = false },
     )
   }
