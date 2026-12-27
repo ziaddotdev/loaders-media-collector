@@ -104,6 +104,7 @@ import com.loadz.ui.screens.settings.SimpleUpdateUiState
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.LocalIsDarkTheme
 import com.loadz.ui.theme.PillShape
+import com.loadz.ui.theme.accentContent
 
 private const val HOME_MAX_ACTIVE_TASKS = 3
 
@@ -520,19 +521,19 @@ private fun HomeUpdateBanner(
               LoadingIndicator(
                 progress = { 0.5f },
                 modifier = Modifier.size(24.dp),
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.accentContent,
               )
             } else {
               LoadingIndicator(
                 modifier = Modifier.size(24.dp),
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.accentContent,
               )
             }
           } else {
             Icon(
               imageVector = Icons.Outlined.SystemUpdate,
               contentDescription = null,
-              tint = MaterialTheme.colorScheme.secondary,
+              tint = MaterialTheme.accentContent,
               modifier = Modifier.size(22.dp),
             )
           }
@@ -762,7 +763,7 @@ private fun HomeScreenPreview() {
 private fun AppUpdateHomeBanner(versionName: String, onOpen: () -> Unit) {
   Surface(
     shape = MaterialTheme.shapes.large,
-    color = MaterialTheme.colorScheme.secondaryContainer,
+    color = MaterialTheme.accentContentContainer,
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
     modifier = Modifier

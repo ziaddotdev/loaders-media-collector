@@ -46,6 +46,7 @@ import com.loadz.domain.updates.app.AppUpdateState
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTopBar
 import com.loadz.ui.theme.PillShape
+import com.loadz.ui.theme.accentContent
 
 /**
  * The app-update screen: finds the newest published release, downloads it, checks it, and hands it
@@ -184,7 +185,7 @@ private fun CheckingCard() {
       horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.sm),
     ) {
       CircularProgressIndicator(
-        color = MaterialTheme.colorScheme.secondary,
+        color = MaterialTheme.accentContent,
         modifier = Modifier.size(24.dp),
       )
       Text(
@@ -218,7 +219,7 @@ private fun StatusCard(
       Icon(
         imageVector = icon,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.secondary,
+        tint = MaterialTheme.accentContent,
         modifier = Modifier.size(28.dp),
       )
       Text(
@@ -268,7 +269,7 @@ private fun ReleaseCard(
         Icon(
           imageVector = Icons.Default.Download,
           contentDescription = null,
-          tint = MaterialTheme.colorScheme.secondary,
+          tint = MaterialTheme.accentContent,
           modifier = Modifier.size(24.dp),
         )
         Text(
@@ -366,7 +367,7 @@ private fun DownloadingCard(
       LinearProgressIndicator(
         progress = { (progressPercent / 100f).coerceIn(0f, 1f) },
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.secondary,
+        color = MaterialTheme.accentContent,
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
       )
       Text(
@@ -412,7 +413,7 @@ private fun RetryingCard(
         horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.sm),
       ) {
         CircularProgressIndicator(
-          color = MaterialTheme.colorScheme.secondary,
+          color = MaterialTheme.accentContent,
           modifier = Modifier.size(24.dp),
         )
         Text(
@@ -460,7 +461,7 @@ private fun ReadyCard(
       Icon(
         imageVector = Icons.Default.CheckCircle,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.secondary,
+        tint = MaterialTheme.accentContent,
         modifier = Modifier.size(28.dp),
       )
       Text(

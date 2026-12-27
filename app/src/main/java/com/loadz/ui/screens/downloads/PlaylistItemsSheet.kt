@@ -39,6 +39,7 @@ import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
 import com.loadz.ui.components.DownloadStatusBadge
 import com.loadz.ui.components.LoadersSpacing
+import com.loadz.ui.theme.accentContent
 
 internal data class PlaylistItemsCounts(
   val completed: Int,
@@ -100,7 +101,7 @@ fun PlaylistItemsSheet(
         Icon(
           imageVector = Icons.Default.PlaylistPlay,
           contentDescription = null,
-          tint = MaterialTheme.colorScheme.secondary,
+          tint = MaterialTheme.accentContent,
           modifier = Modifier.size(22.dp),
         )
         Text(

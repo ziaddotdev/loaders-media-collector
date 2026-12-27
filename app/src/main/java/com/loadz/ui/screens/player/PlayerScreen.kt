@@ -101,6 +101,7 @@ import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTopBar
 import com.loadz.ui.theme.PillShape
 import kotlinx.coroutines.delay
+import com.loadz.ui.theme.accentContent
 
 /**
  * Plays a downloaded file inside the app from its saved location. Video and audio share one
@@ -579,7 +580,7 @@ private fun PlaybackScreen(
       }
     } else if (buffering) {
       LinearProgressIndicator(
-        color = MaterialTheme.colorScheme.secondary,
+        color = MaterialTheme.accentContent,
         trackColor = Color.Transparent,
         modifier = Modifier
           .fillMaxWidth()
@@ -796,7 +797,7 @@ private fun PlayerStatusScreen(
     ) {
       when (state) {
         is PlayerUiState.Loading -> CircularProgressIndicator(
-          color = MaterialTheme.colorScheme.secondary,
+          color = MaterialTheme.accentContent,
           modifier = Modifier.testTag("player_loading"),
         )
 

@@ -119,6 +119,7 @@ import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.PillShape
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
+import com.loadz.ui.theme.accentContent
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -303,12 +304,12 @@ fun DownloadsScreen(
           if (reduceMotion) {
             LoadingIndicator(
               progress = { 0.5f },
-              color = MaterialTheme.colorScheme.secondary,
+              color = MaterialTheme.accentContent,
               modifier = Modifier.size(32.dp),
             )
           } else {
             LoadingIndicator(
-              color = MaterialTheme.colorScheme.secondary,
+              color = MaterialTheme.accentContent,
               modifier = Modifier.size(32.dp),
             )
           }
@@ -1123,7 +1124,7 @@ private fun PlaylistProgressCard(
         Icon(
           imageVector = Icons.Default.PlaylistPlay,
           contentDescription = null,
-          tint = MaterialTheme.colorScheme.secondary,
+          tint = MaterialTheme.accentContent,
           modifier = Modifier.size(22.dp),
         )
         Text(
@@ -1139,14 +1140,14 @@ private fun PlaylistProgressCard(
           text = "$pctInt%",
           style = MaterialTheme.typography.labelLarge,
           fontWeight = FontWeight.SemiBold,
-          color = MaterialTheme.colorScheme.secondary,
+          color = MaterialTheme.accentContent,
         )
       }
 
       LinearProgressIndicator(
         progress = { (summary.progressPercent / 100f).coerceIn(0f, 1f) },
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.secondary,
+        color = MaterialTheme.accentContent,
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
       )
 

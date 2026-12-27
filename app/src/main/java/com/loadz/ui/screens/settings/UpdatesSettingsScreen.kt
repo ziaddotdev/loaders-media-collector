@@ -65,6 +65,7 @@ import com.loadz.ui.components.loadersShrinkExit
 import com.loadz.ui.components.rememberReduceMotion
 import com.loadz.ui.theme.LocalIsDarkTheme
 import com.loadz.ui.theme.PillShape
+import com.loadz.ui.theme.accentContent
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -119,7 +120,7 @@ fun UpdatesSettingsScreen(
             exit = loadersShrinkExit(reduceMotion),
           ) {
             Surface(
-              color = MaterialTheme.colorScheme.secondaryContainer,
+              color = MaterialTheme.accentContentContainer,
               shape = MaterialTheme.shapes.small,
               tonalElevation = 0.dp,
               shadowElevation = 0.dp,

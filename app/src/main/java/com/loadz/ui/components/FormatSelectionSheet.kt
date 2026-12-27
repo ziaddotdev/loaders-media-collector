@@ -100,6 +100,7 @@ import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.LocalIsDarkTheme
 import com.loadz.ui.theme.PillShape
 import java.util.Locale
+import com.loadz.ui.theme.accentContent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -775,7 +776,7 @@ fun FormatSelectionSheetContent(
           ) {
             if (sourceKbpsForUpscale != null && targetUpscaleKbps != null) {
               Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                color = MaterialTheme.accentContentContainer.copy(alpha = 0.72f),
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier
                   .fillMaxWidth()

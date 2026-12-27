@@ -12,6 +12,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -20,6 +21,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.loadz.domain.model.ThemeMode
+
+
+/** The colour for accent text and icons, as opposed to the yellow that fills a button. */
+val LocalAccentContent = staticCompositionLocalOf { AccentContentLight }
+
+/** `MaterialTheme.accentContent` reads the accent that stays readable on the current surface. */
+val MaterialTheme.accentContent: Color
+  @Composable
+  @ReadOnlyComposable
+  get() = LocalAccentContent.current
 
 val LoadersDarkColorScheme = darkColorScheme(
   primary = PrimaryDark,
@@ -126,7 +137,12 @@ fun LoadersTheme(
     targetScheme
   }
 
-  CompositionLocalProvider(LocalIsDarkTheme provides useDark) {
+  val accentContent = if (useDark) AccentContentDark else AccentContentLight
+
+  CompositionLocalProvider(
+    LocalIsDarkTheme provides useDark,
+    LocalAccentContent provides accentContent,
+  ) {
     MaterialTheme(
       colorScheme = colorScheme,
       typography = LoadersTypography,

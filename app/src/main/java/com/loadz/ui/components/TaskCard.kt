@@ -72,6 +72,7 @@ import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.PillShape
+import com.loadz.ui.theme.accentContent
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -491,12 +492,12 @@ fun DownloadTaskCard(
               if (reduceMotion) {
                 LoadingIndicator(
                   progress = { 0.5f },
-                  color = MaterialTheme.colorScheme.secondary,
+                  color = MaterialTheme.accentContent,
                   modifier = Modifier.size(20.dp),
                 )
               } else {
                 LoadingIndicator(
-                  color = MaterialTheme.colorScheme.secondary,
+                  color = MaterialTheme.accentContent,
                   modifier = Modifier.size(20.dp),
                 )
               }
@@ -526,7 +527,7 @@ fun DownloadTaskCard(
               reduceMotion = reduceMotion,
               progressDescription = progressStateLabel,
               modifier = Modifier.semantics {
-                contentDescription = "${task.status.name} $progressStateLabel"
+                contentDescription = "${task.status.localizedLabel()} $progressStateLabel"
               },
             )
           }
@@ -546,7 +547,7 @@ fun DownloadTaskCard(
           Text(
             text = stringResource(R.string.task_pending_device_save),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.secondary,
+            color = MaterialTheme.accentContent,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.testTag("pending_device_save_label_${task.id}"),
@@ -755,3 +756,22 @@ private fun DownloadTaskCardPreview() {
     )
   }
 }
+
+/** What a screen reader says for a status: the app's own words, never the enum name. */
+@Composable
+private fun DownloadStatus.localizedLabel(): String = stringResource(
+  when (this) {
+    DownloadStatus.QUEUED -> R.string.status_queued
+    DownloadStatus.EXTRACTING -> R.string.status_extracting
+    DownloadStatus.DOWNLOADING -> R.string.status_downloading
+    DownloadStatus.PAUSED -> R.string.status_paused
+    DownloadStatus.MERGING -> R.string.status_merging
+    DownloadStatus.VERIFYING -> R.string.status_verifying
+    DownloadStatus.COMPLETED -> R.string.status_completed
+    DownloadStatus.FAILED -> R.string.status_failed
+    DownloadStatus.CANCELLED -> R.string.status_cancelled
+    DownloadStatus.RESUME_UNSUPPORTED -> R.string.status_resume_unsupported
+    DownloadStatus.READY -> R.string.status_ready
+    DownloadStatus.RETRY_WAITING -> R.string.status_retry_waiting
+  },
+)

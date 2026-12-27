@@ -8,7 +8,10 @@ val OnPrimaryLight = Color(0xFFFFFFFF)
 val PrimaryContainerLight = Color(0xFFECEBE5)
 val OnPrimaryContainerLight = Color(0xFF171717)
 
+// The brand yellow fills buttons and strips; as text on a light surface it only reaches 1.8:1, so
+// content uses a darker amber of the same hue instead.
 val SecondaryLight = Color(0xFFE5B900)
+val AccentContentLight = Color(0xFF7A5A00)
 val OnSecondaryLight = Color(0xFF171717)
 val SecondaryContainerLight = Color(0xFFFFEA8A)
 val OnSecondaryContainerLight = Color(0xFF171717)
@@ -32,7 +35,7 @@ val SurfaceContainerHighLight = Color(0xFFECEBE5)
 val SurfaceContainerHighestLight = Color(0xFFE2E0D8)
 
 val OutlineLight = Color(0xFF77736A)
-val OutlineVariantLight = Color(0xFFD5D2C8)
+val OutlineVariantLight = Color(0xFFBFBBAD)
 
 val ErrorLight = Color(0xFFBA1A1A)
 val OnErrorLight = Color(0xFFFFFFFF)
@@ -40,6 +43,7 @@ val ErrorContainerLight = Color(0xFFFFDAD6)
 val OnErrorContainerLight = Color(0xFF410002)
 
 // Dark Brand Palette — Charcoal Black Surfaces, High-Contrast Signature Yellow Primary
+val AccentContentDark = Color(0xFFFFD400)
 val PrimaryDark = Color(0xFFFFD400)
 val OnPrimaryDark = Color(0xFF171717)
 val PrimaryContainerDark = Color(0xFF332C08)

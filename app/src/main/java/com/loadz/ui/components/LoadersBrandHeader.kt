@@ -26,6 +26,7 @@ import com.loadz.domain.model.ThemeMode
 import com.loadz.ui.theme.BrandDisplayFont
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.PillShape
+import com.loadz.ui.theme.accentContent
 
 @Composable
 fun LoadersWordmark(
@@ -49,7 +50,7 @@ fun LoadersWordmark(
 
     // Small separate yellow accent badge
     Surface(
-      color = MaterialTheme.colorScheme.secondary,
+      color = MaterialTheme.accentContent,
       shape = PillShape,
       tonalElevation = 0.dp,
       shadowElevation = 0.dp,

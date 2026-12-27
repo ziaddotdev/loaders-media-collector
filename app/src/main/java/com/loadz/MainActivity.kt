@@ -927,9 +927,11 @@ private fun TabIcon(
   val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
   val label = stringResource(tab.labelRes)
   // Keep every tab's icon slot locked to the same 32dp box so all icons, pills, and labels stay aligned.
+  // The count grows with the user's font size, so the badge has to grow with it.
+  val badgeFontScale = LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
   Box(
     contentAlignment = Alignment.Center,
-    modifier = Modifier.size(32.dp),
+    modifier = Modifier.size((32f * badgeFontScale).dp),
   ) {
     if (tab.route == LoadersRoute.Downloads && badgeCount > 0) {
       val countText = if (badgeCount > 99) "99+" else badgeCount.toString()

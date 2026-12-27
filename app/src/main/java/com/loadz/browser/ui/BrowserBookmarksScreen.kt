@@ -58,6 +58,7 @@ import com.loadz.ui.components.LoadersEmptyState
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTooltipIconButton
 import com.loadz.ui.components.LoadersTopBar
+import com.loadz.ui.theme.accentContent
 
 @Composable
 fun BrowserBookmarksScreen(
@@ -117,7 +118,7 @@ fun BrowserBookmarksScreen(
                 Icon(
                   imageVector = Icons.Default.Bookmark,
                   contentDescription = null,
-                  tint = MaterialTheme.colorScheme.secondary,
+                  tint = MaterialTheme.accentContent,
                   modifier = Modifier.size(20.dp),
                 )
               },

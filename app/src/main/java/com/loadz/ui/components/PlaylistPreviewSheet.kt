@@ -70,6 +70,7 @@ import com.loadz.domain.model.QualityPreset
 import com.loadz.domain.model.SubtitleMode
 import com.loadz.ui.theme.LocalIsDarkTheme
 import com.loadz.ui.theme.PillShape
+import com.loadz.ui.theme.accentContent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -171,7 +172,7 @@ fun PlaylistPreviewSheetContent(
     ) {
       Surface(
         shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.secondaryContainer,
+        color = MaterialTheme.accentContentContainer,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         modifier = Modifier.size(40.dp),

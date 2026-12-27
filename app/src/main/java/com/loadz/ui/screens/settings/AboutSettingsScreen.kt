@@ -50,6 +50,7 @@ import com.loadz.ui.components.LoadersAdaptiveSpecs
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTopBar
 import com.loadz.ui.theme.PillShape
+import com.loadz.ui.theme.accentContent
 
 @Composable
 fun AboutSettingsScreen(
@@ -195,7 +196,7 @@ fun AboutSettingsScreen(
               Icon(
                 imageVector = Icons.Default.Favorite,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
+                tint = MaterialTheme.accentContent,
                 modifier = Modifier.size(16.dp),
               )
               Text(

@@ -71,6 +71,7 @@ import com.loadz.ui.components.loadersExpandEnter
 import com.loadz.ui.components.loadersShrinkExit
 import com.loadz.ui.components.rememberReduceMotion
 import com.loadz.ui.theme.PillShape
+import com.loadz.ui.theme.accentContent
 
 @Composable
 fun BrowserAddressBar(
@@ -188,7 +189,7 @@ fun BrowserAddressBar(
                 contentDescription = stringResource(
                   if (isPrivateIsolated) R.string.browser_private_badge else R.string.browser_private_limited_badge,
                 ),
-                tint = MaterialTheme.colorScheme.secondary,
+                tint = MaterialTheme.accentContent,
                 modifier = Modifier.size(16.dp),
               )
             }
@@ -463,7 +464,7 @@ fun BrowserAddressBar(
         val progressFraction = ((activeTab?.progress ?: 0).coerceIn(5, 100)) / 100f
         LinearProgressIndicator(
           progress = { progressFraction },
-          color = MaterialTheme.colorScheme.secondary,
+          color = MaterialTheme.accentContent,
           trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
           modifier = Modifier
             .fillMaxWidth()

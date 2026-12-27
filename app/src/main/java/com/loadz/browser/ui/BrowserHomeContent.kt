@@ -57,6 +57,7 @@ import com.loadz.ui.components.LoadersAdaptiveSpecs
 import com.loadz.ui.components.LoadersSearchField
 import com.loadz.ui.components.LoadersSectionHeader
 import com.loadz.ui.theme.PillShape
+import com.loadz.ui.theme.accentContent
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -93,7 +94,7 @@ fun BrowserHomeContent(
       if (isIncognito) {
         item {
           Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+            color = MaterialTheme.accentContentContainer.copy(alpha = 0.7f),
             shape = MaterialTheme.shapes.large,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
@@ -311,7 +312,7 @@ fun BrowserHomeContent(
                   Icon(
                     imageVector = Icons.Default.Bookmark,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = MaterialTheme.accentContent,
                     modifier = Modifier.size(16.dp),
                   )
                   Text(

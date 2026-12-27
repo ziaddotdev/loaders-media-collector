@@ -123,6 +123,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.loadz.ui.theme.accentContent
 
 sealed interface ExternalSharePopupContentState {
   data class Analyzing(val url: String) : ExternalSharePopupContentState
@@ -654,7 +655,7 @@ fun ExternalSharePopupContent(
         ) {
           LoadersWordmark(modifier = Modifier.weight(1f))
           Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer,
+            color = MaterialTheme.accentContentContainer,
             shape = PillShape,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,

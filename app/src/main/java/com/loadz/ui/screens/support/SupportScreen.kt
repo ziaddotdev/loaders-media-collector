@@ -49,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadz.R
 import com.loadz.ui.components.LoadersTopBar
 import com.loadz.ui.theme.LoadersTheme
+import com.loadz.ui.theme.accentContent
 
 @Composable
 fun SupportScreen(
@@ -299,7 +300,7 @@ private fun IntroLine(text: String) {
     Text(
       text = "•",
       style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.secondary,
+      color = MaterialTheme.accentContent,
     )
     Spacer(Modifier.width(8.dp))
     Text(
