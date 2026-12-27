@@ -1,12 +1,12 @@
 package com.loadz.engine.routing
 
+import com.loadz.domain.engine.DownloadEngine
 import com.loadz.domain.model.DownloadProgressEvent
 import com.loadz.domain.model.DownloadRequest
 import com.loadz.domain.model.MediaInfoResult
-import com.loadz.engine.YtDlpDownloadEngine
 
 class GenericYtDlpProvider(
-  private val ytDlpEngine: YtDlpDownloadEngine,
+  private val ytDlpEngine: DownloadEngine,
 ) : PlatformDownloadProvider {
 
   override val providerKey: String = PROVIDER_KEY

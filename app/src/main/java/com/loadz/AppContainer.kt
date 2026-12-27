@@ -23,9 +23,9 @@ import com.loadz.domain.media.MediaMerger
 import com.loadz.domain.model.SandboxPaths
 import com.loadz.domain.updates.ComponentUpdateManager
 import com.loadz.domain.updates.UpdateFailureStore
-import com.loadz.domain.updates.app.AppUpdateChecker
-import com.loadz.domain.updates.app.AppUpdateInstaller
-import com.loadz.domain.updates.app.AppUpdateStore
+import com.loadz.appupdate.AppUpdateChecker
+import com.loadz.appupdate.AppUpdateInstaller
+import com.loadz.appupdate.AppUpdateStore
 import com.loadz.download.DownloadQueueManager
 import java.io.File
 import com.loadz.engine.BundledYtDlpRestorer

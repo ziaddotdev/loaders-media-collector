@@ -1,4 +1,4 @@
-package com.loadz.domain.updates.app
+package com.loadz.appupdate
 
 import com.loadz.core.DiagnosticsLog
 import kotlinx.coroutines.Dispatchers

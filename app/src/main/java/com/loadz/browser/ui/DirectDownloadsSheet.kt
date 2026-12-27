@@ -37,12 +37,13 @@ import androidx.compose.ui.unit.dp
 import com.loadz.R
 import com.loadz.browser.downloads.DirectDownloadStatus
 import com.loadz.browser.downloads.DirectDownloadTask
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.ui.components.LoadersEmptyState
 import com.loadz.ui.components.LoadersExpressiveProgressBar
-import com.loadz.ui.components.bidiIsolateLtr
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTooltipIconButton
+import com.loadz.ui.components.bidiIsolateLtr
 import com.loadz.ui.components.rememberReduceMotion
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,9 +104,9 @@ fun DirectDownloadsSheet(
               DirectDownloadStatus.CANCELLED -> stringResource(R.string.browser_direct_dl_status_cancelled)
             }
             val sizeLabel = if (task.totalBytes > 0L) {
-              "${Formatters.formatBytes(context, task.downloadedBytes)} / ${Formatters.formatBytes(context, task.totalBytes)}"
+              "${AndroidFormatters.formatBytes(context, task.downloadedBytes)} / ${AndroidFormatters.formatBytes(context, task.totalBytes)}"
             } else {
-              Formatters.formatBytes(context, task.downloadedBytes)
+              AndroidFormatters.formatBytes(context, task.downloadedBytes)
             }
             val percentText = task.progressFraction?.let { " · ${(it * 100).toInt()}%" }.orEmpty()
             val pauseLabel = stringResource(R.string.action_pause)

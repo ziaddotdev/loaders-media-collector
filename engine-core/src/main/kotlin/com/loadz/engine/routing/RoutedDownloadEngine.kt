@@ -10,11 +10,8 @@ import com.loadz.domain.model.EngineInfo
 import com.loadz.domain.model.MediaFormatItem
 import com.loadz.domain.model.MediaInfoResult
 import com.loadz.domain.model.PlaylistInfoResult
-import com.loadz.engine.YtDlpDownloadEngine
 import com.loadz.engine.pinterest.PinterestDiagnostics
-import com.loadz.engine.pinterest.PinterestDownloadProvider
 import com.loadz.engine.pinterest.PinterestFeatureConfig
-import com.loadz.engine.youtube.YouTubeDownloadProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.filter
@@ -22,12 +19,18 @@ import kotlinx.coroutines.flow.merge
 import java.util.concurrent.ConcurrentHashMap
 
 class RoutedDownloadEngine(
-  private val ytDlpEngine: YtDlpDownloadEngine,
-  private val youTubeProvider: YouTubeDownloadProvider,
-  private val pinterestProvider: PinterestDownloadProvider,
-  private val genericProvider: GenericYtDlpProvider,
+  private val ytDlpEngine: DownloadEngine,
+  youTubeProvider: PlatformDownloadProvider,
+  pinterestProvider: PlatformDownloadProvider,
+  genericProvider: PlatformDownloadProvider,
   private val diagnosticsLog: DiagnosticsLog,
 ) : DownloadEngine {
+
+  // Typed as the contract, not as the concrete provider: the router only ever dispatches by
+  // platform, so it does not need to know which class answers for YouTube or Pinterest.
+  private val youTubeProvider = youTubeProvider
+  private val pinterestProvider = pinterestProvider
+  private val genericProvider = genericProvider
 
   private val directProgressEvents = MutableSharedFlow<DownloadProgressEvent>(extraBufferCapacity = 64)
   private val activeTaskPlatforms = ConcurrentHashMap<String, PlatformType>()

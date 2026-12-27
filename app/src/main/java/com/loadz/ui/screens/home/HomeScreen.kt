@@ -31,15 +31,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderCopy
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +52,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,8 +65,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadz.R
 import com.loadz.browser.domain.BrowserUrlPolicy
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.domain.format.ResolvedFormatSelection
 import com.loadz.domain.model.PlaylistEntry
@@ -86,7 +87,6 @@ import com.loadz.domain.model.SubtitleMode
 import com.loadz.ui.components.AnalyzerPhase
 import com.loadz.ui.components.DownloadTaskCard
 import com.loadz.ui.components.FormatSelectionSheet
-import com.loadz.ui.components.PlaylistPreviewSheet
 import com.loadz.ui.components.LoadersAdaptiveSpecs
 import com.loadz.ui.components.LoadersCard
 import com.loadz.ui.components.LoadersEmptyState
@@ -99,6 +99,7 @@ import com.loadz.ui.components.LoadersSkeletonTaskCard
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTooltipIconButton
 import com.loadz.ui.components.LoadersWordmark
+import com.loadz.ui.components.PlaylistPreviewSheet
 import com.loadz.ui.components.rememberReduceMotion
 import com.loadz.ui.screens.settings.SimpleUpdateStatus
 import com.loadz.ui.screens.settings.SimpleUpdateUiState
@@ -668,7 +669,7 @@ private fun SharedLocalVideoSheet(
               maxLines = 2,
               overflow = TextOverflow.Ellipsis,
             )
-            val sizeLabel = single.sizeBytes?.let { Formatters.formatBytes(context, it) }
+            val sizeLabel = single.sizeBytes?.let { AndroidFormatters.formatBytes(context, it) }
               ?: stringResource(R.string.format_size_unknown)
             Text(
               text = "$sizeLabel · ${single.mimeType}",
@@ -676,7 +677,7 @@ private fun SharedLocalVideoSheet(
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           } else {
-            val totalLabel = state.totalSizeBytes?.let { Formatters.formatBytes(context, it) }
+            val totalLabel = state.totalSizeBytes?.let { AndroidFormatters.formatBytes(context, it) }
               ?: stringResource(R.string.format_size_unknown)
             Text(
               text = pluralStringResource(

@@ -47,6 +47,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.loadz.R
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.domain.model.ComponentRecord
 import com.loadz.domain.model.ComponentUpdateStatus
@@ -142,7 +143,7 @@ fun ComponentDetailsSheet(
 
           component.updateSizeBytes?.takeIf { it > 0L }?.let { bytes ->
             Text(
-              text = stringResource(R.string.components_size_label, Formatters.formatBytes(context, bytes)),
+              text = stringResource(R.string.components_size_label, AndroidFormatters.formatBytes(context, bytes)),
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

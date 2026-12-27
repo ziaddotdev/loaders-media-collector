@@ -1,4 +1,4 @@
-package com.loadz.domain.updates.app
+package com.loadz.appupdate
 
 import java.io.File
 

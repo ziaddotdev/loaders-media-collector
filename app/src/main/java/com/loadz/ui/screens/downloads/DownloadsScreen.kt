@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadz.R
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.core.userMessage
 import com.loadz.domain.model.DownloadStatus
@@ -939,7 +940,7 @@ fun TaskDetailContent(
       value = listOfNotNull(
         task.qualityLabel.takeIf { it.isNotBlank() },
         task.container.uppercase().takeIf { it.isNotBlank() },
-        task.estimatedTotalBytes?.takeIf { it > 0L }?.let { Formatters.formatBytes(context, it) },
+        task.estimatedTotalBytes?.takeIf { it > 0L }?.let { AndroidFormatters.formatBytes(context, it) },
         task.durationSeconds?.takeIf { it > 0L }?.let { Formatters.formatDurationSeconds(it) },
       ).joinToString(" · "),
     )

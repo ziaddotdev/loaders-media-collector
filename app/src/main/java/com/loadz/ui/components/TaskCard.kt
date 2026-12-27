@@ -22,10 +22,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Share
@@ -67,6 +67,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.loadz.R
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
@@ -643,21 +644,21 @@ private fun buildTaskStatsText(
         add(
           stringResource(
             R.string.task_progress_bytes,
-            Formatters.formatBytes(context, task.downloadedBytes),
-            Formatters.formatBytes(context, total),
+            AndroidFormatters.formatBytes(context, task.downloadedBytes),
+            AndroidFormatters.formatBytes(context, total),
           ),
         )
       } else if (task.downloadedBytes > 0L) {
         add(
           stringResource(
             R.string.task_progress_downloaded_only,
-            Formatters.formatBytes(context, task.downloadedBytes),
+            AndroidFormatters.formatBytes(context, task.downloadedBytes),
           ),
         )
       }
       if (task.status == DownloadStatus.DOWNLOADING) {
         task.speedBytesPerSecond?.takeIf { it > 0L }?.let {
-          add(Formatters.formatSpeed(context, it))
+          add(AndroidFormatters.formatSpeed(context, it))
         }
         task.etaSeconds?.takeIf { it > 0L }?.let {
           add(stringResource(R.string.task_eta_estimate, Formatters.formatDurationSeconds(it)))
@@ -665,7 +666,7 @@ private fun buildTaskStatsText(
       }
     }.joinToString(" · ")
     DownloadStatus.COMPLETED -> listOfNotNull(
-      task.estimatedTotalBytes?.takeIf { it > 0L }?.let { Formatters.formatBytes(context, it) },
+      task.estimatedTotalBytes?.takeIf { it > 0L }?.let { AndroidFormatters.formatBytes(context, it) },
       task.durationSeconds?.takeIf { it > 0L }?.let { Formatters.formatDurationSeconds(it) },
       Formatters.formatTimestamp(task.updatedAt),
     ).joinToString(" · ")

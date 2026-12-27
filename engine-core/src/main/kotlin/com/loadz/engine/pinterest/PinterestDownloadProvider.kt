@@ -3,6 +3,7 @@ package com.loadz.engine.pinterest
 import com.loadz.core.AppError
 import com.loadz.core.DiagnosticsLog
 import com.loadz.core.ErrorCode
+import com.loadz.domain.engine.DownloadEngine
 import com.loadz.domain.format.FormatSelectionRules
 import com.loadz.domain.media.AudioConversionOptions
 import com.loadz.domain.media.MediaMerger
@@ -12,10 +13,17 @@ import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.FormatKind
 import com.loadz.domain.model.MediaFormatItem
 import com.loadz.domain.model.MediaInfoResult
-import com.loadz.engine.YtDlpDownloadEngine
+import com.loadz.engine.CancelledSignalException
+import com.loadz.engine.PausedSignalException
+import com.loadz.engine.UrlNormalizer
 import com.loadz.engine.routing.PlatformDownloadProvider
 import com.loadz.engine.routing.PlatformRouter
 import com.loadz.engine.routing.PlatformType
+import java.io.File
+import java.io.IOException
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -23,11 +31,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.File
-import java.io.IOException
-import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 
 typealias PinterestStreamDownloader = suspend (
   streamUrl: String,
@@ -67,13 +70,13 @@ class PinterestDownloadProvider(
   override fun supports(url: String): Boolean = PlatformRouter.isPinterestUrl(url)
 
   override fun invalidateCache(url: String) {
-    val norm = YtDlpDownloadEngine.normalizeUrl(url) ?: url.trim()
+    val norm = UrlNormalizer.normalizeUrl(url) ?: url.trim()
     extractCache.remove(norm)
     extractCache.remove(url.trim())
   }
 
   override suspend fun extractMedia(url: String, forceRefresh: Boolean): MediaInfoResult {
-    val normalized = YtDlpDownloadEngine.normalizeUrl(url)
+    val normalized = UrlNormalizer.normalizeUrl(url)
       ?: throw AppError(ErrorCode.INVALID_URL)
     if (!forceRefresh) {
       extractCache[normalized]?.let { cached ->
@@ -209,8 +212,8 @@ class PinterestDownloadProvider(
       val ytResult = ytDlpFallbackDownload(fallbackReq, onProgress)
       if (ytResult.isFailure) {
         val err = ytResult.exceptionOrNull()
-        if (err is YtDlpDownloadEngine.PausedSignalException ||
-          err is YtDlpDownloadEngine.CancelledSignalException
+        if (err is PausedSignalException ||
+          err is CancelledSignalException
         ) {
           return@withContext ytResult
         }
@@ -593,10 +596,10 @@ class PinterestDownloadProvider(
           body.byteStream().use { input ->
             while (true) {
               if (pausedTasks.remove(taskId)) {
-                return@withContext Result.failure(YtDlpDownloadEngine.PausedSignalException())
+                return@withContext Result.failure(PausedSignalException())
               }
               if (cancelledTasks.remove(taskId)) {
-                return@withContext Result.failure(YtDlpDownloadEngine.CancelledSignalException())
+                return@withContext Result.failure(CancelledSignalException())
               }
               val read = input.read(buffer)
               if (read == -1) break

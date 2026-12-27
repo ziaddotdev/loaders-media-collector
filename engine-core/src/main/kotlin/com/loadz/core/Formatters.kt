@@ -1,9 +1,5 @@
 package com.loadz.core
 
-import android.content.Context
-import android.os.StatFs
-import android.text.format.Formatter
-import java.io.File
 import java.net.URI
 import java.text.DateFormat
 import java.text.NumberFormat
@@ -49,15 +45,9 @@ object Formatters {
     return safe.take(120)
   }
 
-  fun formatBytes(context: Context, bytes: Long): String {
-    if (bytes < 0L) return ""
-    return Formatter.formatFileSize(context, bytes)
-  }
 
-  fun formatSpeed(context: Context, bytesPerSecond: Long): String {
-    if (bytesPerSecond <= 0L) return ""
-    return "${Formatter.formatShortFileSize(context, bytesPerSecond)}/s"
-  }
+
+
 
   fun formatDurationSeconds(totalSeconds: Long?): String {
     if (totalSeconds == null || totalSeconds <= 0L) return ""
@@ -79,13 +69,5 @@ object Formatters {
       .format(Date(epochMillis))
   }
 
-  fun availableBytesInDir(dir: File): Long {
-    return try {
-      if (!dir.exists()) dir.mkdirs()
-      val stat = StatFs(dir.absolutePath)
-      stat.availableBytes
-    } catch (_: Exception) {
-      Long.MAX_VALUE
-    }
-  }
+
 }

@@ -3,16 +3,16 @@ package com.loadz.engine.pinterest
 import com.loadz.core.AppError
 import com.loadz.core.DiagnosticsLog
 import com.loadz.core.ErrorCode
-import com.loadz.engine.YtDlpDownloadEngine
+import com.loadz.engine.UrlNormalizer
 import com.loadz.engine.routing.PlatformRouter
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.net.InetAddress
 import java.net.URI
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 data class ResolvedPinterestUrl(
   val originalUrl: String,
@@ -38,7 +38,7 @@ class PinterestMediaResolver(
   fun isSupportedPinterestUrl(url: String): Boolean = PlatformRouter.isPinterestUrl(url)
 
   suspend fun resolve(rawUrl: String): ResolvedPinterestUrl = withContext(Dispatchers.IO) {
-    val normalized = YtDlpDownloadEngine.normalizeUrl(rawUrl)
+    val normalized = UrlNormalizer.normalizeUrl(rawUrl)
       ?: throw AppError(ErrorCode.INVALID_URL, "Invalid Pinterest URL")
     val initialHost = PlatformRouter.extractHost(normalized)
       ?: throw AppError(ErrorCode.INVALID_URL, "Missing host in Pinterest URL")
@@ -172,7 +172,8 @@ class PinterestMediaResolver(
    * True for a URL that still has to be followed before it names a page: the pin.it short host, or the
    * api.pinterest.com/url_shortener/<code>/redirect/ hop that pin.it redirects to.
    */
-  internal fun isShortLinkUrl(url: String): Boolean {
+  // Public so the app's unit tests can exercise it directly; not part of the engine's intended API.
+  fun isShortLinkUrl(url: String): Boolean {
     val host = PlatformRouter.extractHost(url) ?: return false
     if (PlatformRouter.isPinterestShortHost(host)) return true
     if (!PlatformRouter.isPinterestHost(host)) return false
@@ -180,7 +181,8 @@ class PinterestMediaResolver(
   }
 
   /** The canonical `https://www.pinterest.com/pin/<id>/` form, or null when the URL is not a pin. */
-  internal fun canonicalPinUrl(url: String): String? {
+  // Public so the app's unit tests can exercise it directly; not part of the engine's intended API.
+  fun canonicalPinUrl(url: String): String? {
     val host = PlatformRouter.extractHost(url) ?: return null
     if (!PlatformRouter.isPinterestHost(host)) return null
     val id = PIN_PATH_REGEX.find(pathOf(url))?.groupValues?.getOrNull(1) ?: return null

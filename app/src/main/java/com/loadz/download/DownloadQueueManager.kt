@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.SystemClock
 import androidx.core.content.FileProvider
 import com.loadz.R
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.AppError
 import com.loadz.core.DiagnosticsLog
 import com.loadz.core.ErrorCode
@@ -35,6 +36,8 @@ import com.loadz.domain.model.QualityPreset
 import com.loadz.domain.model.SubtitleDownloadOptions
 import com.loadz.domain.model.SubtitleMode
 import com.loadz.domain.updates.UpdateFailureStore
+import com.loadz.engine.CancelledSignalException
+import com.loadz.engine.PausedSignalException
 import com.loadz.engine.YtDlpDownloadEngine
 import com.loadz.media.FfmpegMediaMerger
 import com.loadz.media.MediaStoreSaver
@@ -200,7 +203,7 @@ class DownloadQueueManager(
       taskId,
     ).apply { mkdirs() }
 
-    val availableBytes = Formatters.availableBytesInDir(tempDir)
+    val availableBytes = AndroidFormatters.availableBytesInDir(tempDir)
     val requiredBytes = (selection.estimatedTotalBytes ?: 0L) + MIN_FREE_SPACE_BUFFER_BYTES
     if (selection.estimatedTotalBytes != null && availableBytes < requiredBytes) {
       tempDir.deleteRecursively()
@@ -1023,7 +1026,7 @@ class DownloadQueueManager(
     if (downloadResult.isFailure) {
       val err = downloadResult.exceptionOrNull()
       when (err) {
-        is YtDlpDownloadEngine.PausedSignalException -> {
+        is PausedSignalException -> {
           val latest = downloadRepository.getTask(taskId) ?: return
           downloadRepository.upsert(
             latest.copy(
@@ -1034,7 +1037,7 @@ class DownloadQueueManager(
             ),
           )
         }
-        is YtDlpDownloadEngine.CancelledSignalException -> {
+        is CancelledSignalException -> {
           confinedTaskTempDir(currentTask)?.let { mediaMerger.cleanupTemporaryFiles(it) }
           val latest = downloadRepository.getTask(taskId) ?: return
           downloadRepository.upsert(

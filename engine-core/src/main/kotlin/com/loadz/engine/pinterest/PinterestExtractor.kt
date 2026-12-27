@@ -168,7 +168,8 @@ class PinterestExtractor(
       parseStructuredPinHtml(canonicalUrl, html)
     }
 
-  internal suspend fun parseStructuredPinHtml(canonicalUrl: String, html: String): MediaInfoResult? {
+  // Public so the app's unit tests can exercise it directly; not part of the engine's intended API.
+  suspend fun parseStructuredPinHtml(canonicalUrl: String, html: String): MediaInfoResult? {
     val formats = mutableListOf<MediaFormatItem>()
     val title = META_TITLE_REGEX.find(html)?.groupValues?.getOrNull(1)?.trim()
       ?.takeIf { it.isNotBlank() } ?: "Pinterest Pin"

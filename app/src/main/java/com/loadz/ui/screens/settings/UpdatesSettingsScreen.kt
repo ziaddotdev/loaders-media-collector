@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadz.R
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.Formatters
 import com.loadz.domain.updates.UpdatePhase
 import com.loadz.ui.components.LoadersAdaptiveSpecs
@@ -178,7 +179,7 @@ fun UpdatesSettingsScreen(
             SimpleUpdateStatus.UPDATING -> stringResource(R.string.settings_update_updating)
             SimpleUpdateStatus.UPDATE_AVAILABLE -> {
               val ver = updates.latestVersion.orEmpty()
-              val sizeText = updates.updateSizeBytes?.takeIf { it > 0L }?.let { Formatters.formatBytes(context, it) }
+              val sizeText = updates.updateSizeBytes?.takeIf { it > 0L }?.let { AndroidFormatters.formatBytes(context, it) }
               if (sizeText != null) {
                 stringResource(R.string.settings_update_status_available_size, ver, sizeText)
               } else {
@@ -234,9 +235,9 @@ fun UpdatesSettingsScreen(
                 progressDescription = progressDesc,
               )
 
-              val dlBytesText = Formatters.formatBytes(context, progress.bytesDownloaded)
+              val dlBytesText = AndroidFormatters.formatBytes(context, progress.bytesDownloaded)
               val speedText = if (progress.speedBytesPerSecond > 0L) {
-                Formatters.formatSpeed(context, progress.speedBytesPerSecond)
+                AndroidFormatters.formatSpeed(context, progress.speedBytesPerSecond)
               } else {
                 "…"
               }
@@ -250,7 +251,7 @@ fun UpdatesSettingsScreen(
                       R.string.update_phase_downloading,
                       pct,
                       dlBytesText,
-                      Formatters.formatBytes(context, total),
+                      AndroidFormatters.formatBytes(context, total),
                       speedText,
                     )
                   } else {
@@ -272,7 +273,7 @@ fun UpdatesSettingsScreen(
             SimpleUpdateStatus.CHECKING -> stringResource(R.string.settings_update_checking)
             SimpleUpdateStatus.UPDATING -> stringResource(R.string.settings_update_updating)
             SimpleUpdateStatus.UPDATE_AVAILABLE -> {
-              val sizeText = updates.updateSizeBytes?.takeIf { it > 0L }?.let { Formatters.formatBytes(context, it) }
+              val sizeText = updates.updateSizeBytes?.takeIf { it > 0L }?.let { AndroidFormatters.formatBytes(context, it) }
               if (sizeText != null) {
                 stringResource(R.string.settings_update_now_with_size, sizeText)
               } else {

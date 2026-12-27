@@ -21,7 +21,10 @@ import com.loadz.domain.model.MediaFormatItem
 import com.loadz.domain.model.MediaInfoResult
 import com.loadz.domain.model.PlaylistInfoResult
 import com.loadz.domain.model.SubtitleMode
+import com.loadz.engine.CancelledSignalException
+import com.loadz.engine.PausedSignalException
 import com.loadz.engine.cookies.BrowserCookieStore
+import com.loadz.engine.UrlNormalizer
 import com.loadz.engine.cookies.NetscapeCookies
 import com.loadz.engine.routing.PlatformRouter
 import com.yausername.ffmpeg.FFmpeg
@@ -427,7 +430,8 @@ class YtDlpDownloadEngine(
     }
   }
 
-  internal fun isMetadataCacheValid(
+  // Public so the app's unit tests can exercise it directly; not part of the engine's intended API.
+  fun isMetadataCacheValid(
     result: MediaInfoResult,
     nowMillis: Long = System.currentTimeMillis(),
   ): Boolean {
@@ -908,7 +912,8 @@ class YtDlpDownloadEngine(
    * The request the engine uses for a download. Internal so a unit test can assert the exact
    * options that go to yt-dlp instead of trusting a copy of them.
    */
-  internal fun buildDownloadRequest(
+  // Public so the app's unit tests can exercise it directly; not part of the engine's intended API.
+  fun buildDownloadRequest(
     request: DownloadRequest,
     formatSelector: String,
     outputTemplate: String,
@@ -975,7 +980,8 @@ class YtDlpDownloadEngine(
    * a generic extraction failure. Asking for one item keeps the output a single object, which is
    * what makes a multi-video tweet downloadable at all.
    */
-  internal fun buildExtractRequest(url: String, useFallbackYoutubeClients: Boolean): YoutubeDLRequest {
+  // Public so the app's unit tests can exercise it directly; not part of the engine's intended API.
+  fun buildExtractRequest(url: String, useFallbackYoutubeClients: Boolean): YoutubeDLRequest {
     return YoutubeDLRequest(url).apply {
       attachBrowserCookies(url)
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
@@ -1126,7 +1132,8 @@ class YtDlpDownloadEngine(
     return progressEvents.filter { it.taskId == taskId }
   }
 
-  internal suspend fun finalizeProducedMedia(
+  // Public so the app's unit tests can exercise it directly; not part of the engine's intended API.
+  suspend fun finalizeProducedMedia(
     request: DownloadRequest,
     tempDir: File,
     onProgress: suspend (DownloadProgressEvent) -> Unit,
@@ -1430,8 +1437,6 @@ class YtDlpDownloadEngine(
     return (num * multiplier).toLong()
   }
 
-  class PausedSignalException : Exception("Download paused")
-  class CancelledSignalException : Exception("Download cancelled")
 
   companion object {
     private const val TEMP_BASE_NAME = "media"
@@ -1452,31 +1457,9 @@ class YtDlpDownloadEngine(
     private val SIZE_VALUE_REGEX = Regex("""([0-9]+(?:\.[0-9]+)?)\s*([KMG]?i?B)""", RegexOption.IGNORE_CASE)
 
     /**
-     * Normalizes HTTP/HTTPS URLs (trimming whitespace and lowercasing scheme + host)
-     * while preserving path, query parameters, and fragments needed by extractors.
+     * Kept on the engine so existing callers and tests keep a single entry point; the rule itself
+     * lives in [UrlNormalizer], where the routing layer can reach it without Android.
      */
-    fun normalizeUrl(rawUrl: String): String? {
-      val trimmed = rawUrl.trim()
-      if (!Formatters.isValidHttpUrl(trimmed)) return null
-      return try {
-        val uri = URI(trimmed)
-        val scheme = uri.scheme?.lowercase(Locale.US) ?: return trimmed
-        val host = uri.host?.lowercase(Locale.US) ?: return trimmed
-        val userInfo = uri.rawUserInfo?.let { "$it@" } ?: ""
-        val ipv6Host = if (':' in host && !host.startsWith("[")) "[$host]" else host
-        val portPart = when {
-          uri.port == -1 -> ""
-          uri.port == 80 && scheme == "http" -> ""
-          uri.port == 443 && scheme == "https" -> ""
-          else -> ":${uri.port}"
-        }
-        val pathPart = uri.rawPath.orEmpty()
-        val queryPart = uri.rawQuery?.let { "?$it" }.orEmpty()
-        val fragmentPart = uri.rawFragment?.let { "#$it" }.orEmpty()
-        "$scheme://$userInfo$ipv6Host$portPart$pathPart$queryPart$fragmentPart"
-      } catch (_: Exception) {
-        trimmed
-      }
-    }
+    fun normalizeUrl(rawUrl: String): String? = UrlNormalizer.normalizeUrl(rawUrl)
   }
 }

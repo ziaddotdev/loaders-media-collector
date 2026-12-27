@@ -392,7 +392,8 @@ class FfmpegMediaMerger(
     )
   }
 
-  internal fun buildAudioCodecArgs(
+  // Public so the app's unit tests can exercise it directly; not part of the engine's intended API.
+  fun buildAudioCodecArgs(
     targetExt: String,
     options: AudioConversionOptions,
     allowStreamCopy: Boolean,
@@ -457,7 +458,8 @@ class FfmpegMediaMerger(
     return ok
   }
 
-  internal fun isRealMp3File(file: File, inspection: MediaInspectionResult? = null): Boolean {
+  // Public so the app's unit tests can exercise it directly; not part of the engine's intended API.
+  fun isRealMp3File(file: File, inspection: MediaInspectionResult? = null): Boolean {
     if (!file.exists() || file.length() < 4L) return false
     val mime = inspection?.mimeType?.lowercase()
     if (mime != null && mime != "audio/mpeg" && mime != "audio/mp3") {
@@ -1252,7 +1254,8 @@ class FfmpegMediaMerger(
     }
   }
 
-  internal fun parseFfprobeJson(rawJson: String, fileExtension: String): MediaInspectionResult {
+  // Public so the app's unit tests can exercise it directly; not part of the engine's intended API.
+  fun parseFfprobeJson(rawJson: String, fileExtension: String): MediaInspectionResult {
     val parsed = json.decodeFromString<FfprobeResponseDto>(rawJson)
     val videoStream = parsed.streams.firstOrNull { it.codecType.equals("video", ignoreCase = true) }
     val audioStream = parsed.streams.firstOrNull { it.codecType.equals("audio", ignoreCase = true) }

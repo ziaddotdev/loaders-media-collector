@@ -82,6 +82,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.loadz.browser.domain.BrowserUrlPolicy
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.AppError
 import com.loadz.core.AppLinkParser
 import com.loadz.core.Formatters
@@ -844,7 +845,7 @@ fun ExternalSharePopupContent(
                       maxLines = 2,
                       overflow = TextOverflow.Ellipsis,
                     )
-                    val sizeLabel = single.sizeBytes?.let { Formatters.formatBytes(context, it) }
+                    val sizeLabel = single.sizeBytes?.let { AndroidFormatters.formatBytes(context, it) }
                       ?: stringResource(R.string.format_size_unknown)
                     Text(
                       text = "$sizeLabel · ${single.mimeType}",
@@ -852,7 +853,7 @@ fun ExternalSharePopupContent(
                       color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                   } else {
-                    val totalLabel = localState.totalSizeBytes?.let { Formatters.formatBytes(context, it) }
+                    val totalLabel = localState.totalSizeBytes?.let { AndroidFormatters.formatBytes(context, it) }
                       ?: stringResource(R.string.format_size_unknown)
                     Text(
                       text = pluralStringResource(
