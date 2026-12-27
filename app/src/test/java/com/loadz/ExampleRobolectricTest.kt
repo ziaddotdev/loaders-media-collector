@@ -108,7 +108,7 @@ class ExampleRobolectricTest {
       arContext.getString(R.string.updates_auto_rollback_notice),
     )
     assertEquals(
-      "يدعم LOADERS مجموعة واسعة من مواقع ومنصات الفيديو، ويتم التحقق من كل رابط قبل التنزيل.",
+      "يدعم لودرز مجموعة واسعة من مواقع ومنصات الفيديو، ويتم التحقق من كل رابط قبل التنزيل.",
       arContext.getString(R.string.home_empty_body),
     )
   }
