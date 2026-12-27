@@ -18,6 +18,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -163,6 +165,13 @@ private fun PlaybackScreen(
   var seekPreviewDelta by remember(media.uri) { mutableLongStateOf(0L) }
   var volumeFraction by remember(media.uri) { mutableStateOf<Float?>(null) }
   var brightnessFraction by remember(media.uri) { mutableStateOf<Float?>(null) }
+  val positionStore = remember(context) { PlayerPositionStore(context) }
+  val positionKey = remember(media.taskId, media.uri) { "${media.taskId}|${media.uri}" }
+  var playbackSpeed by remember(media.uri) { mutableStateOf(1.0f) }
+  var speedSheetOpen by remember(media.uri) { mutableStateOf(false) }
+  var firstFrameReady by remember(media.uri) { mutableStateOf(false) }
+  var buffering by remember(media.uri) { mutableStateOf(true) }
+  var resumedOnce by remember(media.uri) { mutableStateOf(false) }
   val audioManager = remember(context) {
     context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager
   }
@@ -197,6 +206,35 @@ private fun PlaybackScreen(
     }
     player.addListener(listener)
     onDispose { player.removeListener(listener) }
+  }
+
+  // Coming back to a file continues where it was left instead of starting over.
+  DisposableEffect(player, positionKey) {
+    val listener = object : Player.Listener {
+      override fun onPlaybackStateChanged(playbackState: Int) {
+        buffering = playbackState == Player.STATE_BUFFERING
+        if (playbackState == Player.STATE_READY) {
+          firstFrameReady = true
+          buffering = false
+          if (!resumedOnce) {
+            resumedOnce = true
+            val saved = positionStore.positionFor(positionKey)
+            if (saved > 0L) player.seekTo(saved)
+          }
+        }
+      }
+
+      override fun onIsPlayingChanged(playing: Boolean) {
+        if (playing) firstFrameReady = true
+      }
+    }
+    player.addListener(listener)
+    onDispose {
+      player.removeListener(listener)
+      runCatching {
+        positionStore.save(positionKey, player.currentPosition, player.duration)
+      }
+    }
   }
 
   // The controls step aside while the file plays, and come back on a tap or any interaction.
@@ -250,7 +288,10 @@ private fun PlaybackScreen(
   // same rule for audio and video: there is no background service and no notification controls.
   DisposableEffect(lifecycleOwner, player) {
     val observer = LifecycleEventObserver { _, event ->
-      if (event == Lifecycle.Event.ON_STOP) player.pause()
+      if (event == Lifecycle.Event.ON_STOP) {
+        player.pause()
+        runCatching { positionStore.save(positionKey, player.currentPosition, player.duration) }
+      }
     }
     lifecycleOwner.lifecycle.addObserver(observer)
     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -393,6 +434,11 @@ private fun PlaybackScreen(
         subtitlesAvailable = (media.subtitleUris + extraSubtitleUris).isNotEmpty(),
         subtitlesVisible = subtitlesVisible,
         orientationLocked = orientationLocked,
+        playbackSpeed = playbackSpeed,
+        onOpenSpeed = {
+          speedSheetOpen = true
+          controlsVisible = true
+        },
         onBack = onBack,
         onTogglePlayPause = {
           if (player.isPlaying) player.pause() else player.play()
@@ -482,6 +528,49 @@ private fun PlaybackScreen(
         label = stringResource(R.string.player_brightness),
         value = "${(fraction * 100).toInt()}%",
         modifier = Modifier.align(Alignment.CenterStart),
+      )
+    }
+
+    if (!firstFrameReady) {
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .testTag("player_loading_overlay"),
+        contentAlignment = Alignment.Center,
+      ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+          Text(
+            text = media.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White.copy(alpha = 0.9f),
+            maxLines = 2,
+            modifier = Modifier.padding(horizontal = LoadersSpacing.lg),
+          )
+          Spacer(Modifier.height(LoadersSpacing.md))
+          CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
+        }
+      }
+    } else if (buffering) {
+      LinearProgressIndicator(
+        color = MaterialTheme.colorScheme.secondary,
+        trackColor = Color.Transparent,
+        modifier = Modifier
+          .fillMaxWidth()
+          .align(Alignment.TopCenter)
+          .testTag("player_buffering_indicator"),
+      )
+    }
+
+    if (speedSheetOpen) {
+      PlayerSpeedSheet(
+        current = playbackSpeed,
+        onPick = { speed ->
+          playbackSpeed = speed
+          player.setPlaybackSpeed(speed)
+          speedSheetOpen = false
+          interactionTick++
+        },
+        onDismiss = { speedSheetOpen = false },
       )
     }
 

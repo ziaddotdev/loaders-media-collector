@@ -725,6 +725,7 @@
     <string name="app_update_resume_cta">استكمال التنزيل</string>
     <string name="player_volume">الصوت</string>
     <string name="player_brightness">السطوع</string>
+    <string name="player_speed">سرعة التشغيل</string>
     <string name="player_play">تشغيل</string>
     <string name="player_pause">إيقاف مؤقت</string>
     <string name="player_rewind">رجوع 10 ثواني</string>

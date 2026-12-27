@@ -695,6 +695,7 @@
     <string name="app_update_resume_cta">Resume download</string>
     <string name="player_volume">Volume</string>
     <string name="player_brightness">Brightness</string>
+    <string name="player_speed">Playback speed</string>
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>
     <string name="player_rewind">Back 10 seconds</string>

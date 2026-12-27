@@ -2,6 +2,7 @@ package com.loadz.ui.screens.player
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -29,9 +31,12 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -61,6 +66,12 @@ import kotlinx.coroutines.delay
  * right: a three second hide, a 300ms double-tap window that keeps collecting taps for 750ms, a
  * 24dp edge that belongs to the system, and a seek bar that reads as a line rather than a widget.
  */
+/** Speeds the sheet offers, from the slowest worth having to the fastest. */
+val PLAYER_SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f)
+
+fun formatSpeed(speed: Float): String =
+  if (speed == speed.toInt().toFloat()) "${speed.toInt()}.0x" else "${speed}x"
+
 object PlayerUi {
   const val CONTROLS_TIMEOUT_MS = 3_000L
   const val FADE_MS = 200
@@ -90,6 +101,8 @@ fun PlayerControlsM3(
   subtitlesAvailable: Boolean,
   subtitlesVisible: Boolean,
   orientationLocked: Boolean,
+  playbackSpeed: Float,
+  onOpenSpeed: () -> Unit,
   onBack: () -> Unit,
   onTogglePlayPause: () -> Unit,
   onRestart: () -> Unit,
@@ -186,6 +199,20 @@ fun PlayerControlsM3(
             .weight(1f)
             .padding(horizontal = 8.dp),
         )
+        Surface(
+          shape = RoundedCornerShape(50),
+          color = Color.Black.copy(alpha = 0.35f),
+          modifier = Modifier.testTag("player_speed_capsule"),
+        ) {
+          Text(
+            text = formatSpeed(playbackSpeed),
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+            modifier = Modifier
+              .clickable { onUserInteraction(); onOpenSpeed() }
+              .padding(horizontal = 10.dp, vertical = 6.dp),
+          )
+        }
         if (subtitlesAvailable) {
           PlayerIconButton(
             onClick = { onUserInteraction(); onToggleSubtitles() },
@@ -397,6 +424,46 @@ fun PlayerControlsM3(
           )
         }
       }
+    }
+  }
+}
+
+/** The speeds the player offers, as a sheet rather than a row of numbers over the video. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlayerSpeedSheet(
+  current: Float,
+  onPick: (Float) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val sheetState = rememberModalBottomSheetState()
+  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+      Text(
+        text = stringResource(R.string.player_speed),
+        style = MaterialTheme.typography.titleMedium,
+      )
+      Spacer(Modifier.height(8.dp))
+      PLAYER_SPEEDS.forEach { speed ->
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onPick(speed) }
+            .padding(vertical = 12.dp)
+            .testTag("player_speed_${speed}"),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = formatSpeed(speed),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+          )
+          if (speed == current) {
+            Icon(Icons.Default.Check, contentDescription = null)
+          }
+        }
+      }
+      Spacer(Modifier.height(16.dp))
     }
   }
 }
