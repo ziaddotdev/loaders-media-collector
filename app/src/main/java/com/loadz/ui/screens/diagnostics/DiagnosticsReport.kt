@@ -193,6 +193,7 @@ object DiagnosticsReport {
       ),
     )
     sb.appendLine(capLine("package: ${safe(env.packageName, sandbox)}"))
+    sb.appendLine(capLine("engine: Rocky Engine"))
   }
 
   private fun renderApp(

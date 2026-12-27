@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.SystemUpdate
@@ -73,6 +74,29 @@ fun SettingsRootScreen(
           onClick = { onNavigate(LoadersRoute.SettingsUpdates) },
           modifier = Modifier.testTag("settings_nav_updates"),
         )
+      }
+
+      item {
+        // Rocky Engine is the name of the engine layer; its parts keep their own names and versions.
+        LoadersSectionHeader(stringResource(R.string.settings_section_rocky_engine))
+        uiState.components.forEach { component ->
+          SettingsNavRow(
+            icon = Icons.Outlined.Memory,
+            label = component.displayName,
+            supportingText = component.installedVersion,
+            onClick = { onNavigate(LoadersRoute.SettingsUpdates) },
+            modifier = Modifier.testTag("settings_rocky_engine_${component.componentId}"),
+          )
+          HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        }
+        if (uiState.components.isEmpty()) {
+          SettingsNavRow(
+            icon = Icons.Outlined.Memory,
+            label = stringResource(R.string.settings_rocky_engine_empty),
+            onClick = { onNavigate(LoadersRoute.SettingsUpdates) },
+            modifier = Modifier.testTag("settings_rocky_engine_row"),
+          )
+        }
       }
 
       item {

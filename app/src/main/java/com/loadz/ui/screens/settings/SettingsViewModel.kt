@@ -61,6 +61,8 @@ data class SimpleUpdateUiState(
 
 data class SettingsUiState(
   val settings: AppSettings = AppSettings(),
+  /** What Rocky Engine is made of, with the version each part is running. */
+  val components: List<ComponentRecord> = emptyList(),
   val updates: SimpleUpdateUiState = SimpleUpdateUiState(),
   val actionMessage: String? = null,
   val isRestoringBundledEngine: Boolean = false,
@@ -133,6 +135,7 @@ class SettingsViewModel(
 
     SettingsUiState(
       settings = settings,
+      components = components,
       updates = SimpleUpdateUiState(
         status = status,
         latestVersion = if (hasVerifiedAvailable) ytDlp?.latestKnownVersion else null,

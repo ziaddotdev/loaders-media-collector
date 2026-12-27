@@ -2,6 +2,10 @@
 
 LOADERS is a single-module Android app in Kotlin, using Jetpack Compose for the interface and a plain manual dependency container instead of a DI framework. This document covers how the pieces fit together and why a few of them look unusual.
 
+## Rocky Engine
+
+The engine layer below is Rocky Engine. Everything from `engine/` down through `media/` and the download service is part of it: the bundled yt-dlp, FFmpeg and CPython, the per-platform providers, and the merge and save steps. Rocky Engine is a name for that layer, not a fork: the components keep their own names, versions and licences.
+
 ## Layers
 
 ```

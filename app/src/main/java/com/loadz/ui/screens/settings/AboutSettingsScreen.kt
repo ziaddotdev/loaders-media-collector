@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -130,6 +131,17 @@ fun AboutSettingsScreen(
             .fillMaxWidth()
             .clickable { showAppLicenseDialog = true }
             .testTag("settings_app_license_row"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+        ListItem(
+          headlineContent = { Text(stringResource(R.string.settings_about_engine_title)) },
+          supportingContent = { Text(stringResource(R.string.settings_about_engine_body)) },
+          leadingContent = { Icon(Icons.Outlined.Memory, contentDescription = null) },
+          colors = transparentSettingsListItemColors(),
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_about_engine_row"),
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 

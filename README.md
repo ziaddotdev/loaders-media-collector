@@ -2,6 +2,10 @@
 
 LOADERS is an Android app that downloads video and audio from the sites yt-dlp supports. It has an in-app browser and takes links from the Android share sheet, so a link can go from a page or another app straight into a download. The engine is youtubedl-android: a bundled yt-dlp, FFmpeg and CPython that run on the device, so nothing is processed on a server.
 
+## Rocky Engine
+
+The engine layer is called Rocky Engine. It is the part of LOADERS that fetches and finishes a download: the bundled yt-dlp, FFmpeg and CPython that run on the device, the per-platform providers, and the merge and save steps. The name covers that layer only: the components keep their own names, versions and licences, and the app's package name is unchanged.
+
 ## The download path
 
 LOADERS picks a link out of what you paste, share, or open in the browser. It asks the engine for the formats the site really offers and you choose one, or take a preset such as the best video with audio. When the site serves video and audio separately, FFmpeg merges them into the container you chose.
