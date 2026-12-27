@@ -396,6 +396,9 @@
     <!-- Errors & Messages -->
     <string name="error_invalid_url">أدخل رابط http أو https صالحًا.</string>
     <string name="error_unsupported_source">هذا المصدر غير مدعوم. جرّب رابط فيديو أو وسائط مباشرًا بدلًا منه.</string>
+    <!-- Shown when a link is refused by the bundled adult blocklist. The reason code is
+         adult_content_blocked; this sentence is looked up by code, never stored in the engine. -->
+    <string name="error_adult_content_blocked">التطبيق ده معمول لتنزيل لينكات الفيديو والميديا العادية، والمحتوى الإباحي مش جزء من شغله، عشان كده اللينك ده محجوب. السبب إن القانون المصري بيقيّد نشر وتوزيع المواد دي، ومتاجر التطبيقات مش بتسمح بيها، وكمان عشان نمنع الأطفال من الوصول للمحتوى ده من خلال التطبيق.</string>
     <string name="error_private_or_restricted">المحتوى خاص أو مقيّد بالعمر ولا يمكن تنزيله. افتحه في المتصفح للتأكد.</string>
     <string name="error_extract_failed">تعذر قراءة هذا الرابط. تأكد أنه يفتح في المتصفح ثم أعد المحاولة.</string>
     <string name="error_no_suitable_format">لا توجد صيغة فيديو أو صوت قابلة للتنزيل. جرّب إعداد جودة آخر.</string>

@@ -3,6 +3,7 @@
 // Everything here compiles and is tested on a plain JVM, which is what lets the engine be reused
 // by another app, or run from a command line, without an Android runtime. Anything that needs the
 // platform (a Context, MediaStore, WebView cookies) belongs in :engine, not here.
+import java.util.zip.GZIPOutputStream
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -32,4 +33,30 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
   testLogging { events("failed") }
+}
+
+// The adult-host list is committed once, as UT1 publishes it: plain text, one host per line.
+// The build compresses it into the resources so the APK carries 5MB instead of 16MB, and so there is
+// only ever one copy of the data in the repository. The engine reads the compressed form.
+val adultBlocklistSource = layout.projectDirectory.file("src/main/blocklist/ut1-adult-hosts.txt")
+val generateAdultBlocklist = tasks.register("generateAdultBlocklist") {
+  val source = adultBlocklistSource
+  val outputDir = layout.buildDirectory.dir("generated/blocklist")
+  inputs.file(source).withPropertyName("adultHosts").optional()
+  outputs.dir(outputDir)
+  doLast {
+    val target = outputDir.get().file("rocky-engine/ut1-adult-hosts.txt.gz").asFile
+    if (!source.asFile.exists()) {
+      logger.lifecycle("No adult-host list at ${source.asFile}; the engine ships without it.")
+      return@doLast
+    }
+    target.parentFile.mkdirs()
+    GZIPOutputStream(target.outputStream().buffered()).use { gz ->
+      source.asFile.inputStream().buffered().use { it.copyTo(gz) }
+    }
+  }
+}
+
+sourceSets.main {
+  resources.srcDir(generateAdultBlocklist)
 }

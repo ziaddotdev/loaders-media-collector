@@ -13,6 +13,7 @@ fun AppError.userMessage(context: Context): String {
   val resId = when (code) {
     ErrorCode.INVALID_URL -> R.string.error_invalid_url
     ErrorCode.UNSUPPORTED_SOURCE -> R.string.error_unsupported_source
+    ErrorCode.ADULT_CONTENT_BLOCKED -> R.string.error_adult_content_blocked
     ErrorCode.PRIVATE_OR_RESTRICTED -> R.string.error_private_or_restricted
     ErrorCode.EXTRACT_FAILED -> R.string.error_extract_failed
     ErrorCode.NO_SUITABLE_FORMAT -> R.string.error_no_suitable_format

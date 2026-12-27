@@ -42,10 +42,9 @@ class RoutedDownloadEngine(
   private val activeTaskPlatforms = ConcurrentHashMap<String, PlatformType>()
 
   private fun refuseIfBlocked(url: String) {
-    contentPolicy.rejection(url)?.let { error ->
-      diagnosticsLog.log("Router", "Refused a link before extraction (content policy)")
-      throw error
-    }
+    val refusal = contentPolicy.refusal(url) ?: return
+    diagnosticsLog.log("Router", "Refused a link before extraction ${refusal.logLine()}")
+    throw AppError(ErrorCode.ADULT_CONTENT_BLOCKED, refusal.detail)
   }
 
   fun resolveProvider(url: String): PlatformDownloadProvider {
@@ -108,9 +107,9 @@ class RoutedDownloadEngine(
     request: DownloadRequest,
     onProgress: suspend (DownloadProgressEvent) -> Unit,
   ): Result<String> {
-    contentPolicy.rejection(request.sourceUrl)?.let { error ->
-      diagnosticsLog.log("Router", "Refused a link before download (content policy) task=${request.taskId}")
-      return Result.failure(error)
+    contentPolicy.refusal(request.sourceUrl)?.let { refusal ->
+      diagnosticsLog.log("Router", "Refused a link before download ${refusal.logLine()} task=${request.taskId}")
+      return Result.failure(AppError(ErrorCode.ADULT_CONTENT_BLOCKED, refusal.detail))
     }
     if (PlatformRouter.classify(request.sourceUrl) == PlatformType.PINTEREST && PinterestFeatureConfig.isTemporarilyPaused) {
       diagnosticsLog.log("Router", "Pinterest download blocked (temporarily paused) task=${request.taskId}")
@@ -133,9 +132,9 @@ class RoutedDownloadEngine(
     request: DownloadRequest,
     onProgress: suspend (DownloadProgressEvent) -> Unit,
   ): Result<String> {
-    contentPolicy.rejection(request.sourceUrl)?.let { error ->
-      diagnosticsLog.log("Router", "Refused a link before resume (content policy) task=${request.taskId}")
-      return Result.failure(error)
+    contentPolicy.refusal(request.sourceUrl)?.let { refusal ->
+      diagnosticsLog.log("Router", "Refused a link before resume ${refusal.logLine()} task=${request.taskId}")
+      return Result.failure(AppError(ErrorCode.ADULT_CONTENT_BLOCKED, refusal.detail))
     }
     if (PlatformRouter.classify(request.sourceUrl) == PlatformType.PINTEREST && PinterestFeatureConfig.isTemporarilyPaused) {
       diagnosticsLog.log("Router", "Pinterest resume blocked (temporarily paused) task=${request.taskId}")

@@ -384,6 +384,9 @@
     <!-- Errors & Messages -->
     <string name="error_invalid_url">Enter a valid http or https link.</string>
     <string name="error_unsupported_source">This source is not supported. Try a direct video or media link instead.</string>
+    <!-- Shown when a link is refused by the bundled adult blocklist. The reason code is
+         adult_content_blocked; this sentence is looked up by code, never stored in the engine. -->
+    <string name="error_adult_content_blocked">LOADERS downloads ordinary video and media links. Adult content isn't part of what it does, so links like this are blocked. Egyptian law restricts publishing and distributing that material, the app stores don't allow it, and the block keeps children from reaching it through the app.</string>
     <string name="error_private_or_restricted">This content is private or age-restricted, so it cannot be downloaded. Open it in the browser to check.</string>
     <string name="error_extract_failed">Could not read this link. Check that it opens in the browser, then retry.</string>
     <string name="error_no_suitable_format">No downloadable video or audio format was found. Try another quality preset.</string>

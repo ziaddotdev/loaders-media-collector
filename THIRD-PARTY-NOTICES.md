@@ -5,7 +5,7 @@ where it came from, and under which terms it is redistributed.
 
 ## UT1 blacklists — adult category
 
-The engine's adult-host list (`engine-core/src/main/resources/rocky-engine/ut1-adult-hosts.txt`)
+The engine's adult-host list (`engine-core/src/main/blocklist/ut1-adult-hosts.txt`)
 is derived from the adult category of the UT1 blacklists.
 
 - Author: Fabrice Prigent, Université Toulouse Capitole.

@@ -3,6 +3,8 @@ package com.loadz.core
 enum class ErrorCode {
   INVALID_URL,
   UNSUPPORTED_SOURCE,
+  /** A link on the bundled adult blocklist. Its own code, so the app shows the real reason. */
+  ADULT_CONTENT_BLOCKED,
   PRIVATE_OR_RESTRICTED,
   EXTRACT_FAILED,
   NO_SUITABLE_FORMAT,
