@@ -670,6 +670,8 @@
     <string name="settings_auto_subtitles_label">تنزيل الترجمة مع الفيديو تلقائيًا</string>
     <string name="settings_auto_subtitles_desc">تُنزّل الترجمة العربية عند توفرها، وإلا الإنجليزية</string>
     <string name="settings_subtitle_mode_label">مكان حفظ الترجمة</string>
+    <string name="action_play_in_app">شغّل جوه التطبيق</string>
+    <string name="action_play_external">شغّل في مشغل خارجي</string>
     <string name="action_play">تشغيل</string>
     <string name="action_open_external">فتح في تطبيق آخر</string>
     <string name="player_title">المشغّل</string>

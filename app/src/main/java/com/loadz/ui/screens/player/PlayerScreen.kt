@@ -91,6 +91,7 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.loadz.R
+import com.loadz.core.findActivity
 import com.loadz.ui.components.LoadersEmptyState
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTopBar
@@ -248,7 +249,7 @@ private fun PlaybackScreen(
 
   // Fullscreen turns a video sideways; audio never rotates.
   LaunchedEffect(isFullscreen, orientationLocked) {
-    val activity = context as? Activity ?: return@LaunchedEffect
+    val activity = context.findActivity() ?: return@LaunchedEffect
     val landscape =
       activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     activity.requestedOrientation = when {
@@ -267,13 +268,13 @@ private fun PlaybackScreen(
   }
   DisposableEffect(Unit) {
     onDispose {
-      (context as? Activity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+      context.findActivity()?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
   }
 
   // Fullscreen hides the system bars and gives the player the whole window.
   LaunchedEffect(isFullscreen) {
-    val window = (context as? Activity)?.window ?: return@LaunchedEffect
+    val window = context.findActivity()?.window ?: return@LaunchedEffect
     val controller = WindowCompat.getInsetsController(window, view)
     if (isFullscreen) {
       controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -285,7 +286,7 @@ private fun PlaybackScreen(
   }
   DisposableEffect(Unit) {
     onDispose {
-      val window = (context as? Activity)?.window ?: return@onDispose
+      val window = context.findActivity()?.window ?: return@onDispose
       WindowCompat.getInsetsController(window, view).show(WindowInsetsCompat.Type.systemBars())
     }
   }

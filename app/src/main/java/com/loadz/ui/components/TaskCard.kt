@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SaveAlt
@@ -297,21 +298,45 @@ fun DownloadTaskCard(
                   Text(stringResource(R.string.action_save_to_device))
                 }
               } else {
-                // Playing stays inside LOADERS; another app is one tap away in the overflow menu.
-                FilledTonalButton(
-                  onClick = { onOpen(task) },
-                  shape = PillShape,
-                  colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary,
-                  ),
-                  modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("play_button_${task.id}"),
+                // Both ways to watch, side by side and named: the in-app player and another app.
+                Row(
+                  horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
+                  verticalAlignment = Alignment.CenterVertically,
                 ) {
-                  Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                  Spacer(Modifier.width(4.dp))
-                  Text(stringResource(R.string.action_play))
+                  FilledTonalButton(
+                    onClick = { onOpen(task) },
+                    shape = PillShape,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                      containerColor = MaterialTheme.colorScheme.secondary,
+                      contentColor = MaterialTheme.colorScheme.onSecondary,
+                    ),
+                    modifier = Modifier
+                      .weight(1f, fill = false)
+                      .heightIn(min = 48.dp)
+                      .testTag("play_button_${task.id}"),
+                  ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.action_play_in_app), maxLines = 1)
+                  }
+                  if (onOpenExternally != null && !isFileMissing) {
+                    OutlinedButton(
+                      onClick = { onOpenExternally(task) },
+                      shape = PillShape,
+                      modifier = Modifier
+                        .weight(1f, fill = false)
+                        .heightIn(min = 48.dp)
+                        .testTag("play_external_button_${task.id}"),
+                    ) {
+                      Icon(
+                        Icons.Default.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                      )
+                      Spacer(Modifier.width(4.dp))
+                      Text(stringResource(R.string.action_play_external), maxLines = 1)
+                    }
+                  }
                 }
               }
             }

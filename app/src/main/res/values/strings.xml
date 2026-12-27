@@ -640,6 +640,8 @@
     <string name="settings_auto_subtitles_label">Auto-download subtitles</string>
     <string name="settings_auto_subtitles_desc">Download Arabic subtitles when available, otherwise English</string>
     <string name="settings_subtitle_mode_label">Subtitle placement</string>
+    <string name="action_play_in_app">Play in LOADERS</string>
+    <string name="action_play_external">Play in another app</string>
     <string name="action_play">Play</string>
     <string name="action_open_external">Open in another app</string>
     <string name="player_title">Player</string>
