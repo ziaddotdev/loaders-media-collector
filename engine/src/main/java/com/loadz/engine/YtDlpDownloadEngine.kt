@@ -853,7 +853,7 @@ class YtDlpDownloadEngine(
   /** The host of a link, for a log line; the cookie store's own rule stays on the Android side. */
   private fun cookieStoreHostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()
 
-  private fun runDownloadAttempt(
+  private suspend fun runDownloadAttempt(
     request: DownloadRequest,
     formatSelector: String,
     outputTemplate: String,
@@ -880,7 +880,7 @@ class YtDlpDownloadEngine(
         "Download",
         "Starting task ${request.taskId} format=$formatSelector fallback=$useFallbackYoutubeClients resume=${request.isResume} fragments=$concurrentFragments",
       )
-      YoutubeDL.getInstance().execute(ytRequest, attemptProcessId) { progress, etaInSeconds, line ->
+      YoutubeDL.getInstance().execute(ytRequest.toLegacy(), attemptProcessId) { progress, etaInSeconds, line ->
         val parsed = parseProgressLine(
           taskId = request.taskId,
           rawProgress = progress,
@@ -938,9 +938,9 @@ class YtDlpDownloadEngine(
         ),
       ) { line ->
         if (YtDlpOutput.isProgressLine(line)) {
-          val parsed = parseProgressLine(
+          val parsed = YtDlpProgress.parse(
             taskId = request.taskId,
-            rawProgress = YtDlpOutput.percentOf(line),
+            rawPercent = YtDlpOutput.percentOf(line),
             rawEta = YtDlpOutput.etaSecondsOf(line),
             line = line,
             fallbackTotalBytes = request.estimatedTotalBytes,
