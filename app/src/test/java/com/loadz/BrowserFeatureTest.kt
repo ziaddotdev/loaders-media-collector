@@ -277,7 +277,14 @@ class BrowserFeatureTest {
     helper.close()
 
     val migratedDb = Room.databaseBuilder(context, LoadersDatabase::class.java, dbFile.absolutePath)
-      .addMigrations(LoadersDatabase.MIGRATION_1_2, LoadersDatabase.MIGRATION_2_3, LoadersDatabase.MIGRATION_3_4)
+      .addMigrations(
+        LoadersDatabase.MIGRATION_1_2,
+        LoadersDatabase.MIGRATION_2_3,
+        LoadersDatabase.MIGRATION_3_4,
+        LoadersDatabase.MIGRATION_4_5,
+        LoadersDatabase.MIGRATION_5_6,
+        LoadersDatabase.MIGRATION_6_7,
+      )
       .allowMainThreadQueries()
       .build()
     try {
@@ -487,7 +494,9 @@ class BrowserFeatureTest {
     composeTestRule.onNodeWithTag("nav_browser").performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("browser_analyze_media_button").assertIsDisplayed()
-    composeTestRule.onNodeWithTag("nav_browser").assertIsDisplayed()
+    // The browser tab is immersive: the shell hides the bottom bar there (showBottomNavBar
+    // excludes isBrowserTab), so the tab is gone while the browser is open.
+    composeTestRule.onNodeWithTag("nav_browser").assertDoesNotExist()
 
     composeTestRule.onNodeWithTag("nav_downloads").performClick()
     composeTestRule.waitForIdle()

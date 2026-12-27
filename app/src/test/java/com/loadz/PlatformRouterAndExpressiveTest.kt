@@ -117,7 +117,9 @@ class PlatformRouterAndExpressiveTest {
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("legacy_splash_branding_overlay").assertIsDisplayed()
     composeTestRule.onNodeWithTag("legacy_splash_branding_text").assertIsDisplayed()
-    composeTestRule.onNodeWithText("by Ziad Yahya").assertIsDisplayed()
+    composeTestRule.onNodeWithText(
+      ApplicationProvider.getApplicationContext<Context>().getString(R.string.splash_byline),
+    ).assertIsDisplayed()
   }
 
   @Test
@@ -786,7 +788,7 @@ class PlatformRouterAndExpressiveTest {
       url = "https://v1.pinimg.com/videos/mc/720p/stream?Expires=99999&Signature=SECRET123&cookie=abc",
       detail = "http_403 token=supersecret",
     )
-    val logged = diagnostics.entries.value.last()
+    val logged = DiagnosticsLog.formatLine(diagnostics.snapshot().entries.last())
     assertTrue(logged.contains("PINTEREST_SIGNED_URL_EXPIRED"))
     assertFalse(logged.contains("SECRET123"))
     assertFalse(logged.contains("supersecret"))

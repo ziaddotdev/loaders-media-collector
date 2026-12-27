@@ -231,7 +231,7 @@ class ProductionHardeningAndAppLinksTest {
     composeTestRule.onNodeWithTag("browser_home_search_input").performTextInput("android")
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("browser_home_search_submit").assertIsDisplayed()
-    composeTestRule.onNodeWithText("سيرش").assertIsDisplayed()
+    composeTestRule.onNodeWithText("بحث").assertIsDisplayed()
     composeTestRule.onNodeWithText("انتقال").assertDoesNotExist()
   }
 
@@ -570,6 +570,10 @@ class ProductionHardeningAndAppLinksTest {
     }
 
     composeTestRule.waitForIdle()
+    // The two-pane layout shows the detail pane for the task the user picked; it is not
+    // pre-selected, so open the only task first.
+    composeTestRule.onNodeWithText("Expanded Pane Video").performClick()
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("downloads_detail_pane").assertIsDisplayed()
     composeTestRule.onNodeWithContentDescription("Sort: Newest").assertIsDisplayed()
   }
@@ -608,7 +612,7 @@ class ProductionHardeningAndAppLinksTest {
     composeTestRule.onNodeWithTag("format_mode_video").assertIsDisplayed()
     composeTestRule.onNodeWithTag("format_mode_audio").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("audio_output_mp3").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("audio_format_chip_mp3").assertIsDisplayed()
   }
 
   @Test
