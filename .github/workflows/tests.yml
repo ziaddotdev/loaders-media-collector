@@ -47,10 +47,9 @@ jobs:
           chmod +x gradlew
           ./gradlew :engine-core:test --no-daemon --stacktrace
 
-      # Not blocking yet: the app suite still carries assertions from older screens. Until they are
-      # repaired it runs on main only, so a working branch keeps a clean signal.
+      # Not blocking yet: the app suite still carries assertions from older screens, so it reports
+      # without failing the run while those are repaired.
       - name: App unit tests (not blocking yet)
-        if: ${{ !startsWith(github.ref_name, 'engine-') }}
         continue-on-error: true
         run: |
           chmod +x gradlew
