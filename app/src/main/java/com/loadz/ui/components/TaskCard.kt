@@ -520,6 +520,7 @@ fun DownloadTaskCard(
             } else {
               stringResource(R.string.progress_indeterminate_label)
             }
+            val spokenStatus = task.status.localizedLabel()
             LoadersExpressiveProgressBar(
               progress = progressFraction,
               isActive = task.status.isActiveWork,
@@ -527,7 +528,7 @@ fun DownloadTaskCard(
               reduceMotion = reduceMotion,
               progressDescription = progressStateLabel,
               modifier = Modifier.semantics {
-                contentDescription = "${task.status.localizedLabel()} $progressStateLabel"
+                contentDescription = "$spokenStatus $progressStateLabel"
               },
             )
           }
