@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -153,12 +156,18 @@ fun PlayerControlsM3(
   val shownPosition = if (isDragging) dragPositionMs else positionMs
   val buffered = player.bufferedPosition.coerceAtLeast(shownPosition).coerceAtMost(seekMax.toLong())
 
+  // The screen is edge to edge, so the controls keep clear of the clock and the gesture bar.
+  // In fullscreen the bars are hidden and these insets are zero, which is the behaviour we want.
+  val safeArea = WindowInsets.systemBars.asPaddingValues()
+  val topInset = safeArea.calculateTopPadding()
+  val bottomInset = safeArea.calculateBottomPadding()
+
   Box(modifier = modifier.fillMaxWidth()) {
     // The scrim is what keeps the controls readable over a bright frame without a panel in the way.
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .height(96.dp)
+        .height(96.dp + topInset)
         .background(
           Brush.verticalGradient(
             listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent),
@@ -168,7 +177,7 @@ fun PlayerControlsM3(
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .height(160.dp)
+        .height(160.dp + bottomInset)
         .align(Alignment.BottomCenter)
         .background(
           Brush.verticalGradient(
@@ -177,7 +186,11 @@ fun PlayerControlsM3(
         ),
     )
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(safeArea),
+    ) {
       Row(
         modifier = Modifier
           .fillMaxWidth()
@@ -443,7 +456,8 @@ fun PlayerControlsM3(
           targetValue = if (seekMax > 0f) (buffered.toFloat() / seekMax).coerceIn(0f, 1f) else 0f,
           label = "buffered",
         )
-        if (bufferedFraction > 0f) {
+        // Only while scrubbing: a finished local file is always 100%, which is just noise.
+        if (isDragging && bufferedFraction > 0f) {
           Text(
             text = "${(bufferedFraction * 100).toInt()}%",
             style = MaterialTheme.typography.labelSmall,

@@ -45,6 +45,7 @@ fun PlayerGestureLayer(
   onVolumeStart: () -> Float,
   onVolumeChange: (fraction: Float) -> Unit,
   onGestureStart: () -> Unit,
+  onGestureEnd: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val scope = rememberCoroutineScope()
@@ -61,7 +62,9 @@ fun PlayerGestureLayer(
         val doubleTapMs = PlayerUi.DOUBLE_TAP_MS
 
         awaitEachGesture {
-          val down = awaitFirstDown(requireUnconsumed = false)
+          // A press a control already took (a button, the seek bar) is not ours: without this the
+          // tap handler also flipped the controls after every button press.
+          val down = awaitFirstDown(requireUnconsumed = true)
           val start = down.position
           // The outer edge belongs to the system's own back and notification gestures.
           if (start.x < edge || start.y < edge ||
@@ -136,7 +139,11 @@ fun PlayerGestureLayer(
               onSeekCancel()
             }
 
-            dragged -> onSeekCancel()
+            dragged -> {
+              // The finger is up: the volume and brightness readouts go with it.
+              onSeekCancel()
+              onGestureEnd()
+            }
 
             else -> {
               val now = SystemClock.uptimeMillis()

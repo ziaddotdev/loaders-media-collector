@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -429,6 +430,11 @@ private fun PlaybackScreen(
         volumeFraction = null
         brightnessFraction = null
       },
+      onGestureEnd = {
+        // Without this the last volume or brightness readout stayed on screen for good.
+        volumeFraction = null
+        brightnessFraction = null
+      },
       modifier = Modifier.fillMaxSize(),
     )
 
@@ -469,7 +475,18 @@ private fun PlaybackScreen(
         },
         onBack = onBack,
         onTogglePlayPause = {
-          if (player.isPlaying) player.pause() else player.play()
+          if (player.isPlaying) {
+            player.pause()
+          } else {
+            // A clip that reached its end stays frozen unless we take it back to the start first:
+            // play() alone does nothing in the ended state, which read as a dead button.
+            val atEnd = player.playbackState == Player.STATE_ENDED ||
+              (player.duration > 0L && player.currentPosition >= player.duration - 250L)
+            if (atEnd) player.seekTo(0L)
+            // A source that never got prepared would swallow play() too.
+            if (player.playbackState == Player.STATE_IDLE) player.prepare()
+            player.play()
+          }
         },
         onRestart = {
           player.seekTo(0L)
@@ -520,6 +537,7 @@ private fun PlaybackScreen(
         shadowElevation = 0.dp,
         modifier = Modifier
           .align(Alignment.TopCenter)
+          .statusBarsPadding()
           .padding(LoadersSpacing.sm)
           .testTag("player_no_external_app_message"),
       ) {
@@ -585,6 +603,7 @@ private fun PlaybackScreen(
         modifier = Modifier
           .fillMaxWidth()
           .align(Alignment.TopCenter)
+          .statusBarsPadding()
           .testTag("player_buffering_indicator"),
       )
     }
