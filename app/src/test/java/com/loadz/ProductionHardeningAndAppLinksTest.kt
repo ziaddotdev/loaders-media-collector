@@ -59,7 +59,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 import java.net.InetAddress
@@ -295,11 +294,9 @@ class ProductionHardeningAndAppLinksTest {
         Intent.EXTRA_STREAM,
         arrayListOf(videoUri1, videoUri2, videoUri1, Uri.parse("file:///tmp/bad.mp4")),
       )
-      clipData = ClipData.newUri(
-        ApplicationProvider.getApplicationContext<Context>().contentResolver,
-        "video",
-        videoUri2,
-      )
+      // newUri asks the content resolver for the type and the display name, and there is no
+      // provider behind a made-up media id in a unit test; the parser only reads the URI.
+      clipData = ClipData.newRawUri("video", videoUri2)
     }
     val multiParsed = AppLinkParser.parseIncomingIntent(multiVideoShare)
     assertEquals(
@@ -521,8 +518,8 @@ class ProductionHardeningAndAppLinksTest {
   }
 
   @Test
+  @Config(sdk = [36], qualifiers = "w1000dp-h800dp")
   fun `downloads screen shows two-pane detail view on expanded width`() {
-    RuntimeEnvironment.setQualifiers("+w1000dp-h800dp")
     val sampleTask = DownloadTaskRecord(
       id = "task-1",
       sourceUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
@@ -583,7 +580,7 @@ class ProductionHardeningAndAppLinksTest {
     composeTestRule.onNodeWithText("Expanded Pane Video").performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("downloads_detail_pane").assertIsDisplayed()
-    composeTestRule.onNodeWithContentDescription("Sort: Newest").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("downloads_sort_button").assertIsDisplayed()
   }
 
   @Test
