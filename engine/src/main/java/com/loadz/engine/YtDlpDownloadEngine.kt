@@ -102,7 +102,7 @@ class YtDlpDownloadEngine(
     }
   }
 
-  private fun runInitAttempt() {
+  private suspend fun runInitAttempt() {
     try {
       process.initialize()
       initialized = true

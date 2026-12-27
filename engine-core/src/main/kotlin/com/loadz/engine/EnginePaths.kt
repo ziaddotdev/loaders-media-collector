@@ -22,5 +22,9 @@ data class EnginePaths(
   val ffmpegBinary: File get() = File(nativeLibraryDir, "libffmpeg.so")
   val ffprobeBinary: File get() = File(nativeLibraryDir, "libffprobe.so")
   val packagesDir: File get() = File(noBackupFilesDir, "youtubedl-android/packages")
+
+  /** Where the active yt-dlp binary lives once the engine has written it. */
+  val ytDlpEngineDir: File get() = File(noBackupFilesDir, "youtubedl-android/yt-dlp")
+  val ytDlpBinary: File get() = File(ytDlpEngineDir, YtDlpBinary.FILE_NAME)
   val ytDlpCacheDir: File get() = File(cacheDir, "ytdlp_cache")
 }

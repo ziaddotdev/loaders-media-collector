@@ -26,10 +26,10 @@ class AndroidYtDlpProcess(context: Context) : YtDlpProcess {
     FFmpeg.getInstance().init(appContext)
   }
 
-  override fun version(): String? =
+  override suspend fun version(): String? =
     runCatching { YoutubeDL.getInstance().version(appContext) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
 
-  override fun versionName(): String? =
+  override suspend fun versionName(): String? =
     runCatching { YoutubeDL.getInstance().versionName(appContext) }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
 
   override val cacheDirectory: File

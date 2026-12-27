@@ -26,10 +26,10 @@ interface YtDlpProcess {
   fun initializeFfmpeg()
 
   /** The version of the yt-dlp binary that is actually on disk, or null when it cannot be read. */
-  fun version(): String?
+  suspend fun version(): String?
 
   /** The library's own version name, used in diagnostics when [version] is unavailable. */
-  fun versionName(): String?
+  suspend fun versionName(): String?
 
   /** Where the extractor keeps its scratch files. */
   val cacheDirectory: File
