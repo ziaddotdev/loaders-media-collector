@@ -157,6 +157,7 @@ private fun PlaybackScreen(
   var controlsVisible by remember(media.uri) { mutableStateOf(true) }
   var interactionTick by remember(media.uri) { mutableIntStateOf(0) }
   var subtitlePickerOpen by remember(media.uri) { mutableStateOf(false) }
+  var forcedOrientation by remember(media.uri) { mutableStateOf<Int?>(null) }
   var isPlaying by remember(media.uri) { mutableStateOf(true) }
   val noteInteraction: () -> Unit = { interactionTick++ }
 
@@ -248,11 +249,13 @@ private fun PlaybackScreen(
   }
 
   // Fullscreen turns a video sideways; audio never rotates.
-  LaunchedEffect(isFullscreen, orientationLocked) {
+  LaunchedEffect(isFullscreen, orientationLocked, forcedOrientation) {
     val activity = context.findActivity() ?: return@LaunchedEffect
     val landscape =
       activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     activity.requestedOrientation = when {
+      // The rotate button turns the screen itself, not just the lock: it wins until the next press.
+      forcedOrientation != null -> forcedOrientation!!
       media.isAudioOnly -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
       // The lock is the user's own switch: it holds the current direction in normal and in
       // fullscreen mode, whatever the device is doing.
@@ -291,160 +294,117 @@ private fun PlaybackScreen(
     }
   }
 
-  Scaffold(
-    modifier = modifier.fillMaxSize(),
-    containerColor = Color.Black,
-    topBar = {
-      if (!isFullscreen) {
-        LoadersTopBar(
-          title = media.title,
-          onNavigateBack = onBack,
-          actions = {
-            IconButton(
-              onClick = onToggleFullscreen,
-              modifier = Modifier.testTag("player_fullscreen_button"),
-            ) {
-              Icon(
-                imageVector = Icons.Default.Fullscreen,
-                contentDescription = stringResource(R.string.player_fullscreen),
-              )
-            }
-            IconButton(
-              onClick = { noExternalPlayer = !onOpenExternally() },
-              modifier = Modifier.testTag("player_open_external_button"),
-            ) {
-              Icon(
-                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                contentDescription = stringResource(R.string.action_open_external),
-              )
-            }
-          },
-        )
-      }
-    },
-  ) { innerPadding ->
-    val contentPadding = if (isFullscreen) PaddingValues(0.dp) else innerPadding
+  Box(
+    modifier = modifier
+      .fillMaxSize()
+      .background(Color.Black),
+  ) {
+    if (media.isAudioOnly) {
+      AudioArtwork(media = media, modifier = Modifier.fillMaxSize())
+    } else {
+      VideoSurface(player = player, modifier = Modifier.fillMaxSize())
+    }
+
+    // A tap anywhere that is not a control shows or hides the controls.
     Box(
       modifier = Modifier
         .fillMaxSize()
-        .padding(contentPadding)
-        .background(Color.Black),
-    ) {
-      if (media.isAudioOnly) {
-        AudioArtwork(media = media, modifier = Modifier.fillMaxSize())
-      } else {
-        VideoSurface(player = player, modifier = Modifier.fillMaxSize())
-      }
-
-      // A tap anywhere that is not a control shows or hides the controls.
-      Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .pointerInput(Unit) {
-            detectTapGestures {
-              controlsVisible = !controlsVisible
-              interactionTick++
-            }
+        .pointerInput(Unit) {
+          detectTapGestures {
+            controlsVisible = !controlsVisible
+            interactionTick++
           }
-          .testTag("player_tap_area"),
-      )
-
-      AnimatedVisibility(
-        visible = controlsVisible,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = Modifier.align(Alignment.BottomCenter),
-      ) {
-        PlayerControls(
-          player = player,
-          isAudioOnly = media.isAudioOnly,
-          subtitlesAvailable = (media.subtitleUris + extraSubtitleUris).isNotEmpty(),
-          subtitlesVisible = subtitlesVisible,
-          onToggleSubtitles = {
-            subtitlesVisible = !subtitlesVisible
-            noteInteraction()
-          },
-          onPickSubtitle = {
-            subtitlePickerOpen = true
-            controlsVisible = true
-            subtitlePicker.launch(
-              arrayOf(
-                "application/x-subrip",
-                "text/vtt",
-                "text/plain",
-                "application/octet-stream",
-                "*/*",
-              ),
-            )
-          },
-          orientationLocked = orientationLocked,
-          onToggleOrientationLock = {
-            orientationLocked = !orientationLocked
-            noteInteraction()
-          },
-          onOpenExternally = {
-            noExternalPlayer = !onOpenExternally()
-            noteInteraction()
-          },
-          onUserInteraction = noteInteraction,
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(LoadersSpacing.sm),
-        )
-      }
-
-      AnimatedVisibility(
-        visible = isFullscreen && controlsVisible,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = Modifier.align(Alignment.TopEnd),
-      ) {
-        IconButton(
-          onClick = {
-            onToggleFullscreen()
-            noteInteraction()
-          },
-          modifier = Modifier
-            .padding(LoadersSpacing.sm)
-            .testTag("player_exit_fullscreen_button"),
-        ) {
-          Icon(
-            imageVector = Icons.Default.FullscreenExit,
-            contentDescription = stringResource(R.string.player_exit_fullscreen),
-            tint = Color.White,
-          )
         }
-      }
+        .testTag("player_tap_area"),
+    )
 
-      if (noExternalPlayer) {
-        Surface(
-          color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.95f),
-          shape = MaterialTheme.shapes.medium,
-          tonalElevation = 0.dp,
-          shadowElevation = 0.dp,
-          modifier = Modifier
-            .align(Alignment.TopCenter)
-            .padding(LoadersSpacing.sm)
-            .testTag("player_no_external_app_message"),
-        ) {
-          Text(
-            text = stringResource(R.string.player_no_external_app),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.padding(
-              horizontal = LoadersSpacing.sm,
-              vertical = LoadersSpacing.xs,
+    AnimatedVisibility(
+      visible = controlsVisible,
+      enter = fadeIn(),
+      exit = fadeOut(),
+      modifier = Modifier.fillMaxSize(),
+    ) {
+      PlayerControlsM3(
+        player = player,
+        title = media.title,
+        isAudioOnly = media.isAudioOnly,
+        isFullscreen = isFullscreen,
+        subtitlesAvailable = (media.subtitleUris + extraSubtitleUris).isNotEmpty(),
+        subtitlesVisible = subtitlesVisible,
+        orientationLocked = orientationLocked,
+        onBack = onBack,
+        onTogglePlayPause = {
+          if (player.isPlaying) player.pause() else player.play()
+        },
+        onRestart = {
+          player.seekTo(0L)
+          player.play()
+        },
+        onSeekBy = { delta ->
+          val total = player.duration.takeIf { it > 0L }
+          val target = (player.currentPosition + delta).coerceAtLeast(0L)
+          player.seekTo(total?.let { target.coerceAtMost(it) } ?: target)
+        },
+        onToggleSubtitles = { subtitlesVisible = !subtitlesVisible },
+        onPickSubtitle = {
+          subtitlePickerOpen = true
+          controlsVisible = true
+          subtitlePicker.launch(
+            arrayOf(
+              "application/x-subrip",
+              "text/vtt",
+              "text/plain",
+              "application/octet-stream",
+              "*/*",
             ),
           )
-        }
-      }
+        },
+        onToggleOrientationLock = { orientationLocked = !orientationLocked },
+        onRotate = {
+          val activity = context.findActivity()
+          val landscape = activity?.resources?.configuration?.orientation ==
+            Configuration.ORIENTATION_LANDSCAPE
+          forcedOrientation = if (landscape) {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+          } else {
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+          }
+        },
+        onToggleFullscreen = onToggleFullscreen,
+        onOpenExternally = { noExternalPlayer = !onOpenExternally() },
+        onUserInteraction = noteInteraction,
+        modifier = Modifier.fillMaxSize(),
+      )
+    }
 
-      if (playbackFailed) {
-        PlaybackFailureOverlay(
-          onBack = onBack,
-          onOpenExternally = { noExternalPlayer = !onOpenExternally() },
+    if (noExternalPlayer) {
+      Surface(
+        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.95f),
+        shape = MaterialTheme.shapes.medium,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = Modifier
+          .align(Alignment.TopCenter)
+          .padding(LoadersSpacing.sm)
+          .testTag("player_no_external_app_message"),
+      ) {
+        Text(
+          text = stringResource(R.string.player_no_external_app),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onErrorContainer,
+          modifier = Modifier.padding(
+            horizontal = LoadersSpacing.sm,
+            vertical = LoadersSpacing.xs,
+          ),
         )
       }
+    }
+
+    if (playbackFailed) {
+      PlaybackFailureOverlay(
+        onBack = onBack,
+        onOpenExternally = { noExternalPlayer = !onOpenExternally() },
+      )
     }
   }
 }
