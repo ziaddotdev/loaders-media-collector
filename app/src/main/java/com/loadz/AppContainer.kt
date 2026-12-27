@@ -97,9 +97,13 @@ class AppContainer(context: Context) {
   private val ytDlpEngine = YtDlpDownloadEngine(
     process = ytDlpProcess,
     cookieStore = browserCookieStore,
+    paths = enginePaths,
     diagnosticsLog = diagnosticsLog,
     mediaMerger = mediaMerger,
     bundledRestorer = ytDlpRestorer,
+    // One switch for the whole app: the extractor runs as our own process only when a build sets
+    // this, and a device proves it before the old path is removed.
+    useProcessPath = EngineFeatureFlags.USE_PROCESS_EXTRACTOR,
   )
   private val youTubeFragmentPolicy = YouTubeFragmentPolicy(appContext, networkMonitor)
   private val youTubeProvider = YouTubeDownloadProvider(
