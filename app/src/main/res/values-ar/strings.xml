@@ -406,7 +406,7 @@
     <string name="error_private_or_restricted">المحتوى خاص أو مقيّد بالعمر ولا يمكن تنزيله. افتحه في المتصفح للتأكد.</string>
     <string name="error_extract_failed">تعذر قراءة هذا الرابط. تأكد أنه يفتح في المتصفح ثم أعد المحاولة.</string>
     <string name="error_no_suitable_format">لا توجد صيغة فيديو أو صوت قابلة للتنزيل. جرّب إعداد جودة آخر.</string>
-        <string name="error_login_required">الموقع رفض الطلب (403). غالبًا محتاج تسجيل دخول: افتح اللينك في المتصفح، سجّل دخول، وبعدين جرّب تاني.</string>
+        <string name="error_login_required">الموقع ده محتاج تسجيل دخول قبل ما يسلّم الوسائط. افتح اللينك في متصفح التطبيق، سجّل دخول هناك، وبعدين جرّب تاني.</string>
     <string name="error_url_expired">انتهت صلاحية رابط الوسائط؛ جارٍ إعادة التحليل…</string>
     <string name="error_insufficient_storage">المساحة الحرة غير كافية. فرّغ مساحة على الجهاز ثم أعد المحاولة.</string>
     <string name="error_storage_save_failed">تعذر حفظ الملف في مجلد الوجهة المحدد. جرّب مجلد Downloads/LOADERS أو أعد اختيار المجلد.</string>

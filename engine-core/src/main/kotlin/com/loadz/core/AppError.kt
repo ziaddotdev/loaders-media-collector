@@ -60,8 +60,14 @@ data class AppError(
       val saysPrivate = "private video" in msg || "is private" in msg || "private" in msg ||
         "members-only" in msg || "members only" in msg || "drm" in msg ||
         "protected" in msg || AGE_RESTRICTED_REGEX.containsMatchIn(msg)
+      // "logged-in" is hyphenated by Instagram, "authentication is required" is Reddit's wording and
+      // "web client only works when logged-in" is Vimeo's. All three are the same wall, and a
+      // message the user cannot act on is worse than a blunt one.
       val saysSignIn = "login required" in msg || "sign in" in msg || "logged in" in msg ||
-        "log in" in msg || "cookies are needed" in msg || "use --cookies" in msg
+        "logged-in" in msg || "log in" in msg || "cookies are needed" in msg ||
+        "use --cookies" in msg || "cookies-from-browser" in msg ||
+        "authentication is required" in msg || "requires authentication" in msg ||
+        "empty media response" in msg
 
       val code = when {
         "unsupported url" in msg || "no suitable extractor" in msg -> ErrorCode.UNSUPPORTED_SOURCE
