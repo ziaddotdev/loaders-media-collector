@@ -1504,7 +1504,11 @@ class YtDlpDownloadEngine(
    */
   private fun YtDlpRequest.toLegacy(): YoutubeDLRequest =
     YoutubeDLRequest(url?.let { listOf(it) } ?: emptyList()).apply {
-      optionList.forEach { addOption(it) }
+      // Not optionList.forEach { addOption(it) }: the library stores options in a map keyed by the
+      // option name and drops empty arguments, so feeding it one token at a time turns
+      // "--retries 3 --fragment-retries 3" into "--retries --fragment-retries 3 3". addCommands
+      // appends the tokens verbatim, in order, which is the same command line the process path runs.
+      addCommands(optionList)
     }
 
   companion object {

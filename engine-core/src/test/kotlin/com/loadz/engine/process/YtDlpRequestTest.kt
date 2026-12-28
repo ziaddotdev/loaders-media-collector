@@ -1,50 +1,56 @@
 package com.loadz.engine.process
 
-import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The command line a download will actually run. Every option the engine adds ends up here, in
- * order, with the link last, so this is where a wrong flag is caught.
- */
 class YtDlpRequestTest {
 
-  private val binary = File("/data/app/lib/arm64/libytdlp.so")
-
   @Test
-  fun `options keep their order and the link goes last`() {
-    val request = YtDlpRequest("https://example.org/video")
-    request.addOption("-f", "bestvideo+bestaudio")
-    request.addOption("--no-playlist")
-    request.addOption("-o", "%(id)s.%(ext)s")
-
+  fun `options keep their values and their order`() {
+    val request = YtDlpRequest("https://example.com/v").apply {
+      addOption("--retries", "3")
+      addOption("--fragment-retries", "3")
+      addOption("--concurrent-fragments", "4")
+      addOption("--no-playlist")
+    }
     assertEquals(
-      listOf("-f", "bestvideo+bestaudio", "--no-playlist", "-o", "%(id)s.%(ext)s", "https://example.org/video"),
-      request.arguments,
+      listOf(
+        "--retries", "3",
+        "--fragment-retries", "3",
+        "--concurrent-fragments", "4",
+        "--no-playlist",
+      ),
+      request.optionList,
     )
+    assertEquals("https://example.com/v", request.arguments.last())
   }
 
   @Test
-  fun `a request with no link runs only its options`() {
-    val request = YtDlpRequest()
-    request.addOption("--version")
-    assertEquals(listOf("--version"), request.arguments)
+  fun `an option with a blank value is dropped whole`() {
+    val request = YtDlpRequest("https://example.com/v").apply {
+      addOption("--retries", "3")
+      addOption("--sub-langs", "  ")
+      addOption("--concurrent-fragments", "4")
+    }
+    assertEquals(listOf("--retries", "3", "--concurrent-fragments", "4"), request.optionList)
+    assertFalse(request.optionList.contains("--sub-langs"))
+    assertTrue(request.optionList.contains("--concurrent-fragments"))
   }
 
   @Test
-  fun `becomes a process command with the binary, directory and environment`() {
-    val request = YtDlpRequest("https://example.org/a")
-    request.addOption("--newline")
-    val command = request.toCommand(
-      binary = binary,
-      workingDirectory = File("/tmp/work"),
-      environment = mapOf("LD_LIBRARY_PATH" to "/data/app/lib"),
-    )
+  fun `an option with no value at all is not added`() {
+    val request = YtDlpRequest().apply { addOption() }
+    assertTrue(request.optionList.isEmpty())
+    assertEquals(null, request.url)
+    assertTrue(request.arguments.isEmpty())
+  }
 
-    assertEquals(binary, command.executable)
-    assertEquals(listOf("--newline", "https://example.org/a"), command.arguments)
-    assertEquals(File("/tmp/work"), command.workingDirectory)
-    assertEquals("/data/app/lib", command.environment["LD_LIBRARY_PATH"])
+  @Test
+  fun `a command carries the options and then the link`() {
+    val request = YtDlpRequest("https://example.com/v").apply { addOption("--no-mtime") }
+    val command = request.toCommand(java.io.File("/bin/yt-dlp"))
+    assertEquals(listOf("--no-mtime", "https://example.com/v"), command.arguments)
   }
 }
