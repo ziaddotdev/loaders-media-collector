@@ -26,6 +26,54 @@ class AppErrorMappingTest {
     assertEquals(ErrorCode.LOGIN_REQUIRED, code("ERROR: HTTP Error 403: Forbidden. Use --cookies"))
   }
 
+  // These are the exact lines yt-dlp 2026.12.12 prints today, copied from a run against the live
+  // sites. Before this, all of them fell through to "Could not read this link", which told the user
+  // nothing and hid a wall they could actually get past by signing in.
+
+  @Test
+  fun `the instagram empty-media message is a sign-in wall`() {
+    assertEquals(
+      ErrorCode.LOGIN_REQUIRED,
+      code(
+        "ERROR: [Instagram] CyQ8XyPtBvN: Instagram sent an empty media response. Check if this post " +
+          "is accessible in your browser without being logged-in. If it is not, then use " +
+          "--cookies-from-browser or --cookies for the authentication.",
+      ),
+    )
+  }
+
+  @Test
+  fun `the vimeo and reddit sign-in messages are sign-in walls`() {
+    assertEquals(
+      ErrorCode.LOGIN_REQUIRED,
+      code("ERROR: [vimeo] 76979871: The web client only works when logged-in. Use --cookies, --cookies-from-browser"),
+    )
+    assertEquals(
+      ErrorCode.LOGIN_REQUIRED,
+      code("ERROR: [Reddit] 1c0z0zt: Account authentication is required. Use --cookies-from-browser"),
+    )
+  }
+
+  @Test
+  fun `a tiktok photo link is an unsupported link, not a failure`() {
+    assertEquals(
+      ErrorCode.UNSUPPORTED_SOURCE,
+      code("ERROR: Unsupported URL: https://www.tiktok.com/@scout2015/photo/7240000000000000000"),
+    )
+  }
+
+  @Test
+  fun `the provider's own line survives as the technical detail`() {
+    val error = AppError.fromEngineThrowable(
+      Exception(
+        "ERROR: [Instagram] CyQ8XyPtBvN: Instagram sent an empty media response. Check if this post " +
+          "is accessible in your browser without being logged-in.",
+      ),
+    )
+    assertEquals(ErrorCode.LOGIN_REQUIRED, error.code)
+    assertEquals(true, error.technicalDetail?.contains("empty media response"))
+  }
+
   @Test
   fun `a private post is private even when the page says sign in`() {
     assertEquals(
