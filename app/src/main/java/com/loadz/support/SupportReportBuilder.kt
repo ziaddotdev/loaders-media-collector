@@ -109,7 +109,6 @@ object SupportReportBuilder {
 
     ErrorCode.INVALID_URL,
     ErrorCode.UNSUPPORTED_SOURCE,
-    ErrorCode.ADULT_CONTENT_BLOCKED,
     ErrorCode.PRIVATE_OR_RESTRICTED,
     ErrorCode.LOGIN_REQUIRED,
     ErrorCode.EXTRACT_FAILED,

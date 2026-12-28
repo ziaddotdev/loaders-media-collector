@@ -1507,8 +1507,7 @@ class DownloadQueueManager(
   private suspend fun failTask(task: DownloadTaskRecord, error: AppError) {
     val phase = when (error.code) {
       ErrorCode.MERGE_FAILED -> FailurePhase.MERGE
-      ErrorCode.EXTRACT_FAILED, ErrorCode.NO_SUITABLE_FORMAT, ErrorCode.UNSUPPORTED_SOURCE,
-      ErrorCode.ADULT_CONTENT_BLOCKED -> FailurePhase.EXTRACT
+      ErrorCode.EXTRACT_FAILED, ErrorCode.NO_SUITABLE_FORMAT, ErrorCode.UNSUPPORTED_SOURCE -> FailurePhase.EXTRACT
       ErrorCode.NETWORK_LOST, ErrorCode.URL_EXPIRED, ErrorCode.RATE_LIMITED -> FailurePhase.DOWNLOAD
       else -> FailurePhase.OTHER
     }

@@ -18,9 +18,9 @@ Usage:
     python3 scripts/blocklist/build_ut1_adult.py            # download, verify, write
     python3 scripts/blocklist/build_ut1_adult.py --check    # report the shipped file
 
-Output: engine-core/src/main/blocklist/ut1-adult-hosts.txt, one host per line, sorted.
-The Gradle build compresses that file into the engine resources; the engine matches exact hostnames
-only. Commit the text file, never a generated copy of it.
+Output: third_party/ut1/ut1-adult-hosts.txt, one host per line, sorted.
+This file is NOT part of the build any more: the app no longer filters content. It is kept here so a
+future change can put it back without rebuilding it. Commit the text file, never a generated copy.
 """
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ MD5_LIST = BASE + "MD5SUM.LST"
 EDUCATION_TAR = BASE + "sexual_education.tar.gz"
 
 REPO = Path(__file__).resolve().parents[2]
-OUT = REPO / "engine-core/src/main/blocklist/ut1-adult-hosts.txt"
+OUT = REPO / "third_party/ut1/ut1-adult-hosts.txt"
 
 HOSTNAME = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
 # Families whose every subdomain is a user's own blog or handle: dropping the family is what keeps
