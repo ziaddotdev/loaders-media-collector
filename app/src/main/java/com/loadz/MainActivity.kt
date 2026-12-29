@@ -1062,11 +1062,11 @@ private fun LaunchSplashOverlay(
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       Text(
-        text = "from",
+        text = "powered by",
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,
-        modifier = Modifier.testTag("launch_splash_from"),
+        modifier = Modifier.testTag("launch_splash_powered_by"),
       )
       Spacer(Modifier.height(8.dp))
       RockyEngineWordmark(
