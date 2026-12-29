@@ -20,6 +20,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -60,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -1033,6 +1036,9 @@ private fun LaunchSplashOverlay(
     colorResource(R.color.splash_background_light)
   }
   val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+  // Instagram's launch screen is the layout here: the mark large in the middle, and the maker's
+  // line small in the footer.
+  val markWidth = (screenWidth * 0.34f).coerceIn(96.dp, 190.dp)
   Box(
     modifier = modifier
       .fillMaxSize()
@@ -1040,9 +1046,34 @@ private fun LaunchSplashOverlay(
       .testTag("launch_splash_overlay"),
     contentAlignment = Alignment.Center,
   ) {
-    RockyEngineWordmark(
-      width = (screenWidth * 0.66f).coerceIn(180.dp, 340.dp),
+    Image(
+      painter = painterResource(R.drawable.ic_loaders_symbol),
+      contentDescription = stringResource(R.string.app_name),
+      colorFilter = ColorFilter.tint(if (isDark) Color(0xFFF5F5F5) else Color(0xFF171717)),
+      modifier = Modifier
+        .size(markWidth)
+        .testTag("launch_splash_mark"),
     )
+    Column(
+      modifier = Modifier
+        .align(Alignment.BottomCenter)
+        .navigationBarsPadding()
+        .padding(bottom = 40.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Text(
+        text = "from",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.testTag("launch_splash_from"),
+      )
+      Spacer(Modifier.height(8.dp))
+      RockyEngineWordmark(
+        width = (screenWidth * 0.26f).coerceIn(88.dp, 150.dp),
+        modifier = Modifier.testTag("launch_splash_engine"),
+      )
+    }
   }
 }
 
