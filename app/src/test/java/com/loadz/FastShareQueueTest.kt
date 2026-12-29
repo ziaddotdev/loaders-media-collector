@@ -116,7 +116,8 @@ class FastShareQueueTest {
 
   private suspend fun awaitLog(diagnostics: DiagnosticsLog, predicate: (String) -> Boolean): Boolean {
     repeat(100) {
-      if (diagnostics.entries.value.any(predicate)) return true
+      val lines = diagnostics.snapshot().entries.map(DiagnosticsLog::formatLine)
+      if (lines.any(predicate)) return true
       kotlinx.coroutines.delay(20)
     }
     return false
@@ -129,7 +130,7 @@ class FastShareQueueTest {
       .allowMainThreadQueries()
       .build()
     val repo = DownloadRepository(db.downloadTaskDao())
-    val diagnostics = DiagnosticsLog(publishIntervalMs = 10)
+    val diagnostics = DiagnosticsLog()
     val extractionStarted = CompletableDeferred<Unit>()
     val qm = queueManager(context, repo, SettingsDataStore(context), diagnostics, blankEngine(extractionStarted))
 
