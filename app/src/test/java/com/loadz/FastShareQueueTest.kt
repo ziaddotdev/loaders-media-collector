@@ -153,7 +153,12 @@ class FastShareQueueTest {
 
       assertTrue(
         "the queue line should name the cap",
-        awaitLog(diagnostics) { it.contains("Fast-share enqueued $taskId") && it.contains("cap=1080") },
+        // The diagnostics redactor masks a full UUID, so the queue line carries the short id.
+        awaitLog(diagnostics) {
+          it.contains("Fast-share enqueued ${taskId.take(8)}") &&
+            it.contains("cap=1080") &&
+            it.contains("preset=BEST_AVAILABLE")
+        },
       )
       assertTrue(
         "the share timing must be recorded from intent arrival to the queue",

@@ -358,14 +358,17 @@ class DownloadQueueManager(
     downloadRepository.upsert(record)
     maxHeight?.let { taskHeightCaps[taskId] = it }
     intentReceivedAtElapsedMs?.let { shareLaunchMarks[taskId] = it }
+    // A short id: the diagnostics redactor masks anything token-shaped, and a full UUID would be
+    // logged as a redacted blob, leaving nothing to match a timing line to a task.
+    val shortId = taskId.take(8)
     diagnosticsLog.log(
       "Queue",
-      "Fast-share enqueued $taskId (preset=$preset, cap=${maxHeight ?: "none"})",
+      "Fast-share enqueued $shortId (preset=$preset, cap=${maxHeight ?: "none"})",
     )
     intentReceivedAtElapsedMs?.let { mark ->
       diagnosticsLog.log(
         SHARE_TIMING_TAG,
-        "intent->queued ${SystemClock.elapsedRealtime() - mark} ms (task $taskId)",
+        "intent->queued ${SystemClock.elapsedRealtime() - mark} ms (task $shortId)",
       )
     }
     DownloadForegroundService.start(appContext, diagnosticsLog)
@@ -1078,7 +1081,7 @@ class DownloadQueueManager(
     shareLaunchMarks.remove(taskId)?.let { mark ->
       diagnosticsLog.log(
         SHARE_TIMING_TAG,
-        "intent->transfer ${SystemClock.elapsedRealtime() - mark} ms (task $taskId)",
+        "intent->transfer ${SystemClock.elapsedRealtime() - mark} ms (task ${taskId.take(8)})",
       )
     }
     var activeRequest = buildDownloadRequest(currentTask, effectiveIsResume)
