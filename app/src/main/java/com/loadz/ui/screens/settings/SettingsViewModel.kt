@@ -223,6 +223,10 @@ class SettingsViewModel(
     settingsDataStore.setNotificationsEnabled(enabled)
   }
 
+  fun setFastShareDownload(enabled: Boolean) = viewModelScope.launch {
+    settingsDataStore.setFastShareDownload(enabled)
+  }
+
   fun setCleanupTempFiles(enabled: Boolean) = viewModelScope.launch {
     settingsDataStore.setCleanupTempFiles(enabled)
   }

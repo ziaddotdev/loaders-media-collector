@@ -161,6 +161,18 @@ class DownloadQueueManager(
   private val runningJobs = ConcurrentHashMap<String, Job>()
   private val permitPool = DynamicPermitPool(initialLimit = 2)
 
+  /**
+   * Height caps for tasks that were queued straight from a share, keyed by task id.
+   *
+   * Deliberately not persisted: a cap only matters for the first format resolution, right after the
+   * share. Keeping it in memory avoids a schema migration for every install, and the fallback when
+   * the process dies mid-extraction (the retry uses the full best-available preset) is acceptable.
+   */
+  private val taskHeightCaps = ConcurrentHashMap<String, Int>()
+
+  /** Elapsed-realtime when a share launched this task, used for the share timing measurement. */
+  private val shareLaunchMarks = ConcurrentHashMap<String, Long>()
+
   val tasksFlow: Flow<List<DownloadTaskRecord>> = combine(
     downloadRepository.allTasks,
     liveProgress,
@@ -270,6 +282,93 @@ class DownloadQueueManager(
       "Enqueued task $taskId (${selection.qualityLabel}, expectsAudio=${selection.expectsAudio}, sub=${record.subtitleLanguage ?: "none"}/${record.subtitleMode})",
     )
     DownloadForegroundService.start(appContext)
+    launchTaskWorker(record, isResume = false)
+    return Result.success(taskId)
+  }
+
+  /**
+   * Queues a download straight from a shared link, before anything has been extracted.
+   *
+   * The record is written with an empty [DownloadTaskRecord.selectedFormatId], the same shape the
+   * playlist queue uses: the worker extracts the media itself, resolves [preset] with the optional
+   * [maxHeight] cap, and only then starts the transfer. That is what makes a share start downloading
+   * without waiting for the format list.
+   *
+   * The caller must be on screen (the share activity) when this runs: it starts the foreground
+   * service, and Android 12+ refuses that from the background.
+   */
+  suspend fun enqueueUrlImmediately(
+    url: String,
+    preset: QualityPreset = QualityPreset.BEST_AVAILABLE,
+    maxHeight: Int? = DEFAULT_SHARE_MAX_HEIGHT,
+    intentReceivedAtElapsedMs: Long? = null,
+  ): Result<String> {
+    val trimmed = url.trim()
+    if (trimmed.isEmpty() || !Formatters.isValidHttpUrl(trimmed)) {
+      return Result.failure(AppError(ErrorCode.INVALID_URL))
+    }
+
+    val taskId = UUID.randomUUID().toString()
+    val tempDir = SafeNetworkGuard.resolveConfinedChild(
+      File(appContext.filesDir, "downloads_temp"),
+      taskId,
+    ).apply { mkdirs() }
+
+    val settings = settingsDataStore.currentSettings()
+    val now = System.currentTimeMillis()
+    val record = DownloadTaskRecord(
+      id = taskId,
+      sourceUrl = trimmed,
+      extractorKey = "",
+      title = trimmed,
+      thumbnailUrl = null,
+      durationSeconds = null,
+      selectedFormatId = "",
+      videoFormatId = null,
+      audioFormatId = null,
+      container = if (preset == QualityPreset.AUDIO_ONLY) settings.audioOutputFormat.ext else "mp4",
+      qualityLabel = "",
+      isAudioOnly = preset == QualityPreset.AUDIO_ONLY,
+      requiresMerge = false,
+      outputFileName = Formatters.sanitizeFileName(trimmed),
+      temporaryFilePath = tempDir.absolutePath,
+      finalUri = null,
+      status = DownloadStatus.QUEUED,
+      progressPercent = 0f,
+      downloadedBytes = 0L,
+      estimatedTotalBytes = null,
+      speedBytesPerSecond = null,
+      etaSeconds = null,
+      supportsResume = true,
+      createdAt = now,
+      updatedAt = now,
+      lastErrorCode = null,
+      lastErrorMessage = null,
+      expectsAudio = preset != QualityPreset.AUDIO_ONLY,
+      preset = preset,
+      audioOutputFormat = settings.audioOutputFormat,
+      audioBitratePreset = settings.audioBitratePreset,
+      audioSampleRate = settings.audioSampleRate,
+      audioChannelMode = settings.audioChannelMode,
+      downloadSubtitles = settings.autoDownloadSubtitles && preset != QualityPreset.AUDIO_ONLY,
+      subtitleMode = settings.subtitleMode,
+      subtitleLanguage = null,
+    )
+
+    downloadRepository.upsert(record)
+    maxHeight?.let { taskHeightCaps[taskId] = it }
+    intentReceivedAtElapsedMs?.let { shareLaunchMarks[taskId] = it }
+    diagnosticsLog.log(
+      "Queue",
+      "Fast-share enqueued $taskId (preset=$preset, cap=${maxHeight ?: "none"})",
+    )
+    intentReceivedAtElapsedMs?.let { mark ->
+      diagnosticsLog.log(
+        SHARE_TIMING_TAG,
+        "intent->queued ${SystemClock.elapsedRealtime() - mark} ms (task $taskId)",
+      )
+    }
+    DownloadForegroundService.start(appContext, diagnosticsLog)
     launchTaskWorker(record, isResume = false)
     return Result.success(taskId)
   }
@@ -930,6 +1029,7 @@ class DownloadQueueManager(
         audioBitratePreset = currentTask.audioBitratePreset,
         audioSampleRate = currentTask.audioSampleRate,
         audioChannelMode = currentTask.audioChannelMode,
+        maxHeight = taskHeightCaps.remove(taskId),
       )
       if (resolved == null) {
         val code = if (!currentTask.isAudioOnly && currentTask.expectsAudio &&
@@ -975,6 +1075,12 @@ class DownloadQueueManager(
       effectiveIsResume = false
     }
 
+    shareLaunchMarks.remove(taskId)?.let { mark ->
+      diagnosticsLog.log(
+        SHARE_TIMING_TAG,
+        "intent->transfer ${SystemClock.elapsedRealtime() - mark} ms (task $taskId)",
+      )
+    }
     var activeRequest = buildDownloadRequest(currentTask, effectiveIsResume)
     downloadRepository.updateProgress(
       id = taskId,
@@ -1538,6 +1644,12 @@ class DownloadQueueManager(
   }
 
   companion object {
+    /** The quality ceiling a fast-share download uses when nobody chose a format. */
+    const val DEFAULT_SHARE_MAX_HEIGHT = 1080
+
+    /** Diagnostics tag for the share timing measurement: intent arrival to queue, then to transfer. */
+    const val SHARE_TIMING_TAG = "ShareTiming"
+
     private const val MIN_FREE_SPACE_BUFFER_BYTES = 20L * 1024L * 1024L
     private val HEIGHT_REGEX = Regex("""(\d{3,4})p""")
   }

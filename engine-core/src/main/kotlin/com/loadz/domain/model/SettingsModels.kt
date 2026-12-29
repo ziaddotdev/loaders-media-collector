@@ -104,6 +104,8 @@ data class AppSettings(
   val wifiOnlyDownloads: Boolean = false,
   val concurrentDownloads: Int = 2,
   val notificationsEnabled: Boolean = true,
+  /** Share a link and the download starts at once, with no format screen. */
+  val fastShareDownload: Boolean = true,
   val cleanupTempFiles: Boolean = true,
   val wifiOnlyUpdates: Boolean = true,
   val autoCheckUpdates: Boolean = true,

@@ -139,8 +139,11 @@ object FormatSelectionRules {
     audioBitratePreset: AudioBitratePreset = AudioBitratePreset.ORIGINAL,
     audioSampleRate: AudioSampleRate = AudioSampleRate.ORIGINAL,
     audioChannelMode: AudioChannelMode = AudioChannelMode.ORIGINAL,
+    // When set, video streams taller than this are ignored. Audio streams are always kept.
+    maxHeight: Int? = null,
   ): ResolvedFormatSelection? {
-    val formats = mediaInfo.formats
+    val capped = applyHeightCap(mediaInfo, maxHeight)
+    val formats = capped.formats
     if (formats.isEmpty()) return null
 
     return when (preset) {
@@ -151,7 +154,7 @@ object FormatSelectionRules {
         audioBitratePreset = audioBitratePreset,
         audioSampleRate = audioSampleRate,
         audioChannelMode = audioChannelMode,
-        durationSeconds = mediaInfo.durationSeconds,
+        durationSeconds = capped.durationSeconds,
       )
 
       QualityPreset.BEST_MP4 -> {
@@ -167,7 +170,7 @@ object FormatSelectionRules {
           ?: eligibleMp4.maxWithOrNull(videoComparator)
         if (mp4Video != null) {
           resolveManualOrNull(
-            mediaInfo = mediaInfo,
+            mediaInfo = capped,
             chosen = mp4Video,
             preferredContainer = ContainerPreference.MP4,
             audioOutputFormat = audioOutputFormat,
@@ -178,7 +181,7 @@ object FormatSelectionRules {
           )
         } else {
           resolveBestAvailable(
-            mediaInfo = mediaInfo,
+            mediaInfo = capped,
             preferredContainer = ContainerPreference.MP4,
             audioOutputFormat = audioOutputFormat,
             includeAudioWithVideo = includeAudioWithVideo,
@@ -196,7 +199,7 @@ object FormatSelectionRules {
           ContainerPreference.MP4
         }
         resolveBestAvailable(
-          mediaInfo = mediaInfo,
+          mediaInfo = capped,
           preferredContainer = effectiveContainer,
           audioOutputFormat = audioOutputFormat,
           includeAudioWithVideo = includeAudioWithVideo,
@@ -206,6 +209,21 @@ object FormatSelectionRules {
         )
       }
     }
+  }
+
+  /**
+   * Drops video streams taller than [maxHeight] while keeping every audio stream, so a capped
+   * preset can still fall back to audio when a source has no small video. When the cap would leave
+   * no video at all, the original media info is returned: a cap never makes a download impossible.
+   */
+  private fun applyHeightCap(mediaInfo: MediaInfoResult, maxHeight: Int?): MediaInfoResult {
+    if (maxHeight == null || maxHeight <= 0) return mediaInfo
+    val limited = mediaInfo.formats.filter { it.height == null || it.height <= maxHeight }
+    val keepsVideo = limited.any {
+      it.kind == FormatKind.VIDEO_WITH_AUDIO || it.kind == FormatKind.VIDEO_ONLY
+    }
+    if (limited.isEmpty() || !keepsVideo) return mediaInfo
+    return mediaInfo.copy(formats = limited)
   }
 
   private fun resolveAudioOnlyPreset(

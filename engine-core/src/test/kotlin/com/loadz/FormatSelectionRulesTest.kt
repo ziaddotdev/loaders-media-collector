@@ -43,6 +43,48 @@ class FormatSelectionRulesTest {
   }
 
   @Test
+  fun `maxHeight cap picks the tallest stream at or below the cap`() {
+    val tall = sampleFormats + MediaFormatItem(
+      "266", "mp4", "2160p", 2160, 3840, 30, "avc1", null, 9000.0, 200_000_000L,
+      FormatKind.VIDEO_ONLY, "2160p",
+    )
+    val media = sampleMedia.copy(formats = tall)
+
+    val uncapped = FormatSelectionRules.resolvePreset(
+      mediaInfo = media,
+      preset = QualityPreset.BEST_AVAILABLE,
+      preferredContainer = ContainerPreference.AUTO,
+    )
+    assertEquals("266+140", uncapped!!.selectedFormatId)
+
+    val capped = FormatSelectionRules.resolvePreset(
+      mediaInfo = media,
+      preset = QualityPreset.BEST_AVAILABLE,
+      preferredContainer = ContainerPreference.AUTO,
+      maxHeight = 1080,
+    )
+    assertNotNull(capped)
+    assertEquals("137+140", capped!!.selectedFormatId)
+    assertEquals(1080, tall.first { it.formatId == capped.videoFormatId }.height)
+  }
+
+  @Test
+  fun `maxHeight cap falls back to the uncapped media when nothing fits`() {
+    val onlyTall = listOf(
+      MediaFormatItem("266", "mp4", "2160p", 2160, 3840, 30, "avc1", null, 9000.0, 200_000_000L, FormatKind.VIDEO_ONLY, "2160p"),
+      MediaFormatItem("140", "m4a", "Audio", null, null, null, null, "mp4a", 128.0, 4_000_000L, FormatKind.AUDIO_ONLY, "medium"),
+    )
+    val resolved = FormatSelectionRules.resolvePreset(
+      mediaInfo = sampleMedia.copy(formats = onlyTall),
+      preset = QualityPreset.BEST_AVAILABLE,
+      preferredContainer = ContainerPreference.AUTO,
+      maxHeight = 1080,
+    )
+    assertNotNull(resolved)
+    assertEquals("266+140", resolved!!.selectedFormatId)
+  }
+
+  @Test
   fun `best available pairs highest video-only stream with compatible audio and requests merge`() {
     val resolved = FormatSelectionRules.resolvePreset(
       mediaInfo = sampleMedia,

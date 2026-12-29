@@ -18,7 +18,9 @@ import com.loadz.R
 import com.loadz.browser.downloads.DirectDownloadStatus
 import com.loadz.browser.downloads.DirectDownloadTask
 import com.loadz.core.AndroidFormatters
+import com.loadz.core.DiagnosticsLog
 import com.loadz.core.Formatters
+import com.loadz.domain.model.LogLevel
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.DownloadTaskRecord
 import kotlinx.coroutines.CoroutineScope
@@ -246,10 +248,23 @@ class DownloadForegroundService : Service() {
     private const val ACTION_RESUME = "com.loadz.download.ACTION_RESUME"
     private const val ACTION_CANCEL = "com.loadz.download.ACTION_CANCEL"
 
-    fun start(context: Context) {
+    /**
+     * Starts the progress service.
+     *
+     * Android 12+ refuses a foreground service started from the background, and the old code hid
+     * that in a bare runCatching: the download ran on with no notification and no visible progress.
+     * Pass a [diagnosticsLog] to record the refusal instead of losing it.
+     */
+    fun start(context: Context, diagnosticsLog: DiagnosticsLog? = null) {
       val intent = Intent(context, DownloadForegroundService::class.java)
-      runCatching {
+      try {
         ContextCompat.startForegroundService(context, intent)
+      } catch (t: Throwable) {
+        diagnosticsLog?.log(
+          LogLevel.ERROR,
+          "Service",
+          "startForegroundService was refused: ${t::class.java.simpleName}: ${t.message}",
+        )
       }
     }
 

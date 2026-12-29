@@ -11,6 +11,7 @@ import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -18,6 +19,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -80,6 +82,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.loadz.browser.domain.BrowserUrlPolicy
 import com.loadz.core.AndroidFormatters
@@ -412,6 +415,9 @@ class ExternalShareActivity : ComponentActivity() {
 
   private lateinit var shareViewModel: ExternalShareViewModel
   private var intentGeneration by mutableIntStateOf(0)
+  private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
+  private var finishAfterNotificationPrompt = false
+  private var popupContentShown = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -431,10 +437,92 @@ class ExternalShareActivity : ComponentActivity() {
       ),
     )[ExternalShareViewModel::class.java]
 
+    notificationPermissionLauncher = registerForActivityResult(
+      contract = ActivityResultContracts.RequestPermission(),
+    ) {
+      if (finishAfterNotificationPrompt) {
+        finishAfterNotificationPrompt = false
+        showStartedToast()
+        finishPopup()
+      }
+    }
+
+    val receivedAtElapsed = SystemClock.elapsedRealtime()
+    val freshTarget = if (savedInstanceState == null) AppLinkParser.parseIncomingIntent(intent) else null
+    if (freshTarget is IncomingNavigationTarget.AnalyzeMediaUrl) {
+      // Fast share: queue the link before anything is extracted, so the popup never has to open.
+      lifecycleScope.launch { startFastShareOrPopup(freshTarget.url, receivedAtElapsed) }
+      return
+    }
+
     if (savedInstanceState == null || !shareViewModel.hasActiveContent()) {
       if (!routeIncomingIntent(intent)) return
     }
 
+    showPopupContent()
+  }
+
+  /**
+   * Queues a shared link immediately when the "fast share" setting is on, and falls back to the
+   * format popup otherwise. The queue call happens while this activity is on screen, which is what
+   * lets it start the foreground service on Android 12+.
+   */
+  private suspend fun startFastShareOrPopup(url: String, intentReceivedAtElapsedMs: Long) {
+    val container = (application as LoadersApplication).container
+    val settings = runCatching { container.settingsDataStore.currentSettings() }
+      .getOrElse { AppSettings() }
+    if (!settings.fastShareDownload) {
+      routeIncomingIntent(intent)
+      showPopupContent()
+      return
+    }
+
+    val result = withContext(Dispatchers.IO) {
+      container.downloadQueueManager.enqueueUrlImmediately(
+        url = url,
+        maxHeight = DownloadQueueManager.DEFAULT_SHARE_MAX_HEIGHT,
+        intentReceivedAtElapsedMs = intentReceivedAtElapsedMs,
+      )
+    }
+
+    if (result.isFailure) {
+      // The queue refused the link: keep the old popup so the user sees the real reason and the
+      // retry / open-in-browser actions.
+      routeIncomingIntent(intent)
+      showPopupContent()
+      return
+    }
+
+    if (needsNotificationPermission(settings)) {
+      finishAfterNotificationPrompt = true
+      notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    } else {
+      showStartedToast()
+      finishPopup()
+    }
+  }
+
+  private fun needsNotificationPermission(settings: AppSettings): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+    if (!settings.notificationsEnabled) return false
+    return ContextCompat.checkSelfPermission(
+      this,
+      Manifest.permission.POST_NOTIFICATIONS,
+    ) != PackageManager.PERMISSION_GRANTED
+  }
+
+  private fun showStartedToast() {
+    Toast.makeText(
+      applicationContext,
+      getString(R.string.settings_fast_share_started),
+      Toast.LENGTH_SHORT,
+    ).show()
+  }
+
+  private fun showPopupContent() {
+    if (popupContentShown) return
+    popupContentShown = true
+    val container = (application as LoadersApplication).container
     setContent {
       var isSettingsLoaded by remember { mutableStateOf(false) }
       LaunchedEffect(Unit) {
@@ -566,6 +654,11 @@ class ExternalShareActivity : ComponentActivity() {
       return
     }
     setIntent(intent)
+    val target = AppLinkParser.parseIncomingIntent(intent)
+    if (target is IncomingNavigationTarget.AnalyzeMediaUrl) {
+      lifecycleScope.launch { startFastShareOrPopup(target.url, SystemClock.elapsedRealtime()) }
+      return
+    }
     routeIncomingIntent(intent)
   }
 

@@ -48,6 +48,7 @@ class SettingsDataStore(private val context: Context) {
     val WIFI_ONLY_DOWNLOADS = booleanPreferencesKey("wifi_only_downloads")
     val CONCURRENT_DOWNLOADS = intPreferencesKey("concurrent_downloads")
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+    val FAST_SHARE_DOWNLOAD = booleanPreferencesKey("fast_share_download")
     val CLEANUP_TEMP_FILES = booleanPreferencesKey("cleanup_temp_files")
     val WIFI_ONLY_UPDATES = booleanPreferencesKey("wifi_only_updates")
     val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
@@ -82,6 +83,7 @@ class SettingsDataStore(private val context: Context) {
       wifiOnlyDownloads = prefs[Keys.WIFI_ONLY_DOWNLOADS] ?: false,
       concurrentDownloads = (prefs[Keys.CONCURRENT_DOWNLOADS] ?: 2).coerceIn(1, 4),
       notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
+      fastShareDownload = prefs[Keys.FAST_SHARE_DOWNLOAD] ?: true,
       cleanupTempFiles = prefs[Keys.CLEANUP_TEMP_FILES] ?: true,
       wifiOnlyUpdates = prefs[Keys.WIFI_ONLY_UPDATES] ?: true,
       autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
@@ -169,6 +171,10 @@ class SettingsDataStore(private val context: Context) {
 
   suspend fun setNotificationsEnabled(enabled: Boolean) {
     context.settingsDataStore.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled }
+  }
+
+  suspend fun setFastShareDownload(enabled: Boolean) {
+    context.settingsDataStore.edit { it[Keys.FAST_SHARE_DOWNLOAD] = enabled }
   }
 
   suspend fun setCleanupTempFiles(enabled: Boolean) {

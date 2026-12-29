@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.MusicNote
@@ -58,6 +59,7 @@ import com.loadz.ui.components.LoadersTopBar
 class DownloadsSettingsActions(
   val setSaveLocation: (SaveLocationMode) -> Unit = {},
   val setAutoSaveToDevice: (Boolean) -> Unit = {},
+  val setFastShareDownload: (Boolean) -> Unit = {},
   val setDefaultQuality: (QualityPreset) -> Unit = {},
   val setPreferredContainer: (ContainerPreference) -> Unit = {},
   val setAudioOutputFormat: (AudioOutputFormat) -> Unit = {},
@@ -109,6 +111,7 @@ fun DownloadsSettingsScreen(
       DownloadsSettingsActions(
         setSaveLocation = { viewModel.setSaveLocation(it) },
         setAutoSaveToDevice = { viewModel.setAutoSaveToDevice(it) },
+        setFastShareDownload = { viewModel.setFastShareDownload(it) },
         setDefaultQuality = { viewModel.setDefaultQuality(it) },
         setPreferredContainer = { viewModel.setPreferredContainer(it) },
         setAudioOutputFormat = { viewModel.setAudioOutputFormat(it) },
@@ -182,6 +185,18 @@ fun DownloadsSettingsContent(
             actions.setAutoSaveToDevice(it)
           },
           modifier = Modifier.testTag("settings_auto_save_switch"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSwitchRow(
+          titleRes = R.string.settings_fast_share_label,
+          supportingRes = R.string.settings_fast_share_desc,
+          leadingIcon = Icons.Outlined.Bolt,
+          checked = settings.fastShareDownload,
+          onChange = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            actions.setFastShareDownload(it)
+          },
+          modifier = Modifier.testTag("settings_fast_share_switch"),
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         SettingsSegmentedRow(
