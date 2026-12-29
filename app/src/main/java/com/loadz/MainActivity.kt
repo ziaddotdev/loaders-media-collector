@@ -139,10 +139,6 @@ import com.loadz.ui.components.RockyEngineWordmark
 import kotlinx.coroutines.delay
 
 @VisibleForTesting
-internal fun shouldShowLegacyBrandingOverlay(sdkInt: Int, isAppReady: Boolean): Boolean {
-  return sdkInt < Build.VERSION_CODES.S && !isAppReady
-}
-
 /**
  * The branded launch screen. Android 12+ draws the wordmark only as a thin strip at the bottom of
  * the system splash, so the app shows its own for a moment on a cold start: the same background,
@@ -252,14 +248,6 @@ class MainActivity : ComponentActivity() {
                 },
                 onDeclineOrClose = { finish() },
               )
-            }
-
-            AnimatedVisibility(
-              visible = shouldShowLegacyBrandingOverlay(Build.VERSION.SDK_INT, isAppReady),
-              enter = EnterTransition.None,
-              exit = fadeOut(tween(durationMillis = if (reduceMotion) 0 else 180)),
-            ) {
-              LegacySplashBrandingOverlay(isDark = useDark)
             }
 
             AnimatedVisibility(
@@ -1058,41 +1046,3 @@ private fun LaunchSplashOverlay(
   }
 }
 
-@Composable
-internal fun LegacySplashBrandingOverlay(
-  isDark: Boolean,
-  modifier: Modifier = Modifier,
-) {
-  val bgColor = if (isDark) {
-    colorResource(R.color.splash_background_dark)
-  } else {
-    colorResource(R.color.splash_background_light)
-  }
-  val brandingTint = MaterialTheme.colorScheme.onSurfaceVariant
-  Box(
-    modifier = modifier
-      .fillMaxSize()
-      .background(bgColor)
-      .testTag("legacy_splash_branding_overlay"),
-  ) {
-    Image(
-      painter = painterResource(R.drawable.ic_splash_loaders),
-      contentDescription = stringResource(R.string.app_name),
-      modifier = Modifier
-        .align(Alignment.Center)
-        .size(108.dp),
-    )
-    Text(
-      text = stringResource(R.string.splash_byline),
-      color = brandingTint,
-      fontSize = 14.sp,
-      fontWeight = FontWeight.Medium,
-      letterSpacing = 0.4.sp,
-      modifier = Modifier
-        .align(Alignment.BottomCenter)
-        .navigationBarsPadding()
-        .padding(bottom = 36.dp)
-        .testTag("legacy_splash_branding_text"),
-    )
-  }
-}

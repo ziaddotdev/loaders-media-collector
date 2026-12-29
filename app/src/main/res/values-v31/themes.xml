@@ -2,8 +2,7 @@
 <resources>
     <style name="Theme.Loaders.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_loaders</item>
-        <item name="android:windowSplashScreenBrandingImage">@drawable/ic_splash_branding_rocky</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon_none</item>
         <item name="postSplashScreenTheme">@style/Theme.Loaders</item>
     </style>
 </resources>

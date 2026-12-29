@@ -93,33 +93,12 @@ class PlatformRouterAndExpressiveTest {
   }
 
   @Test
-  fun `splash screen vector drawables and theme attributes resolve cleanly`() {
+  fun `splash theme resolves with a blank system icon`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    assertNotEquals(0, R.drawable.ic_splash_loaders)
-    assertNotEquals(0, R.drawable.ic_splash_branding_rocky)
+    assertNotEquals(0, R.drawable.ic_splash_icon_none)
     assertNotEquals(0, R.drawable.ic_loaders_symbol)
     assertNotEquals(0, R.style.Theme_Loaders_Splash)
     assertNotEquals(0, context.resources.getIdentifier("Theme.Loaders.Splash", "style", context.packageName))
-  }
-
-  @Test
-  fun `legacy splash branding overlay renders only below API 31 while initial state loads`() {
-    assertTrue(shouldShowLegacyBrandingOverlay(sdkInt = 28, isAppReady = false))
-    assertFalse(shouldShowLegacyBrandingOverlay(sdkInt = 28, isAppReady = true))
-    assertFalse(shouldShowLegacyBrandingOverlay(sdkInt = 31, isAppReady = false))
-    assertFalse(shouldShowLegacyBrandingOverlay(sdkInt = 35, isAppReady = false))
-
-    composeTestRule.setContent {
-      LoadersTheme(themeMode = ThemeMode.LIGHT) {
-        LegacySplashBrandingOverlay(isDark = false)
-      }
-    }
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("legacy_splash_branding_overlay").assertIsDisplayed()
-    composeTestRule.onNodeWithTag("legacy_splash_branding_text").assertIsDisplayed()
-    composeTestRule.onNodeWithText(
-      ApplicationProvider.getApplicationContext<Context>().getString(R.string.splash_byline),
-    ).assertIsDisplayed()
   }
 
   @Test
