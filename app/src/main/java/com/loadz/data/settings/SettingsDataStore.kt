@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.loadz.domain.model.AppSettings
+import com.loadz.domain.model.FastShareCap
 import com.loadz.domain.model.AudioBitratePreset
 import com.loadz.domain.model.AudioChannelMode
 import com.loadz.domain.model.AudioOutputFormat
@@ -49,6 +50,8 @@ class SettingsDataStore(private val context: Context) {
     val CONCURRENT_DOWNLOADS = intPreferencesKey("concurrent_downloads")
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     val FAST_SHARE_DOWNLOAD = booleanPreferencesKey("fast_share_download")
+    val FAST_SHARE_PRESET = stringPreferencesKey("fast_share_preset")
+    val FAST_SHARE_CAP = stringPreferencesKey("fast_share_cap")
     val CLEANUP_TEMP_FILES = booleanPreferencesKey("cleanup_temp_files")
     val WIFI_ONLY_UPDATES = booleanPreferencesKey("wifi_only_updates")
     val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
@@ -84,6 +87,12 @@ class SettingsDataStore(private val context: Context) {
       concurrentDownloads = (prefs[Keys.CONCURRENT_DOWNLOADS] ?: 2).coerceIn(1, 4),
       notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
       fastShareDownload = prefs[Keys.FAST_SHARE_DOWNLOAD] ?: true,
+      fastSharePreset = prefs[Keys.FAST_SHARE_PRESET]
+        ?.let { name -> QualityPreset.entries.firstOrNull { it.name == name } }
+        ?: QualityPreset.BEST_AVAILABLE,
+      fastShareCap = prefs[Keys.FAST_SHARE_CAP]
+        ?.let { name -> FastShareCap.entries.firstOrNull { it.name == name } }
+        ?: FastShareCap.P1080,
       cleanupTempFiles = prefs[Keys.CLEANUP_TEMP_FILES] ?: true,
       wifiOnlyUpdates = prefs[Keys.WIFI_ONLY_UPDATES] ?: true,
       autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
@@ -175,6 +184,14 @@ class SettingsDataStore(private val context: Context) {
 
   suspend fun setFastShareDownload(enabled: Boolean) {
     context.settingsDataStore.edit { it[Keys.FAST_SHARE_DOWNLOAD] = enabled }
+  }
+
+  suspend fun setFastSharePreset(preset: QualityPreset) {
+    context.settingsDataStore.edit { it[Keys.FAST_SHARE_PRESET] = preset.name }
+  }
+
+  suspend fun setFastShareCap(cap: FastShareCap) {
+    context.settingsDataStore.edit { it[Keys.FAST_SHARE_CAP] = cap.name }
   }
 
   suspend fun setCleanupTempFiles(enabled: Boolean) {

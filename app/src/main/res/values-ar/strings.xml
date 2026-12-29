@@ -201,6 +201,9 @@
     <string name="settings_audio_output_label">صيغة الصوت الافتراضية</string>
     <string name="settings_audio_bitrate_label">معدل البت الافتراضي للصوت</string>
     <string name="settings_audio_sample_rate_label">معدل أخذ العينات الافتراضي</string>
+    <string name="settings_fast_share_quality_label">جودة المشاركة السريعة</string>
+    <string name="settings_fast_share_cap_label">سقف جودة المشاركة السريعة</string>
+    <string name="settings_fast_share_cap_none">بدون سقف</string>
     <string name="settings_fast_share_label">المشاركة السريعة</string>
     <string name="settings_fast_share_desc">لما تشارك لينك، التحميل يبدأ فورًا بجودة حتى 1080p من غير شاشة اختيار الفورمات. اقفله لو عايز تختار الجودة بنفسك كل مرة.</string>
     <string name="settings_fast_share_started">بدأ التحميل</string>

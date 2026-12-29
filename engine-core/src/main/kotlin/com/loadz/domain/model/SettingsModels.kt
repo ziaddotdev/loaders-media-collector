@@ -87,6 +87,14 @@ data class BrowserSettings(
   val externalLinkPolicy: ExternalLinkPolicy = ExternalLinkPolicy.ASK,
 )
 
+/** The quality ceiling a fast-share download may use. NONE means no ceiling at all. */
+enum class FastShareCap(val maxHeight: Int?) {
+  P1080(1080),
+  P1440(1440),
+  P2160(2160),
+  NONE(null),
+}
+
 data class AppSettings(
   val themeMode: ThemeMode = ThemeMode.SYSTEM,
   val dynamicColor: Boolean = false,
@@ -106,6 +114,10 @@ data class AppSettings(
   val notificationsEnabled: Boolean = true,
   /** Share a link and the download starts at once, with no format screen. */
   val fastShareDownload: Boolean = true,
+  /** The preset a fast-share download uses; the format screen is skipped, so this decides it. */
+  val fastSharePreset: QualityPreset = QualityPreset.BEST_AVAILABLE,
+  /** The quality ceiling a fast-share download uses. 1080p unless the user picks otherwise. */
+  val fastShareCap: FastShareCap = FastShareCap.P1080,
   val cleanupTempFiles: Boolean = true,
   val wifiOnlyUpdates: Boolean = true,
   val autoCheckUpdates: Boolean = true,

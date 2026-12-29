@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.HighQuality
@@ -47,6 +48,7 @@ import com.loadz.domain.model.AudioBitratePreset
 import com.loadz.domain.model.AudioOutputFormat
 import com.loadz.domain.model.AudioSampleRate
 import com.loadz.domain.model.ContainerPreference
+import com.loadz.domain.model.FastShareCap
 import com.loadz.domain.model.QualityPreset
 import com.loadz.domain.model.SaveLocationMode
 import com.loadz.domain.model.SubtitleMode
@@ -60,6 +62,8 @@ class DownloadsSettingsActions(
   val setSaveLocation: (SaveLocationMode) -> Unit = {},
   val setAutoSaveToDevice: (Boolean) -> Unit = {},
   val setFastShareDownload: (Boolean) -> Unit = {},
+  val setFastSharePreset: (QualityPreset) -> Unit = {},
+  val setFastShareCap: (FastShareCap) -> Unit = {},
   val setDefaultQuality: (QualityPreset) -> Unit = {},
   val setPreferredContainer: (ContainerPreference) -> Unit = {},
   val setAudioOutputFormat: (AudioOutputFormat) -> Unit = {},
@@ -112,6 +116,8 @@ fun DownloadsSettingsScreen(
         setSaveLocation = { viewModel.setSaveLocation(it) },
         setAutoSaveToDevice = { viewModel.setAutoSaveToDevice(it) },
         setFastShareDownload = { viewModel.setFastShareDownload(it) },
+        setFastSharePreset = { viewModel.setFastSharePreset(it) },
+        setFastShareCap = { viewModel.setFastShareCap(it) },
         setDefaultQuality = { viewModel.setDefaultQuality(it) },
         setPreferredContainer = { viewModel.setPreferredContainer(it) },
         setAudioOutputFormat = { viewModel.setAudioOutputFormat(it) },
@@ -197,6 +203,33 @@ fun DownloadsSettingsContent(
             actions.setFastShareDownload(it)
           },
           modifier = Modifier.testTag("settings_fast_share_switch"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSegmentedRow(
+          titleRes = R.string.settings_fast_share_quality_label,
+          leadingIcon = Icons.Outlined.HighQuality,
+          options = listOf(
+            QualityPreset.BEST_AVAILABLE to stringResource(R.string.format_preset_best),
+            QualityPreset.BEST_MP4 to stringResource(R.string.format_preset_best_mp4),
+            QualityPreset.AUDIO_ONLY to stringResource(R.string.format_preset_audio),
+          ),
+          selected = settings.fastSharePreset,
+          onSelect = actions.setFastSharePreset,
+          optionTagPrefix = "settings_fast_share_quality",
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSegmentedRow(
+          titleRes = R.string.settings_fast_share_cap_label,
+          leadingIcon = Icons.Outlined.AspectRatio,
+          options = listOf(
+            FastShareCap.P1080 to "1080p",
+            FastShareCap.P1440 to "1440p",
+            FastShareCap.P2160 to "2160p",
+            FastShareCap.NONE to stringResource(R.string.settings_fast_share_cap_none),
+          ),
+          selected = settings.fastShareCap,
+          onSelect = actions.setFastShareCap,
+          optionTagPrefix = "settings_fast_share_cap",
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         SettingsSegmentedRow(

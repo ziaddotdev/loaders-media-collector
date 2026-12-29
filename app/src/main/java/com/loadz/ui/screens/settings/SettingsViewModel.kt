@@ -16,6 +16,7 @@ import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.engine.DownloadEngine
 import com.loadz.domain.media.MediaMerger
 import com.loadz.domain.model.AppSettings
+import com.loadz.domain.model.FastShareCap
 import com.loadz.domain.model.AudioBitratePreset
 import com.loadz.domain.model.AudioOutputFormat
 import com.loadz.domain.model.AudioSampleRate
@@ -225,6 +226,14 @@ class SettingsViewModel(
 
   fun setFastShareDownload(enabled: Boolean) = viewModelScope.launch {
     settingsDataStore.setFastShareDownload(enabled)
+  }
+
+  fun setFastSharePreset(preset: QualityPreset) = viewModelScope.launch {
+    settingsDataStore.setFastSharePreset(preset)
+  }
+
+  fun setFastShareCap(cap: FastShareCap) = viewModelScope.launch {
+    settingsDataStore.setFastShareCap(cap)
   }
 
   fun setCleanupTempFiles(enabled: Boolean) = viewModelScope.launch {

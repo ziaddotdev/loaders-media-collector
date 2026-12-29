@@ -480,7 +480,8 @@ class ExternalShareActivity : ComponentActivity() {
     val result = withContext(Dispatchers.IO) {
       container.downloadQueueManager.enqueueUrlImmediately(
         url = url,
-        maxHeight = DownloadQueueManager.DEFAULT_SHARE_MAX_HEIGHT,
+        preset = settings.fastSharePreset,
+        maxHeight = settings.fastShareCap.maxHeight,
         intentReceivedAtElapsedMs = intentReceivedAtElapsedMs,
       )
     }
