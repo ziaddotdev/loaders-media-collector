@@ -93,6 +93,7 @@ fun AppearanceSettingsScreen(
             LanguagePreference.SYSTEM to stringResource(R.string.lang_system),
             LanguagePreference.ARABIC to stringResource(R.string.lang_arabic),
             LanguagePreference.ENGLISH to stringResource(R.string.lang_english),
+            LanguagePreference.RUSSIAN to stringResource(R.string.lang_russian),
           ),
           selected = settings.language,
           onSelect = viewModel::setLanguage,

@@ -89,6 +89,7 @@ object AppLicenseInfo {
     return when (languagePreference) {
       LanguagePreference.ARABIC -> AppLicenseVariant.ARABIC
       LanguagePreference.ENGLISH -> AppLicenseVariant.ENGLISH
+      LanguagePreference.RUSSIAN -> AppLicenseVariant.ENGLISH
       LanguagePreference.SYSTEM -> {
         if (systemLocaleLanguage.startsWith("ar", ignoreCase = true)) {
           AppLicenseVariant.ARABIC

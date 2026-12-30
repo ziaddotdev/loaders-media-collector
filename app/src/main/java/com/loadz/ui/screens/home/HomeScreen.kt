@@ -50,7 +50,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -98,7 +98,7 @@ import com.loadz.ui.components.LoadersSectionHeader
 import com.loadz.ui.components.LoadersSkeletonTaskCard
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTooltipIconButton
-import com.loadz.ui.components.LoadersWordmark
+import com.loadz.ui.components.LoadersBrandMark
 import com.loadz.ui.components.PlaylistPreviewSheet
 import com.loadz.ui.components.rememberReduceMotion
 import com.loadz.ui.screens.settings.SimpleUpdateStatus
@@ -316,21 +316,10 @@ fun HomeScreenContent(
     containerColor = MaterialTheme.colorScheme.background,
     topBar = {
       Column(modifier = Modifier.fillMaxWidth()) {
-        TopAppBar(
-          title = { LoadersWordmark() },
-          actions = {
-            val openBrowserLabel = stringResource(R.string.home_browser_open)
-            LoadersTooltipIconButton(
-              tooltipText = openBrowserLabel,
-              onClick = onNavigateToBrowser,
-              modifier = Modifier.testTag("home_browser_icon_button"),
-            ) {
-              Icon(
-                imageVector = Icons.Outlined.Public,
-                contentDescription = openBrowserLabel,
-              )
-            }
-          },
+        // The top bar is the mark and nothing else: no name, no shortcut. The browser has its own
+        // tab in the navigation bar.
+        CenterAlignedTopAppBar(
+          title = { LoadersBrandMark() },
           colors = topBarColors,
           scrollBehavior = scrollBehavior,
         )

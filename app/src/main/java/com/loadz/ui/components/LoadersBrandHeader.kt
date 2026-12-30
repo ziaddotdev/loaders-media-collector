@@ -19,6 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadz.R
@@ -27,6 +28,25 @@ import com.loadz.ui.theme.BrandDisplayFont
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.PillShape
 import com.loadz.ui.theme.accentContent
+
+/**
+ * The LOADERS mark on its own, no name beside it: what the top bar of the home screen shows.
+ * The app name stays as the content description so the mark is still announced.
+ */
+@Composable
+fun LoadersBrandMark(
+  modifier: Modifier = Modifier,
+  size: Dp = 32.dp,
+) {
+  Icon(
+    painter = painterResource(R.drawable.ic_loaders_symbol),
+    contentDescription = stringResource(R.string.app_name),
+    tint = MaterialTheme.colorScheme.onSurface,
+    modifier = modifier
+      .size(size)
+      .testTag("loaders_brand_mark"),
+  )
+}
 
 @Composable
 fun LoadersWordmark(
