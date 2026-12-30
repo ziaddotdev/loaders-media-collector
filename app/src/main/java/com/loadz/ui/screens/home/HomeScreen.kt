@@ -316,8 +316,8 @@ fun HomeScreenContent(
     containerColor = MaterialTheme.colorScheme.background,
     topBar = {
       Column(modifier = Modifier.fillMaxWidth()) {
-        // The top bar is the mark and nothing else: no name, no shortcut. The browser has its own
-        // tab in the navigation bar.
+        // The top bar is the brand lockup, mark and name together, and nothing else: no shortcut.
+        // The browser has its own tab in the navigation bar.
         CenterAlignedTopAppBar(
           title = { LoadersBrandLockup() },
           colors = topBarColors,

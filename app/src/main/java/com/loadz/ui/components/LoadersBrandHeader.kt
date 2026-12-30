@@ -40,19 +40,19 @@ import com.loadz.ui.theme.accentContent
 @Composable
 fun LoadersBrandLockup(
   modifier: Modifier = Modifier,
-  markSize: Dp = 28.dp,
+  markSize: Dp = 36.dp,
 ) {
   Row(
     modifier = modifier.testTag("loaders_brand_lockup"),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     LoadersBrandMark(size = markSize)
     Text(
       text = stringResource(R.string.brand_lockup_name),
       fontFamily = BrandDisplayFont,
       fontWeight = FontWeight.Bold,
-      fontSize = 20.sp,
+      fontSize = 24.sp,
       letterSpacing = 1.2.sp,
       color = MaterialTheme.colorScheme.onSurface,
       maxLines = 1,
