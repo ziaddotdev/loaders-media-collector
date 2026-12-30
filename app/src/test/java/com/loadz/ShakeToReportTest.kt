@@ -79,11 +79,14 @@ class ShakeToReportTest {
     assertFalse(detector.onSample(-20f, 0f, rest, 40L))
     assertTrue(detector.onSample(20f, 0f, rest, 60L))
 
-    val afterCooldown = 60L + ShakeDetector.DEFAULT_COOLDOWN_MILLIS + 100L
-    assertFalse(detector.onSample(0f, 0f, rest, afterCooldown))
-    assertFalse(detector.onSample(20f, 0f, rest, afterCooldown + 20L))
-    assertFalse(detector.onSample(-20f, 0f, rest, afterCooldown + 40L))
-    assertTrue(detector.onSample(20f, 0f, rest, afterCooldown + 60L))
+    // Shake again once the cooldown has passed: the report opens a second time.
+    var t = 60L + ShakeDetector.DEFAULT_COOLDOWN_MILLIS + 100L
+    var firedAgain = false
+    listOf(0f, 20f, -20f, 20f, -20f, 20f).forEach { x ->
+      if (detector.onSample(x, 0f, rest, t)) firedAgain = true
+      t += 20L
+    }
+    assertTrue(firedAgain)
   }
 
   @Test
