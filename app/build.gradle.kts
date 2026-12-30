@@ -23,12 +23,11 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-    ndk {
-      abiFilters += listOf("arm64-v8a", "x86_64")
-    }
   }
 
-  // One APK per ABI. The universal APK carried the engine libraries twice: arm64-v8a (~48 MB)
+  // One APK per ABI, and the only place the ABI list lives: ndk.abiFilters and splits.abi cannot
+  // both be set, the build refuses to configure.
+  // The universal APK carried the engine libraries twice: arm64-v8a (~48 MB)
   // and x86_64 (~51 MB). The x86_64 copy only runs on an emulator, so every phone was downloading
   // 50 MB it could never use. The arm64 build is published as app-release.apk, the exact name the
   // in-app updater looks for; the emulator build ships beside it with that in its own name.
