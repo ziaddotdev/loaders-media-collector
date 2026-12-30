@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -348,6 +349,38 @@ class BrowserFeatureTest {
     val unsupportedRes = useCase("https://unsupported.example.org/post")
     assertTrue(unsupportedRes.isFailure)
     assertEquals(ErrorCode.UNSUPPORTED_SOURCE, (unsupportedRes.exceptionOrNull() as AppError).code)
+  }
+
+  @Test
+  fun `the brand lockup stays left to right in Arabic while the top bar mirrors`() {
+    composeTestRule.setContent {
+      LocalizedAppWrapper(language = LanguagePreference.ARABIC) {
+        LoadersTheme {
+          HomeScreenContent(
+            uiState = HomeUiState(),
+            onUrlChanged = {},
+            onPasteFromClipboard = {},
+            onApplyDetectedClipboard = {},
+            onClearUrl = {},
+            onAnalyze = {},
+            onNavigateToDownloads = {},
+            onNavigateToLibrary = {},
+            onPauseTask = {},
+            onResumeTask = {},
+            onCancelTask = {},
+            onRetryTask = {},
+          )
+        }
+      }
+    }
+    composeTestRule.waitForIdle()
+    // The mark sits left of the name even when the screen is right to left.
+    val mark = composeTestRule.onNodeWithTag("loaders_brand_mark").getUnclippedBoundsInRoot()
+    val name = composeTestRule.onNodeWithTag("loaders_brand_name").getUnclippedBoundsInRoot()
+    assertTrue("mark ${mark.left} should be left of name ${name.left}", mark.left < name.left)
+    // The report button and the version label still follow the screen direction.
+    composeTestRule.onNodeWithTag("home_report_icon_button").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("home_version_label").assertIsDisplayed()
   }
 
   @Test

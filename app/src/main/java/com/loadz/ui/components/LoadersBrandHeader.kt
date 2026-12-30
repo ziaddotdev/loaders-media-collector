@@ -12,14 +12,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loadz.R
@@ -42,22 +45,27 @@ fun LoadersBrandLockup(
   modifier: Modifier = Modifier,
   markSize: Dp = 36.dp,
 ) {
-  Row(
-    modifier = modifier.testTag("loaders_brand_lockup"),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(10.dp),
-  ) {
-    LoadersBrandMark(size = markSize)
-    Text(
-      text = stringResource(R.string.brand_lockup_name),
-      fontFamily = BrandDisplayFont,
-      fontWeight = FontWeight.Bold,
-      fontSize = 24.sp,
-      letterSpacing = 1.2.sp,
-      color = MaterialTheme.colorScheme.onSurface,
-      maxLines = 1,
-      softWrap = false,
-    )
+  // The lockup is a fixed piece of branding: the mark on the left and the name to its right, in
+  // every language. Only the top bar around it follows the screen direction.
+  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+    Row(
+      modifier = modifier.testTag("loaders_brand_lockup"),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      LoadersBrandMark(size = markSize)
+      Text(
+        text = stringResource(R.string.brand_lockup_name),
+        fontFamily = BrandDisplayFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 24.sp,
+        letterSpacing = 1.2.sp,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.testTag("loaders_brand_name"),
+      )
+    }
   }
 }
 
