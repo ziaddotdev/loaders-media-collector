@@ -330,7 +330,7 @@ fun HomeScreenContent(
           navigationIcon = {
             Text(
               text = stringResource(R.string.home_version_label, BuildConfig.VERSION_NAME),
-              style = MaterialTheme.typography.labelSmall,
+              style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
               modifier = Modifier

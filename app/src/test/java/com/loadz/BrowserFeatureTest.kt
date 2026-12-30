@@ -5,7 +5,6 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -352,7 +351,7 @@ class BrowserFeatureTest {
   }
 
   @Test
-  fun `the brand lockup stays left to right in Arabic while the top bar mirrors`() {
+  fun `the top bar shows the name alone in Arabic while the bar itself mirrors`() {
     composeTestRule.setContent {
       LocalizedAppWrapper(language = LanguagePreference.ARABIC) {
         LoadersTheme {
@@ -374,10 +373,9 @@ class BrowserFeatureTest {
       }
     }
     composeTestRule.waitForIdle()
-    // The mark sits left of the name even when the screen is right to left.
-    val mark = composeTestRule.onNodeWithTag("loaders_brand_mark").getUnclippedBoundsInRoot()
-    val name = composeTestRule.onNodeWithTag("loaders_brand_name").getUnclippedBoundsInRoot()
-    assertTrue("mark ${mark.left} should be left of name ${name.left}", mark.left < name.left)
+    // The name is the whole title, with no mark beside it, in Arabic as in every other language.
+    composeTestRule.onNodeWithTag("loaders_brand_lockup").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("loaders_brand_mark").assertDoesNotExist()
     // The report button and the version label still follow the screen direction.
     composeTestRule.onNodeWithTag("home_report_icon_button").assertIsDisplayed()
     composeTestRule.onNodeWithTag("home_version_label").assertIsDisplayed()
@@ -413,9 +411,9 @@ class BrowserFeatureTest {
     // No browser card and no browser shortcut: the browser has its own tab in the navigation bar.
     composeTestRule.onNodeWithTag("home_browser_card").assertDoesNotExist()
     composeTestRule.onNodeWithTag("home_browser_icon_button").assertDoesNotExist()
-    // The top bar is the lockup, mark and name together.
+    // The top bar is the name alone: the mark is gone from it.
     composeTestRule.onNodeWithTag("loaders_brand_lockup").assertIsDisplayed()
-    composeTestRule.onNodeWithTag("loaders_brand_mark").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("loaders_brand_mark").assertDoesNotExist()
     composeTestRule.onNodeWithTag("loaders_wordmark").assertDoesNotExist()
     // The report button sits in the corner the browser shortcut used to, and opens the report
     // screen the shake opens.
