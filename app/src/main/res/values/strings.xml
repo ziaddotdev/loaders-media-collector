@@ -474,6 +474,7 @@
     <string name="home_browser_subtitle">Browse websites &amp; analyze media directly</string>
     <string name="home_browser_open">Open Browser</string>
     <string name="home_report_icon">Report a problem</string>
+    <string name="home_version_label" translatable="false">v%1$s</string>
 
     <string name="browser_title">Browser</string>
     <string name="browser_address_hint">Search or enter website URL</string>

@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.loadz.BuildConfig
 import com.loadz.R
 import com.loadz.browser.domain.BrowserUrlPolicy
 import com.loadz.core.AndroidFormatters
@@ -320,11 +321,23 @@ fun HomeScreenContent(
     containerColor = MaterialTheme.colorScheme.background,
     topBar = {
       Column(modifier = Modifier.fillMaxWidth()) {
-        // The top bar is the brand lockup, mark and name together, and the report button in the
-        // corner the browser shortcut used to sit in. The browser has its own tab in the navigation
-        // bar, and a shake opens the same report screen as the button.
+        // The top bar is the brand lockup, mark and name together, in the middle, with the version
+        // on one side and the report button on the other in the corner the browser shortcut used to
+        // sit in. The browser has its own tab in the navigation bar, and a shake opens the same
+        // report screen as the button.
         CenterAlignedTopAppBar(
           title = { LoadersBrandLockup() },
+          navigationIcon = {
+            Text(
+              text = stringResource(R.string.home_version_label, BuildConfig.VERSION_NAME),
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              modifier = Modifier
+                .padding(start = 12.dp)
+                .testTag("home_version_label"),
+            )
+          },
           actions = {
             val reportLabel = stringResource(R.string.home_report_icon)
             LoadersTooltipIconButton(

@@ -386,6 +386,8 @@ class BrowserFeatureTest {
     composeTestRule.onNodeWithTag("loaders_wordmark").assertDoesNotExist()
     // The report button sits in the corner the browser shortcut used to, and opens the report
     // screen the shake opens.
+    // The version sits in the other corner and reads straight from versionName.
+    composeTestRule.onNodeWithTag("home_version_label").assertIsDisplayed()
     composeTestRule.onNodeWithTag("home_report_icon_button").assertIsDisplayed().performClick()
     composeTestRule.waitForIdle()
     assertEquals(1, reportOpenedCount)
