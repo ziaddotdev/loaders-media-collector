@@ -18,8 +18,8 @@ import android.os.Looper
  */
 class ShakeToReportController(
   context: Context,
-  private val onShake: () -> Unit,
   private val detector: ShakeDetector = ShakeDetector(),
+  private val onShake: () -> Unit,
 ) : SensorEventListener {
 
   private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
