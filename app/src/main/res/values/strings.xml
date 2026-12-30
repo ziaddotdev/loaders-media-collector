@@ -388,6 +388,8 @@
     <string name="support_send_button">Send report</string>
     <string name="support_sending">Sending…</string>
     <string name="support_sent_title">Report sent</string>
+    <string name="support_mail_handoff_title">Your mail app is open</string>
+    <string name="support_mail_handoff_body">The report is written and the screenshot is attached. Send the message from your mail app.</string>
     <string name="support_sent_body">Thank you. Your report reached the developer.</string>
     <string name="support_send_another">Send another report</string>
     <string name="support_failed_title">The report was not sent</string>

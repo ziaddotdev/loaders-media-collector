@@ -400,6 +400,8 @@
     <string name="support_send_button">إرسال البلاغ</string>
     <string name="support_sending">جارٍ الإرسال…</string>
     <string name="support_sent_title">تم إرسال البلاغ</string>
+    <string name="support_mail_handoff_title">تطبيق الميل اتفتح</string>
+    <string name="support_mail_handoff_body">البلاغ مكتوب والصورة مرفقة. ابعت الرسالة من تطبيق الميل.</string>
     <string name="support_sent_body">شكرًا لك، وصل بلاغك إلى مطوّر التطبيق.</string>
     <string name="support_send_another">إرسال بلاغ آخر</string>
     <string name="support_failed_title">لم يُرسل البلاغ</string>

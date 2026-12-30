@@ -55,6 +55,7 @@ import coil.compose.AsyncImage
 import com.loadz.BuildConfig
 import com.loadz.R
 import com.loadz.support.ReportScreenshot
+import com.loadz.support.SupportMail
 import com.loadz.ui.components.LoadersTopBar
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.accentContent
@@ -88,11 +89,25 @@ fun SupportScreen(
     }
   }
 
+  // The report leaves through the phone's mail app, with the screenshot attached. A phone with no
+  // mail app, or one that will not take the message, falls back to the support form.
+  val send: () -> Unit = {
+    val report = viewModel.currentReport()
+    if (report != null) {
+      val screenshot = uiState.screenshotPath?.let { File(it) }
+      if (SupportMail.launch(context, report, screenshot)) {
+        viewModel.markHandedToMail()
+      } else {
+        viewModel.send()
+      }
+    }
+  }
+
   SupportScreenContent(
     uiState = uiState,
     onDescriptionChange = viewModel::setDescription,
     onContactEmailChange = viewModel::setContactEmail,
-    onSend = viewModel::send,
+    onSend = send,
     onStartNewReport = viewModel::startNewReport,
     onNavigateBack = onNavigateBack,
     onRemoveScreenshot = viewModel::removeScreenshot,
@@ -161,7 +176,24 @@ fun SupportScreenContent(
         }
       }
 
-      if (uiState.sendState == SupportSendState.SENT) {
+      if (uiState.sendState == SupportSendState.HANDED_OFF) {
+        item {
+          StatusCard(
+            isSuccess = true,
+            title = stringResource(R.string.support_mail_handoff_title),
+            body = stringResource(R.string.support_mail_handoff_body),
+            testTag = "support_mail_handoff_card",
+          )
+        }
+        item {
+          TextButton(
+            onClick = onStartNewReport,
+            modifier = Modifier.testTag("support_send_another"),
+          ) {
+            Text(stringResource(R.string.support_send_another))
+          }
+        }
+      } else if (uiState.sendState == SupportSendState.SENT) {
         item {
           StatusCard(
             isSuccess = true,
