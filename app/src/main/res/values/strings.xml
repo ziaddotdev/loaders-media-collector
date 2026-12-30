@@ -5,7 +5,7 @@
     <string name="brand_lockup_name" translatable="false">LOADERS</string>
     <string name="brand_tagline">Media Collector</string>
     <string name="splash_byline">Rocky Engine</string>
-    <string name="settings_section_rocky_engine">Rocky Engine</string>
+    <string name="settings_section_rocky_engine">Download engine (yt-dlp)</string>
     <string name="settings_rocky_engine_summary">Components and versions</string>
     <string name="settings_about_engine_title">Rocky Engine</string>
     <string name="settings_about_engine_body">LOADERS runs on Rocky Engine, its own download engine.</string>
@@ -174,7 +174,7 @@
     <string name="theme_system">System default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="settings_dynamic_color_label">Dynamic color</string>
+    <string name="settings_dynamic_color_label">System colours</string>
     <string name="settings_dynamic_color_desc">Match app colors to your device wallpaper (Android 12+)</string>
     <string name="settings_dynamic_color_unsupported">Requires Android 12 or newer</string>
     <string name="settings_language_label">Language</string>
@@ -190,14 +190,14 @@
     <string name="save_loc_custom">Custom folder (SAF)</string>
     <string name="settings_choose_custom_folder">Choose folder</string>
     <string name="settings_default_quality_label">Default quality preset</string>
-    <string name="settings_preferred_container_label">Preferred container</string>
+    <string name="settings_preferred_container_label">File format</string>
     <string name="settings_audio_output_label">Default audio format</string>
     <string name="settings_audio_bitrate_label">Default audio bitrate</string>
     <string name="settings_audio_sample_rate_label">Default sample rate</string>
     <string name="settings_fast_share_quality_label">Fast share quality</string>
-    <string name="settings_fast_share_cap_label">Fast share quality ceiling</string>
+    <string name="settings_fast_share_cap_label">Fast-share quality ceiling</string>
     <string name="settings_fast_share_cap_none">No ceiling</string>
-    <string name="settings_fast_share_label">Fast share</string>
+    <string name="settings_fast_share_label">Download straight from the share sheet</string>
     <string name="settings_fast_share_desc">Sharing a link starts the download right away, up to 1080p, with no format screen. Turn it off to pick the format yourself every time.</string>
     <string name="settings_fast_share_started">Download started</string>
     <string name="settings_auto_save_label">Auto-save to device</string>
@@ -207,10 +207,10 @@
     <string name="container_webm">WebM</string>
     <string name="settings_wifi_only_downloads">Download over Wi-Fi only</string>
     <string name="settings_wifi_only_downloads_desc">Pause or hold downloads when on metered cellular networks</string>
-    <string name="settings_concurrent_downloads">Concurrent downloads</string>
+    <string name="settings_concurrent_downloads">Downloads at the same time</string>
     <string name="settings_notifications_enabled">Download notifications</string>
     <string name="settings_notifications_desc">Show background progress and quick controls</string>
-    <string name="settings_cleanup_temp">Clean temporary files after success</string>
+    <string name="settings_cleanup_temp">Delete temporary files automatically</string>
     <string name="settings_cleanup_temp_desc">Remove intermediate audio/video fragments after verification</string>
     <string name="settings_storage_title">Storage</string>
     <string name="settings_storage_measuring">Measuring…</string>
@@ -234,11 +234,11 @@
     <string name="settings_update_status_unavailable">Unable to verify updates</string>
     <string name="settings_wifi_only_updates">Updates over Wi-Fi only</string>
     <string name="settings_auto_check_updates">Auto-check updates</string>
-    <string name="settings_rollback_action">Rollback last update</string>
+    <string name="settings_rollback_action">Go back to the previous version</string>
     <string name="settings_rollback_dialog_title">Rollback last update?</string>
     <string name="settings_rollback_dialog_body">Restore the previous verified version if the latest update caused playback or extraction issues.</string>
     <string name="settings_rollback_success">Previous version restored</string>
-    <string name="settings_restore_engine_action">Restore bundled engine</string>
+    <string name="settings_restore_engine_action">Restore the original engine</string>
     <string name="settings_restore_engine_description">Replaces the current yt-dlp with the copy built into the app. Use this when downloads stopped working or the engine will not start.</string>
     <string name="settings_restore_engine_restoring">Restoring…</string>
     <string name="settings_restore_engine_success">Bundled engine restored · version %1$s</string>
@@ -570,7 +570,7 @@
     <string name="settings_browser_cookies_desc">Allow sites to store session cookies in WebView</string>
     <string name="settings_browser_safe_browsing">Safe Browsing</string>
     <string name="settings_browser_safe_browsing_desc">Warn against known unsafe pages when supported by WebView</string>
-    <string name="settings_browser_external_links">External app links</string>
+    <string name="settings_browser_external_links">Opening links outside the app</string>
     <string name="settings_browser_external_ask">Ask before opening</string>
     <string name="settings_browser_external_block">Block external schemes</string>
     <string name="settings_browser_clear_history">Clear browsing history</string>
@@ -698,7 +698,7 @@
     <string name="subtitle_mode_embed">Inside video</string>
     <string name="settings_auto_subtitles_label">Auto-download subtitles</string>
     <string name="settings_auto_subtitles_desc">Download Arabic subtitles when available, otherwise English</string>
-    <string name="settings_subtitle_mode_label">Subtitle placement</string>
+    <string name="settings_subtitle_mode_label">How subtitles are saved</string>
     <string name="action_play_in_app">Play in LOADERS</string>
     <string name="action_play_external">Play in another app</string>
     <string name="action_play">Play</string>
@@ -778,4 +778,24 @@
     <string name="player_pick_subtitle">Choose a subtitle file</string>
     <string name="player_lock_rotation">Lock the screen direction</string>
     <string name="player_unlock_rotation">Unlock the screen direction</string>
+    <string name="settings_group_downloads">Downloads</string>
+    <string name="settings_group_downloads_desc">Where files go, what quality they come out as, and how many run at once.</string>
+    <string name="settings_group_appearance">Appearance and language</string>
+    <string name="settings_group_appearance_desc">Theme, colours and the language of the app.</string>
+    <string name="settings_group_engine">Download engine</string>
+    <string name="settings_group_engine_desc">The yt-dlp build that fetches and finishes a download, and its updates.</string>
+    <string name="settings_group_browser">Browser</string>
+    <string name="settings_group_browser_desc">Search engine, JavaScript, cookies and how links open.</string>
+    <string name="settings_group_advanced">Advanced</string>
+    <string name="settings_group_advanced_desc">Proxy, speed limit, delay between downloads, logging and diagnostics.</string>
+    <string name="settings_group_about">About</string>
+    <string name="settings_group_about_desc">Version, licence, privacy and support.</string>
+    <string name="settings_more_downloads">More download settings</string>
+    <string name="settings_more_downloads_desc">Audio format and quality, subtitles, fast share, notifications and temporary files.</string>
+    <string name="settings_engine_updates_row">Engine updates</string>
+    <string name="settings_engine_updates_row_desc">Check for a newer yt-dlp, install it, or go back to a previous one.</string>
+    <string name="settings_engine_components_row">Engine components</string>
+    <string name="settings_engine_components_row_desc">The parts inside the engine, with their own versions and licences.</string>
+    <string name="settings_browser_row">Browser settings</string>
+    <string name="settings_browser_row_desc">Search engine, home page, JavaScript, cookies, safe browsing and external links.</string>
 </resources>

@@ -62,6 +62,35 @@ fun SettingsNavRow(
 }
 
 /**
+ * The title of one settings group and the one line that says what the group is for, so a screen of
+ * settings can be read in a glance instead of scrolled through.
+ */
+@Composable
+fun SettingsGroupHeader(
+  title: String,
+  description: String,
+  modifier: Modifier = Modifier,
+) {
+  Column(
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = LoadersSpacing.md, vertical = LoadersSpacing.sm),
+    verticalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
+  ) {
+    Text(
+      text = title,
+      style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+    Text(
+      text = description,
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+}
+
+/**
  * A setting that opens a dialog and shows its current value on the right, so the screen says what
  * is in force without opening anything.
  */
