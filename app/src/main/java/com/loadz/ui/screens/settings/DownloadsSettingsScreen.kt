@@ -165,7 +165,7 @@ fun DownloadsSettingsContent(
     containerColor = MaterialTheme.colorScheme.background,
     topBar = {
       LoadersTopBar(
-        title = stringResource(R.string.settings_section_downloads),
+        title = stringResource(R.string.settings_group_downloads),
         onNavigateBack = onNavigateBack,
       )
     },

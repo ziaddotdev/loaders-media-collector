@@ -123,7 +123,7 @@ fun BrowserSettingsContent(
     containerColor = MaterialTheme.colorScheme.background,
     topBar = {
       LoadersTopBar(
-        title = stringResource(R.string.settings_section_browser),
+        title = stringResource(R.string.settings_group_browser),
         onNavigateBack = onNavigateBack,
       )
     },

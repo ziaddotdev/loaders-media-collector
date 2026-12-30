@@ -11,6 +11,7 @@ sealed interface LoadersRoute {
   @Serializable data object SettingsDownloads : LoadersRoute
   @Serializable data object SettingsUpdates : LoadersRoute
   @Serializable data object SettingsComponents : LoadersRoute
+  @Serializable data object SettingsAdvanced : LoadersRoute
   @Serializable data object SettingsBrowser : LoadersRoute
   @Serializable data object SettingsAbout : LoadersRoute
   @Serializable data object AppUpdate : LoadersRoute

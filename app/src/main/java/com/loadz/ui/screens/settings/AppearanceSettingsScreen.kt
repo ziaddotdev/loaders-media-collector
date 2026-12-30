@@ -46,7 +46,7 @@ fun AppearanceSettingsScreen(
     containerColor = MaterialTheme.colorScheme.background,
     topBar = {
       LoadersTopBar(
-        title = stringResource(R.string.settings_section_appearance),
+        title = stringResource(R.string.settings_group_appearance),
         onNavigateBack = onNavigateBack,
       )
     },

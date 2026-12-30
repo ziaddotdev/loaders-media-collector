@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudOff
@@ -86,6 +87,7 @@ fun UpdatesSettingsScreen(
   viewModel: SettingsViewModel,
   onNavigateBack: () -> Unit,
   onShowMessage: (String) -> Unit,
+  onNavigateToComponents: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -138,7 +140,7 @@ fun UpdatesSettingsContent(
     containerColor = MaterialTheme.colorScheme.background,
     topBar = {
       LoadersTopBar(
-        title = stringResource(R.string.settings_section_engines),
+        title = stringResource(R.string.settings_group_engine),
         onNavigateBack = onNavigateBack,
       )
     },
@@ -150,6 +152,16 @@ fun UpdatesSettingsContent(
         .testTag("settings_lazy_list"),
       contentPadding = padding,
     ) {
+      item {
+        SettingsNavRow(
+          icon = Icons.Outlined.Memory,
+          label = stringResource(R.string.settings_engine_components_row),
+          supportingText = stringResource(R.string.settings_engine_components_row_desc),
+          onClick = onNavigateToComponents,
+          modifier = Modifier.testTag("settings_engine_components_row"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+      }
       item {
         Column(
           modifier = Modifier

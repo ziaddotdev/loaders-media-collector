@@ -131,6 +131,7 @@ import com.loadz.ui.screens.updates.AppUpdateViewModel
 import com.loadz.ui.screens.components.ComponentsScreen
 import com.loadz.ui.screens.components.ComponentsViewModel
 import com.loadz.ui.screens.settings.AboutSettingsScreen
+import com.loadz.ui.screens.settings.AdvancedSettingsScreen
 import com.loadz.ui.screens.settings.AppearanceSettingsScreen
 import com.loadz.ui.screens.settings.BrowserSettingsScreen
 import com.loadz.ui.screens.settings.DownloadsSettingsScreen
@@ -814,11 +815,6 @@ fun LoadersAppShell(
             SettingsRootScreen(
               viewModel = vm,
               onNavigate = { route -> navController.navigate(route) },
-              verboseLogging = verboseLogging,
-              onSetVerboseLogging = { enabled ->
-                container.diagnosticsSettings.setVerboseLogging(enabled)
-                container.diagnosticsLog.userEvent("Settings", UserEvent.TOGGLED_VERBOSE_LOGGING)
-              },
             )
           }
 
@@ -876,6 +872,7 @@ fun LoadersAppShell(
               viewModel = vm,
               onNavigateBack = { navController.popBackStack() },
               onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+              onNavigateToComponents = { navController.navigate(LoadersRoute.SettingsComponents) },
             )
           }
 
@@ -892,6 +889,31 @@ fun LoadersAppShell(
               viewModel = vm,
               onNavigateBack = { navController.popBackStack() },
               onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
+            )
+          }
+
+          composable<LoadersRoute.SettingsAdvanced> {
+            val vm: SettingsViewModel = viewModel(
+              factory = SettingsViewModel.Factory(
+                appContext = navController.context.applicationContext,
+                settingsDataStore = container.settingsDataStore,
+                updateManager = container.componentUpdateManager,
+                downloadRepository = container.downloadRepository,
+                downloadEngine = container.downloadEngine,
+                mediaMerger = container.mediaMerger,
+                browserRepository = container.browserRepository,
+              ),
+            )
+            val verboseLogging by container.diagnosticsSettings.verboseLogging.collectAsStateWithLifecycle()
+            AdvancedSettingsScreen(
+              viewModel = vm,
+              onNavigateBack = { navController.popBackStack() },
+              onNavigateToDiagnostics = { navController.navigate(LoadersRoute.Diagnostics) },
+              verboseLogging = verboseLogging,
+              onSetVerboseLogging = { enabled ->
+                container.diagnosticsSettings.setVerboseLogging(enabled)
+                container.diagnosticsLog.userEvent("Settings", UserEvent.TOGGLED_VERBOSE_LOGGING)
+              },
             )
           }
 
