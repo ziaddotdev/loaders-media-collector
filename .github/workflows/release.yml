@@ -114,6 +114,14 @@ jobs:
             keytool -list -keystore my-upload-key.jks -storepass "$STORE_PASSWORD" | sed -n '1,40p'
           fi
 
+      # Publishing used to rest on a build alone: a release could go out while the tests were red,
+      # and the first place a broken test showed up was after the APK was already on the release
+      # page. They run before the build here, so a red suite costs nothing but the wait.
+      - name: Unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :engine-core:test :app:test --no-daemon --stacktrace
+
       - name: Build
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks

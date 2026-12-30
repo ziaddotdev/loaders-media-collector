@@ -286,6 +286,7 @@ class BrowserFeatureTest {
         LoadersDatabase.MIGRATION_4_5,
         LoadersDatabase.MIGRATION_5_6,
         LoadersDatabase.MIGRATION_6_7,
+        LoadersDatabase.MIGRATION_7_8,
       )
       .allowMainThreadQueries()
       .build()
