@@ -645,7 +645,7 @@
     <string name="diagnostics_entry_desc">أنشئ تقريرًا تقنيًا عن هذا التثبيت وشاركه</string>
     <string name="settings_advanced_verbose_logging">تسجيل مفصّل</string>
     <string name="settings_advanced_shake_to_report">هزّ التليفون للإبلاغ عن مشكلة</string>
-    <string name="settings_advanced_shake_to_report_desc">هزّ التليفون يفتح شاشة الإبلاغ ومعاها صورة للشاشة اللي إنت عليها. من غير أي صلاحية.</string>
+    <string name="settings_advanced_shake_to_report_desc">خمس هزات ورا بعض بيفتحوا شاشة الإبلاغ ومعاها صورة للشاشة اللي إنت عليها. من غير أي صلاحية.</string>
     <string name="settings_advanced_verbose_logging_desc">يسجّل تفاصيل إضافية (حتى 1000 سطر / 512 KiB) حتى إغلاق التطبيق</string>
     <string name="diagnostics_title">التشخيص</string>
     <string name="diagnostics_copy">نسخ التقرير</string>
