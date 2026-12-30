@@ -33,7 +33,7 @@ class ShakeToReportTest {
     while (t <= 5_000L) {
       // A steady walk moves the phone by a few m/s², well under a deliberate shake.
       val wobble = if ((t / 200) % 2 == 0L) 4.5f else -4.5f
-      if (detector.onSample(wobble, wobble / 2f, rest + wobble)) fired = true
+      if (detector.onSample(wobble, wobble / 2f, rest + wobble, t)) fired = true
       t += 20
     }
     assertFalse(fired)
