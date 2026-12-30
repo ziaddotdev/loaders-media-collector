@@ -91,7 +91,9 @@ android {
   // in with libraries (Compose, Media3, androidx) and are not part of this app's text. Dropping
   // them is resource filtering alone: no code shrinking, no R8.
   androidResources {
-    localeFilters += listOf("en", "ar")
+    // Every language the app ships, or its values-<lang> folder is stripped from the APK and
+    // picking it in Settings falls back to the default strings.
+    localeFilters += listOf("en", "ar", "ru")
   }
 
   testOptions {
