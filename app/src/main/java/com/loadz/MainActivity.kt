@@ -388,18 +388,25 @@ fun LoadersAppShell(
   var screenshotFailed by remember { mutableStateOf(false) }
   val shakeLifecycleOwner = LocalLifecycleOwner.current
 
+  // One way into the report screen, whether a shake or the top-bar button opens it: the screen
+  // that was showing is captured first, so the report carries what the phone was looking at.
+  fun openReportScreen() {
+    val activity = shakeActivity ?: return
+    scope.launch {
+      val file = ReportScreenshot.capture(activity)
+      pendingScreenshotPath = file?.absolutePath
+      screenshotFailed = file == null
+      navController.navigate(LoadersRoute.Support) { launchSingleTop = true }
+    }
+  }
+
   DisposableEffect(shakeToReport, onReportScreen, shakeActivity, shakeLifecycleOwner) {
     val activity = shakeActivity
     if (!shakeToReport || onReportScreen || activity == null) {
       return@DisposableEffect onDispose { }
     }
     val controller = ShakeToReportController(shakeContext.applicationContext) {
-      scope.launch {
-        val file = ReportScreenshot.capture(activity)
-        pendingScreenshotPath = file?.absolutePath
-        screenshotFailed = file == null
-        navController.navigate(LoadersRoute.Support) { launchSingleTop = true }
-      }
+      openReportScreen()
     }
     val observer = LifecycleEventObserver { _, event ->
       when (event) {
@@ -726,6 +733,7 @@ fun LoadersAppShell(
                 navigateTab(LoadersRoute.Downloads)
               },
               onNavigateToBrowser = { navigateTab(LoadersRoute.Browser) },
+              onReport = { openReportScreen() },
               onSearchInBrowser = { query ->
                 val trimmed = query.trim()
                 if (trimmed.isNotEmpty()) {

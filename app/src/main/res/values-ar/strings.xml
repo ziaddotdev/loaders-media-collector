@@ -490,6 +490,7 @@
     <string name="home_browser_title">المتصفح الداخلي</string>
     <string name="home_browser_subtitle">تصفح المواقع وحلّل الوسائط مباشرة</string>
     <string name="home_browser_open">فتح المتصفح</string>
+    <string name="home_report_icon">الإبلاغ عن مشكلة</string>
 
     <string name="browser_title">المتصفح</string>
     <string name="browser_address_hint">ابحث أو أدخل رابط موقع</string>

@@ -351,8 +351,9 @@ class BrowserFeatureTest {
   }
 
   @Test
-  fun `home screen shows the mark alone in the top bar`() {
+  fun `home screen shows the brand lockup and the report button in the top bar`() {
     var browserOpenedCount = 0
+    var reportOpenedCount = 0
     composeTestRule.setContent {
       LocalizedAppWrapper(language = LanguagePreference.ENGLISH) {
         LoadersTheme {
@@ -370,6 +371,7 @@ class BrowserFeatureTest {
             onCancelTask = {},
             onRetryTask = {},
             onNavigateToBrowser = { browserOpenedCount++ },
+            onReport = { reportOpenedCount++ },
           )
         }
       }
@@ -378,10 +380,15 @@ class BrowserFeatureTest {
     // No browser card and no browser shortcut: the browser has its own tab in the navigation bar.
     composeTestRule.onNodeWithTag("home_browser_card").assertDoesNotExist()
     composeTestRule.onNodeWithTag("home_browser_icon_button").assertDoesNotExist()
-    // The top bar is the mark on its own.
+    // The top bar is the lockup, mark and name together.
     composeTestRule.onNodeWithTag("loaders_brand_lockup").assertIsDisplayed()
     composeTestRule.onNodeWithTag("loaders_brand_mark").assertIsDisplayed()
     composeTestRule.onNodeWithTag("loaders_wordmark").assertDoesNotExist()
+    // The report button sits in the corner the browser shortcut used to, and opens the report
+    // screen the shake opens.
+    composeTestRule.onNodeWithTag("home_report_icon_button").assertIsDisplayed().performClick()
+    composeTestRule.waitForIdle()
+    assertEquals(1, reportOpenedCount)
     assertEquals(0, browserOpenedCount)
   }
 

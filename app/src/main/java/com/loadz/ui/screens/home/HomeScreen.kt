@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Download
@@ -116,6 +117,7 @@ fun HomeScreen(
   onNavigateToDownloads: () -> Unit,
   onNavigateToLibrary: () -> Unit,
   onNavigateToBrowser: () -> Unit = {},
+  onReport: () -> Unit = {},
   onSearchInBrowser: (String) -> Unit = {},
   onOpenUrlInBrowser: (String) -> Unit = {},
   onShowMessage: (String) -> Unit = {},
@@ -184,6 +186,7 @@ fun HomeScreen(
     onNavigateToDownloads = onNavigateToDownloads,
     onNavigateToLibrary = onNavigateToLibrary,
     onNavigateToBrowser = onNavigateToBrowser,
+    onReport = onReport,
     onSearchInBrowser = onSearchInBrowser,
     onOpenUrlInBrowser = onOpenUrlInBrowser,
     onSaveSharedLocalVideos = viewModel::saveSharedLocalVideos,
@@ -286,6 +289,7 @@ fun HomeScreenContent(
   onRetryTask: (String) -> Unit,
   onStartUpdate: () -> Unit = {},
   onNavigateToBrowser: () -> Unit = {},
+  onReport: () -> Unit = {},
   onSearchInBrowser: (String) -> Unit = {},
   onOpenUrlInBrowser: (String) -> Unit = {},
   onSaveSharedLocalVideos: () -> Unit = {},
@@ -316,10 +320,24 @@ fun HomeScreenContent(
     containerColor = MaterialTheme.colorScheme.background,
     topBar = {
       Column(modifier = Modifier.fillMaxWidth()) {
-        // The top bar is the brand lockup, mark and name together, and nothing else: no shortcut.
-        // The browser has its own tab in the navigation bar.
+        // The top bar is the brand lockup, mark and name together, and the report button in the
+        // corner the browser shortcut used to sit in. The browser has its own tab in the navigation
+        // bar, and a shake opens the same report screen as the button.
         CenterAlignedTopAppBar(
           title = { LoadersBrandLockup() },
+          actions = {
+            val reportLabel = stringResource(R.string.home_report_icon)
+            LoadersTooltipIconButton(
+              tooltipText = reportLabel,
+              onClick = onReport,
+              modifier = Modifier.testTag("home_report_icon_button"),
+            ) {
+              Icon(
+                imageVector = Icons.Outlined.BugReport,
+                contentDescription = reportLabel,
+              )
+            }
+          },
           colors = topBarColors,
           scrollBehavior = scrollBehavior,
         )

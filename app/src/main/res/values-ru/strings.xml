@@ -410,6 +410,7 @@
     <string name="home_browser_title">Браузер внутри приложения</string>
     <string name="home_browser_subtitle">Открывайте сайты и разбирайте медиа прямо здесь</string>
     <string name="home_browser_open">Открыть браузер</string>
+    <string name="home_report_icon">Сообщить о проблеме</string>
     <string name="browser_title">Браузер</string>
     <string name="browser_address_hint">Поиск или адрес сайта</string>
     <string name="browser_back_app">Назад в LOADERS</string>
