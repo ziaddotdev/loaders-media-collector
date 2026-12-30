@@ -125,52 +125,90 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleRelease --no-daemon --stacktrace
 
-      - name: Show what was built
+      # The build produces one APK per ABI. The in-app updater downloads the asset named exactly
+      # app-release.apk, so the arm64 build keeps that name; the emulator build is named so that
+      # nobody installs it on a phone by mistake.
+      - name: Collect the split APKs
         run: |
-          APK=app/build/outputs/apk/release/app-release.apk
-          echo "apk: $APK"
-          ls -l "$APK"
-          echo "bytes: $(stat -c %s "$APK")"
-          sha256sum "$APK"
+          set -euo pipefail
+          OUT=app/build/outputs/apk/release
+          ls -l "$OUT"
+          ARM=$(ls "$OUT"/*arm64-v8a*.apk 2>/dev/null | head -1)
+          X86=$(ls "$OUT"/*x86_64*.apk 2>/dev/null | head -1)
+          if [ -z "$ARM" ] || [ -z "$X86" ]; then
+            echo "Expected one arm64-v8a APK and one x86_64 APK in $OUT; found arm64='$ARM' x86_64='$X86'."
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$ARM" dist/app-release.apk
+          cp "$X86" dist/app-release-x86_64-emulator-only.apk
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
-          "$AAPT" dump badging "$APK" | grep -E "^package:|^application-label" || true
+          for f in dist/*.apk; do
+            echo "== $f"
+            ls -l "$f"
+            echo "bytes: $(stat -c %s "$f")"
+            sha256sum "$f"
+            "$AAPT" dump badging "$f" | grep -E "^package:|^application-label|^native-code" || true
+          done
 
       # A build that is not being published is usually a build someone wants to install and try.
-      # Keeping the APK on the run makes it downloadable without creating a release for it.
-      - name: Keep the built APK on the run
+      # Keeping the APKs on the run makes them downloadable without creating a release for them.
+      - name: Keep the built APKs on the run
         if: ${{ inputs.publish != true }}
         uses: actions/upload-artifact@v4
         with:
           name: app-release-${{ inputs.version }}
-          path: app/build/outputs/apk/release/app-release.apk
+          path: dist/*.apk
           if-no-files-found: error
 
-      - name: Verify it carries the published app's signing certificate
+      - name: Verify both carry the published app's signing certificate
         run: |
-          APK=app/build/outputs/apk/release/app-release.apk
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
-          "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
-          # apksigner prints "V2 Signer: certificate SHA-256 digest: <hex>". Take the hex that
-          # follows the last colon; an earlier version of this line took the middle field and
-          # compared the words "certificate SHA-256 digest" against the fingerprint.
-          DIGEST=$(grep -i "certificate SHA-256 digest" certs.txt | head -1 | sed 's/.*digest:[[:space:]]*//' | tr -d ' \r' | tr 'A-F' 'a-f')
-          echo "built certificate:    $DIGEST"
-          echo "published certificate: $RELEASE_CERT_SHA256"
-          if [ "$DIGEST" != "$RELEASE_CERT_SHA256" ]; then
-            echo "This APK is not signed with the certificate the published LOADERS uses. It could not update an installed copy, so it is not being released."
-            exit 1
-          fi
+          for APK in dist/*.apk; do
+            echo "== $APK"
+            "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
+            # apksigner prints "V2 Signer: certificate SHA-256 digest: <hex>". Take the hex that
+            # follows the last colon; an earlier version of this line took the middle field and
+            # compared the words "certificate SHA-256 digest" against the fingerprint.
+            DIGEST=$(grep -i "certificate SHA-256 digest" certs.txt | head -1 | sed 's/.*digest:[[:space:]]*//' | tr -d ' \r' | tr 'A-F' 'a-f')
+            echo "built certificate:    $DIGEST"
+            echo "published certificate: $RELEASE_CERT_SHA256"
+            if [ "$DIGEST" != "$RELEASE_CERT_SHA256" ]; then
+              echo "This APK is not signed with the certificate the published LOADERS uses. It could not update an installed copy, so it is not being released."
+              exit 1
+            fi
+          done
 
       - name: Publish the release
         if: ${{ inputs.publish == true }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
         run: |
-          gh release create "v${{ inputs.version }}" \
-            app/build/outputs/apk/release/app-release.apk \
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ]; then
+            CHANGES=$(git log --no-merges --pretty='- %s' "$PREV_TAG..HEAD")
+          else
+            CHANGES=$(git log --no-merges --pretty='- %s' -n 10 HEAD)
+          fi
+          {
+            echo "## LOADERS $VERSION"
+            echo ""
+            echo "| الملف | المعالج | لمين |"
+            echo "| --- | --- | --- |"
+            echo "| \`app-release.apk\` | arm64-v8a | كل التليفونات. ده الملف اللي التطبيق بيحدّث نفسه منه. |"
+            echo "| \`app-release-x86_64-emulator-only.apk\` | x86_64 | للمحاكي فقط. مش هيتثبت على تليفون. |"
+            echo ""
+            echo "### اللي اتغير"
+            echo ""
+            printf '%s\n' "$CHANGES"
+          } > release-notes.md
+          gh release create "v$VERSION" \
+            dist/app-release.apk \
+            dist/app-release-x86_64-emulator-only.apk \
             --target "$GITHUB_SHA" \
-            --title "LOADERS ${{ inputs.version }}" \
-            --generate-notes
+            --title "LOADERS $VERSION" \
+            --notes-file release-notes.md
 
       - name: Announce the release on Telegram (optional, only when announce is set)
         if: ${{ inputs.publish == true && inputs.announce == true && env.TG_TOKEN != '' }}

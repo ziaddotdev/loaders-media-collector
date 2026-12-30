@@ -18,13 +18,26 @@ android {
     applicationId = "com.ziadev.loaders"
     minSdk = 24
     targetSdk = 36
-    versionCode = 40
-    versionName = "2.3.1"
+    versionCode = 41
+    versionName = "2.3.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     ndk {
       abiFilters += listOf("arm64-v8a", "x86_64")
+    }
+  }
+
+  // One APK per ABI. The universal APK carried the engine libraries twice: arm64-v8a (~48 MB)
+  // and x86_64 (~51 MB). The x86_64 copy only runs on an emulator, so every phone was downloading
+  // 50 MB it could never use. The arm64 build is published as app-release.apk, the exact name the
+  // in-app updater looks for; the emulator build ships beside it with that in its own name.
+  splits {
+    abi {
+      isEnable = true
+      reset()
+      include("arm64-v8a", "x86_64")
+      isUniversalApk = false
     }
   }
 
@@ -75,6 +88,14 @@ android {
       useLegacyPackaging = true
     }
   }
+
+  // The app speaks English and Arabic. The other 114 locales in the APK are translations that came
+  // in with libraries (Compose, Media3, androidx) and are not part of this app's text. Dropping
+  // them is resource filtering alone: no code shrinking, no R8.
+  androidResources {
+    localeFilters += listOf("en", "ar")
+  }
+
   testOptions {
     unitTests {
       isIncludeAndroidResources = true

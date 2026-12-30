@@ -54,7 +54,8 @@ class AppUpdateChecker(
     }
   }
 
-  private fun parseRelease(body: String): AppRelease? {
+  /** Visible for tests: the asset pick is what decides which APK the app downloads. */
+  internal fun parseRelease(body: String): AppRelease? {
     val root = runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
     val tag = root.string("tag_name")?.takeIf { it.isNotBlank() } ?: return null
     val versionName = tag.removePrefix("v").removePrefix("V")
