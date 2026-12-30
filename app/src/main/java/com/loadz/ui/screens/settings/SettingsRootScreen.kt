@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -113,6 +114,16 @@ fun SettingsRootScreen(
           checked = verboseLogging,
           onChange = onSetVerboseLogging,
           modifier = Modifier.testTag("settings_advanced_verbose_logging"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        // Off means the accelerometer is never registered, so nothing listens for a shake.
+        SettingsSwitchRow(
+          titleRes = R.string.settings_advanced_shake_to_report,
+          supportingRes = R.string.settings_advanced_shake_to_report_desc,
+          leadingIcon = Icons.Outlined.Vibration,
+          checked = settings.shakeToReport,
+          onChange = viewModel::setShakeToReport,
+          modifier = Modifier.testTag("settings_shake_to_report"),
         )
       }
 

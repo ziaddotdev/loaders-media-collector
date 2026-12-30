@@ -1,5 +1,6 @@
 package com.loadz.ui.screens.support
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -39,6 +41,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,10 +51,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.loadz.BuildConfig
 import com.loadz.R
+import com.loadz.support.ReportScreenshot
 import com.loadz.ui.components.LoadersTopBar
 import com.loadz.ui.theme.LoadersTheme
 import com.loadz.ui.theme.accentContent
+import java.io.File
 
 @Composable
 fun SupportScreen(
@@ -58,6 +67,26 @@ fun SupportScreen(
   modifier: Modifier = Modifier,
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val context = LocalContext.current
+
+  val shareScreenshot: () -> Unit = {
+    val path = uiState.screenshotPath
+    if (path != null) {
+      val shared = ReportScreenshot.share(
+        context = context,
+        file = File(path),
+        subject = context.getString(
+          R.string.support_screenshot_share_subject,
+          BuildConfig.VERSION_NAME,
+          BuildConfig.VERSION_CODE,
+        ),
+        chooserTitle = context.getString(R.string.support_screenshot_share_chooser),
+      )
+      if (!shared) {
+        Toast.makeText(context, R.string.support_screenshot_share_failed, Toast.LENGTH_SHORT).show()
+      }
+    }
+  }
 
   SupportScreenContent(
     uiState = uiState,
@@ -66,6 +95,8 @@ fun SupportScreen(
     onSend = viewModel::send,
     onStartNewReport = viewModel::startNewReport,
     onNavigateBack = onNavigateBack,
+    onRemoveScreenshot = viewModel::removeScreenshot,
+    onShareScreenshot = shareScreenshot,
     modifier = modifier,
   )
 }
@@ -78,6 +109,8 @@ fun SupportScreenContent(
   onSend: () -> Unit,
   onStartNewReport: () -> Unit,
   onNavigateBack: () -> Unit,
+  onRemoveScreenshot: () -> Unit = {},
+  onShareScreenshot: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   Column(
@@ -106,6 +139,26 @@ fun SupportScreenContent(
     ) {
       item {
         WhatWillBeSentCard(uiState)
+      }
+
+      val screenshotPath = uiState.screenshotPath
+      if (screenshotPath != null) {
+        item {
+          AttachedScreenshotCard(
+            path = screenshotPath,
+            onShare = onShareScreenshot,
+            onRemove = onRemoveScreenshot,
+          )
+        }
+      } else if (uiState.screenshotCaptureFailed) {
+        item {
+          Text(
+            text = stringResource(R.string.support_screenshot_failed),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("support_screenshot_failed"),
+          )
+        }
       }
 
       if (uiState.sendState == SupportSendState.SENT) {
@@ -279,6 +332,9 @@ private fun WhatWillBeSentCard(uiState: SupportUiState) {
       } else {
         IntroLine(stringResource(R.string.support_intro_error, summary))
       }
+      if (uiState.screenshotPath != null) {
+        IntroLine(stringResource(R.string.support_intro_screenshot))
+      }
       val email = uiState.contactEmail.trim()
       if (email.isEmpty()) {
         IntroLine(stringResource(R.string.support_intro_email_none))
@@ -290,6 +346,64 @@ private fun WhatWillBeSentCard(uiState: SupportUiState) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+    }
+  }
+}
+
+@Composable
+private fun AttachedScreenshotCard(
+  path: String,
+  onShare: () -> Unit,
+  onRemove: () -> Unit,
+) {
+  Surface(
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.surfaceContainerLow,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+    modifier = Modifier
+      .fillMaxWidth()
+      .testTag("support_screenshot_card"),
+  ) {
+    Column(
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Text(
+        text = stringResource(R.string.support_screenshot_title),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+      )
+      AsyncImage(
+        model = File(path),
+        contentDescription = stringResource(R.string.support_screenshot_title),
+        contentScale = ContentScale.Crop,
+        alignment = Alignment.TopCenter,
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(220.dp)
+          .clip(MaterialTheme.shapes.medium)
+          .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+          .testTag("support_screenshot_image"),
+      )
+      Text(
+        text = stringResource(R.string.support_screenshot_desc),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(
+          onClick = onShare,
+          modifier = Modifier.testTag("support_screenshot_share"),
+        ) {
+          Text(stringResource(R.string.support_screenshot_share))
+        }
+        TextButton(
+          onClick = onRemove,
+          modifier = Modifier.testTag("support_screenshot_remove"),
+        ) {
+          Text(stringResource(R.string.support_screenshot_remove))
+        }
+      }
     }
   }
 }

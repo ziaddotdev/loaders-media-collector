@@ -260,6 +260,10 @@ class SettingsViewModel(
     settingsDataStore.setNotificationsEnabled(enabled)
   }
 
+  fun setShakeToReport(enabled: Boolean) = viewModelScope.launch {
+    settingsDataStore.setShakeToReport(enabled)
+  }
+
   fun setFastShareDownload(enabled: Boolean) = viewModelScope.launch {
     settingsDataStore.setFastShareDownload(enabled)
   }

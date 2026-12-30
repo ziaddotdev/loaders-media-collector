@@ -8,6 +8,7 @@ import com.loadz.BuildConfig
 import com.loadz.data.repository.DownloadRepository
 import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.technicalErrorMessage
+import com.loadz.support.ReportScreenshot
 import com.loadz.support.SupportFormClient
 import com.loadz.support.SupportReportBuilder
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,10 @@ data class SupportUiState(
   val errorCodeName: String? = null,
   val errorHttpStatus: Int? = null,
   val sendState: SupportSendState = SupportSendState.EDITING,
+  /** The screen the phone was on when it was shaken, attached to this report. */
+  val screenshotPath: String? = null,
+  /** A shake opened this screen but the screenshot could not be taken. */
+  val screenshotCaptureFailed: Boolean = false,
 ) {
   val errorSummary: String?
     get() = SupportReportBuilder.errorSummary(errorCodeName, errorHttpStatus)
@@ -44,6 +49,8 @@ data class SupportUiState(
 class SupportViewModel(
   private val downloadRepository: DownloadRepository,
   private val formClient: SupportFormClient,
+  screenshotPath: String? = null,
+  screenshotCaptureFailed: Boolean = false,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(
@@ -58,6 +65,8 @@ class SupportViewModel(
         androidRelease = Build.VERSION.RELEASE,
         sdkInt = Build.VERSION.SDK_INT,
       ),
+      screenshotPath = screenshotPath?.takeIf { path -> java.io.File(path).isFile },
+      screenshotCaptureFailed = screenshotCaptureFailed,
     ),
   )
   val uiState: StateFlow<SupportUiState> = _uiState.asStateFlow()
@@ -139,13 +148,23 @@ class SupportViewModel(
     }
   }
 
+  /** Drops the attached screenshot: the file is deleted, so nothing is left to share. */
+  fun removeScreenshot() {
+    val path = _uiState.value.screenshotPath
+    ReportScreenshot.delete(path)
+    _uiState.update { it.copy(screenshotPath = null, screenshotCaptureFailed = false) }
+  }
+
   fun startNewReport() {
+    ReportScreenshot.delete(_uiState.value.screenshotPath)
     _uiState.update {
       it.copy(
         description = "",
         contactEmail = "",
         emailInvalid = false,
         sendState = SupportSendState.EDITING,
+        screenshotPath = null,
+        screenshotCaptureFailed = false,
       )
     }
   }
@@ -160,12 +179,16 @@ class SupportViewModel(
   class Factory(
     private val downloadRepository: DownloadRepository,
     private val formClient: SupportFormClient,
+    private val screenshotPath: String? = null,
+    private val screenshotCaptureFailed: Boolean = false,
   ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
       return SupportViewModel(
         downloadRepository = downloadRepository,
         formClient = formClient,
+        screenshotPath = screenshotPath,
+        screenshotCaptureFailed = screenshotCaptureFailed,
       ) as T
     }
   }
