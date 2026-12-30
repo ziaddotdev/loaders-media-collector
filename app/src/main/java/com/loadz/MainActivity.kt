@@ -53,6 +53,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -80,6 +81,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -94,7 +98,10 @@ import com.loadz.browser.ui.BrowserHistoryScreen
 import com.loadz.browser.ui.BrowserScreen
 import com.loadz.browser.ui.BrowserViewModel
 import com.loadz.core.AppLinkParser
+import com.loadz.core.findActivity
 import com.loadz.core.IncomingNavigationTarget
+import com.loadz.support.ReportScreenshot
+import com.loadz.support.ShakeToReportController
 import com.loadz.core.LocalizedAppWrapper
 import com.loadz.domain.model.AppSettings
 import com.loadz.domain.model.ThemeMode
@@ -139,6 +146,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import com.loadz.ui.components.RockyEngineWordmark
 import kotlinx.coroutines.delay
 
@@ -238,6 +246,7 @@ class MainActivity : ComponentActivity() {
               openDownloadsRequested = openDownloads,
               onOpenDownloadsConsumed = { pendingOpenDownloads.value = false },
               reduceMotion = reduceMotion,
+              shakeToReport = settings.shakeToReport,
             )
 
             if (isAppReady && !settings.appLicenseAccepted) {
@@ -360,12 +369,51 @@ fun LoadersAppShell(
   openDownloadsRequested: Boolean,
   onOpenDownloadsConsumed: () -> Unit,
   reduceMotion: Boolean = rememberReduceMotion(),
+  shakeToReport: Boolean = true,
 ) {
   val navController = rememberNavController()
   val backStackEntry by navController.currentBackStackEntryAsState()
   val currentDest = backStackEntry?.destination
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
+
+  // Shake to report. The accelerometer is registered only while the feature is on, the app is in
+  // the foreground, and the report screen is not already open, so nothing listens for a shake
+  // anywhere else. The screenshot is copied before navigating: the screen that was showing is the
+  // one worth reporting, not the report screen itself.
+  val shakeContext = LocalContext.current
+  val shakeActivity = remember(shakeContext) { shakeContext.findActivity() }
+  val onReportScreen = currentDest?.hasRoute(LoadersRoute.Support::class) == true
+  var pendingScreenshotPath by remember { mutableStateOf<String?>(null) }
+  var screenshotFailed by remember { mutableStateOf(false) }
+  val shakeLifecycleOwner = LocalLifecycleOwner.current
+
+  DisposableEffect(shakeToReport, onReportScreen, shakeActivity, shakeLifecycleOwner) {
+    val activity = shakeActivity
+    if (!shakeToReport || onReportScreen || activity == null) {
+      return@DisposableEffect onDispose { }
+    }
+    val controller = ShakeToReportController(shakeContext.applicationContext) {
+      scope.launch {
+        val file = ReportScreenshot.capture(activity)
+        pendingScreenshotPath = file?.absolutePath
+        screenshotFailed = file == null
+        navController.navigate(LoadersRoute.Support) { launchSingleTop = true }
+      }
+    }
+    val observer = LifecycleEventObserver { _, event ->
+      when (event) {
+        Lifecycle.Event.ON_RESUME -> controller.start()
+        Lifecycle.Event.ON_PAUSE -> controller.stop()
+        else -> Unit
+      }
+    }
+    shakeLifecycleOwner.lifecycle.addObserver(observer)
+    onDispose {
+      shakeLifecycleOwner.lifecycle.removeObserver(observer)
+      controller.stop()
+    }
+  }
 
   val homeViewModel: HomeViewModel = viewModel(
     factory = HomeViewModel.Factory(
@@ -954,12 +1002,21 @@ fun LoadersAppShell(
           }
 
           composable<LoadersRoute.Support> {
+            val screenshotForThisReport = pendingScreenshotPath
             val vm: SupportViewModel = viewModel(
               factory = SupportViewModel.Factory(
                 downloadRepository = container.downloadRepository,
                 formClient = container.supportFormClient,
+                screenshotPath = screenshotForThisReport,
+                screenshotCaptureFailed = screenshotFailed,
               ),
             )
+            // The screenshot belongs to the report it was captured for, so the next shake starts
+            // clean instead of attaching this one again.
+            LaunchedEffect(Unit) {
+              pendingScreenshotPath = null
+              screenshotFailed = false
+            }
             SupportScreen(
               viewModel = vm,
               onNavigateBack = { navController.popBackStack() },
