@@ -25,6 +25,9 @@ class DownloadRepository(private val dao: DownloadTaskDao) {
 
   suspend fun getTask(id: String): DownloadTaskRecord? = dao.getTaskById(id)?.toDomain()
 
+  /** How many downloads are still working, without reading the rows to find out. */
+  suspend fun activeTaskCount(): Int = dao.countActiveTasks()
+
   suspend fun getTasksByPlaylistId(playlistId: String): List<DownloadTaskRecord> =
     dao.getTasksByPlaylistId(playlistId).map { it.toDomain() }
 

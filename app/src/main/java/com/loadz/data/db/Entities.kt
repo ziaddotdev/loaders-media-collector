@@ -8,7 +8,16 @@ import com.loadz.domain.model.ComponentUpdateStatus
 import com.loadz.domain.model.ComponentUpdateStrategy
 import com.loadz.domain.model.DownloadStatus
 
-@Entity(tableName = "download_tasks")
+@Entity(
+  tableName = "download_tasks",
+  // Every screen asks the table two questions: "what is still running" and "newest first". Without
+  // these, each of those is a full scan of every row ever downloaded.
+  indices = [
+    Index(value = ["status"]),
+    Index(value = ["createdAt"]),
+    Index(value = ["playlistId"]),
+  ],
+)
 data class DownloadTaskEntity(
   @PrimaryKey val id: String,
   val sourceUrl: String,

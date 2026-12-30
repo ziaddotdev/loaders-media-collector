@@ -22,6 +22,15 @@ interface DownloadTaskDao {
   @Query("SELECT * FROM download_tasks")
   suspend fun getAllTasksOnce(): List<DownloadTaskEntity>
 
+  /**
+   * The one question most callers had: is anything still running? They answered it by reading every
+   * row and filtering in memory, twelve times over. This asks the database instead.
+   */
+  @Query(
+    "SELECT COUNT(*) FROM download_tasks WHERE status IN ('QUEUED', 'EXTRACTING', 'READY', 'DOWNLOADING', 'MERGING', 'VERIFYING', 'RETRY_WAITING')",
+  )
+  suspend fun countActiveTasks(): Int
+
   @Query("SELECT * FROM download_tasks WHERE playlistId = :playlistId ORDER BY playlistIndex ASC, createdAt ASC")
   suspend fun getTasksByPlaylistId(playlistId: String): List<DownloadTaskEntity>
 

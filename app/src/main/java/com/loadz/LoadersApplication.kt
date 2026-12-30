@@ -54,7 +54,7 @@ class LoadersApplication : Application(), Configuration.Provider {
           wifiOnly = settings.wifiOnlyUpdates,
         )
         if (settings.autoCheckUpdates && (!settings.wifiOnlyUpdates || container.networkMonitor.isUnmeteredWifi())) {
-          val hasActiveDownloads = container.downloadRepository.allTasks.first().any { it.status.isActiveWork }
+          val hasActiveDownloads = container.downloadRepository.activeTaskCount() > 0
           if (!hasActiveDownloads) {
             container.componentUpdateManager.syncNeededUpdates()
           }

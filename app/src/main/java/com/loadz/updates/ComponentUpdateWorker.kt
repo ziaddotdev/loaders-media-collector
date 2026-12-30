@@ -24,7 +24,7 @@ class ComponentUpdateWorker(
     if (settings.wifiOnlyUpdates && !app.container.networkMonitor.isUnmeteredWifi()) {
       return Result.retry()
     }
-    val hasActiveDownloads = app.container.downloadRepository.allTasks.first().any { it.status.isActiveWork }
+    val hasActiveDownloads = app.container.downloadRepository.activeTaskCount() > 0
     if (hasActiveDownloads) {
       return Result.retry()
     }

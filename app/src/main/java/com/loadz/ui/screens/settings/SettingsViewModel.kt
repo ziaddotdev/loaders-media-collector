@@ -352,7 +352,7 @@ class SettingsViewModel(
   }
 
   private fun applyAvailableUpdate() = viewModelScope.launch {
-    val hasActive = downloadRepository.allTasks.first().any { it.status.isActiveWork }
+    val hasActive = downloadRepository.activeTaskCount() > 0
     if (hasActive) {
       messageState.value = appContext.getString(R.string.update_blocked_active_download)
       return@launch
@@ -373,7 +373,7 @@ class SettingsViewModel(
   }
 
   fun confirmRollbackLastUpdate() = viewModelScope.launch {
-    val hasActive = downloadRepository.allTasks.first().any { it.status.isActiveWork }
+    val hasActive = downloadRepository.activeTaskCount() > 0
     if (hasActive) {
       messageState.value = appContext.getString(R.string.update_blocked_active_download)
       return@launch

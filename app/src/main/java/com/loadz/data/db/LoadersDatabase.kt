@@ -41,7 +41,7 @@ class LoadersTypeConverters {
     BrowserHistoryEntity::class,
     BrowserBookmarkEntity::class,
   ],
-  version = 7,
+  version = 8,
   exportSchema = false,
 )
 @TypeConverters(LoadersTypeConverters::class)
@@ -126,6 +126,14 @@ abstract class LoadersDatabase : RoomDatabase() {
       }
     }
 
+    val MIGRATION_7_8 = object : Migration(7, 8) {
+      override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_download_tasks_status` ON `download_tasks` (`status`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_download_tasks_createdAt` ON `download_tasks` (`createdAt`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_download_tasks_playlistId` ON `download_tasks` (`playlistId`)")
+      }
+    }
+
     @Volatile private var instance: LoadersDatabase? = null
 
     fun getInstance(context: Context): LoadersDatabase {
@@ -142,6 +150,7 @@ abstract class LoadersDatabase : RoomDatabase() {
             MIGRATION_4_5,
             MIGRATION_5_6,
             MIGRATION_6_7,
+            MIGRATION_7_8,
           )
           .build()
           .also { instance = it }

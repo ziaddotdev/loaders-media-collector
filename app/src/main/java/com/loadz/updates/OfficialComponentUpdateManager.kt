@@ -93,7 +93,7 @@ class OfficialComponentUpdateManager(
   }
 
   private suspend fun runUpdateLocked(componentId: String): Result<Unit> {
-    val activeDownloads = downloadRepository.allTasks.first().any { it.status.isActiveWork }
+    val activeDownloads = downloadRepository.activeTaskCount() > 0
     if (activeDownloads) {
       return Result.failure(IllegalStateException("Active downloads in progress"))
     }
@@ -433,7 +433,7 @@ class OfficialComponentUpdateManager(
   }
 
   private suspend fun downloadUpdateLocked(componentId: String): Result<Unit> {
-    val activeDownloads = downloadRepository.allTasks.first().any { it.status.isActiveWork }
+    val activeDownloads = downloadRepository.activeTaskCount() > 0
     if (activeDownloads) {
       return Result.failure(IllegalStateException("Active downloads in progress"))
     }
@@ -965,7 +965,7 @@ class OfficialComponentUpdateManager(
 
   override suspend fun syncNeededUpdates(): Result<Int> = withContext(Dispatchers.IO) {
     updateMutex.withLock {
-      val hasActive = downloadRepository.allTasks.first().any { it.status.isActiveWork }
+      val hasActive = downloadRepository.activeTaskCount() > 0
       if (hasActive) {
         return@withLock Result.failure(IllegalStateException("Active downloads in progress"))
       }
@@ -1081,7 +1081,7 @@ class OfficialComponentUpdateManager(
    * cannot help it.
    */
   private suspend fun restoreBundledEngineLocked(): Result<String> {
-    val hasActiveDownloads = downloadRepository.allTasks.first().any { it.status.isActiveWork }
+    val hasActiveDownloads = downloadRepository.activeTaskCount() > 0
     if (hasActiveDownloads) {
       return Result.failure(IllegalStateException("Active downloads in progress"))
     }

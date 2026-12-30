@@ -95,7 +95,7 @@ class ComponentsViewModel(
   fun updateAllNeeded() {
     if (checkingState.value || syncingAllState.value) return
     viewModelScope.launch {
-      val hasActive = downloadRepository.allTasks.first().any { it.status.isActiveWork }
+      val hasActive = downloadRepository.activeTaskCount() > 0
       if (hasActive) {
         messageState.value = appContext.getString(R.string.update_blocked_active_download)
         return@launch
@@ -114,7 +114,7 @@ class ComponentsViewModel(
 
   fun updateComponent(componentId: String) {
     viewModelScope.launch {
-      val hasActive = downloadRepository.allTasks.first().any { it.status.isActiveWork }
+      val hasActive = downloadRepository.activeTaskCount() > 0
       if (hasActive) {
         messageState.value = appContext.getString(R.string.update_blocked_active_download)
         return@launch
@@ -148,7 +148,7 @@ class ComponentsViewModel(
 
   fun rollbackComponent(componentId: String) {
     viewModelScope.launch {
-      val hasActive = downloadRepository.allTasks.first().any { it.status.isActiveWork }
+      val hasActive = downloadRepository.activeTaskCount() > 0
       if (hasActive) {
         messageState.value = appContext.getString(R.string.update_blocked_active_download)
         return@launch
