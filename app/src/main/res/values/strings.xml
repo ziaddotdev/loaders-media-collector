@@ -210,6 +210,11 @@
     <string name="settings_notifications_desc">Show background progress and quick controls</string>
     <string name="settings_cleanup_temp">Clean temporary files after success</string>
     <string name="settings_cleanup_temp_desc">Remove intermediate audio/video fragments after verification</string>
+    <string name="settings_storage_title">Storage</string>
+    <string name="settings_storage_measuring">Measuring…</string>
+    <string name="settings_storage_summary">App data %1$s · Cache %2$s · Engine %3$s</string>
+    <string name="settings_storage_clear">Clear temporary</string>
+    <string name="settings_storage_cleared">Freed %1$s</string>
 
     <string name="settings_section_engines">Updates</string>
     <string name="settings_check_updates_now">Check for updates</string>

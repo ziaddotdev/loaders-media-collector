@@ -8,7 +8,10 @@ import com.loadz.R
 import com.loadz.browser.domain.BrowserRepository
 import com.loadz.browser.engine.BrowserWebViewFactory
 import com.loadz.core.AppError
+import com.loadz.core.StorageUsage
+import com.loadz.core.StorageUsageReader
 import com.loadz.core.ErrorCode
+import com.loadz.core.AndroidFormatters
 import com.loadz.core.localizedMessage
 import com.loadz.core.userMessage
 import com.loadz.data.repository.DownloadRepository
@@ -16,6 +19,7 @@ import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.engine.DownloadEngine
 import com.loadz.domain.media.MediaMerger
 import com.loadz.domain.model.AppSettings
+import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.FastShareCap
 import com.loadz.domain.model.AudioBitratePreset
 import com.loadz.domain.model.AudioOutputFormat
@@ -70,6 +74,8 @@ data class SettingsUiState(
   val actionMessage: String? = null,
   val isRestoringBundledEngine: Boolean = false,
   val supportedAudioFormats: Set<AudioOutputFormat> = setOf(AudioOutputFormat.MP3, AudioOutputFormat.M4A),
+  /** What the app is using on the device; null until it has been measured once. */
+  val storageUsage: StorageUsage? = null,
 )
 
 private const val STALE_ATTEMPT_MS = 10 * 60_000L
@@ -82,11 +88,13 @@ class SettingsViewModel(
   private val downloadEngine: DownloadEngine,
   private val mediaMerger: MediaMerger? = null,
   private val browserRepository: BrowserRepository? = null,
+  private val storageUsageReader: StorageUsageReader = StorageUsageReader(appContext),
 ) : ViewModel() {
 
   private val checkingState = MutableStateFlow(false)
   private val updatingState = MutableStateFlow(false)
   private val restoringEngineState = MutableStateFlow(false)
+  private val storageUsageState = MutableStateFlow<StorageUsage?>(null)
   private val messageState = MutableStateFlow<String?>(null)
   private val supportedAudioFormatsState = MutableStateFlow(
     setOf(AudioOutputFormat.MP3, AudioOutputFormat.M4A),
@@ -102,6 +110,7 @@ class SettingsViewModel(
     updateManager.updateProgress,
     supportedAudioFormatsState,
     restoringEngineState,
+    storageUsageState,
   ) { values ->
     val settings = values[0] as AppSettings
     @Suppress("UNCHECKED_CAST")
@@ -114,6 +123,7 @@ class SettingsViewModel(
     @Suppress("UNCHECKED_CAST")
     val supportedAudioFormats = values[7] as Set<AudioOutputFormat>
     val isRestoringEngine = values[8] as Boolean
+    val storageUsage = values[9] as StorageUsage?
 
     val ytDlp = components.firstOrNull { it.componentId == OfficialComponentUpdateManager.ID_YT_DLP }
     val hasVerifiedAvailable = ytDlp != null &&
@@ -150,6 +160,7 @@ class SettingsViewModel(
       actionMessage = msg,
       isRestoringBundledEngine = isRestoringEngine,
       supportedAudioFormats = supportedAudioFormats,
+      storageUsage = storageUsage,
     )
   }.stateIn(
     scope = viewModelScope,
@@ -168,6 +179,31 @@ class SettingsViewModel(
             .getOrDefault(setOf(AudioOutputFormat.MP3, AudioOutputFormat.M4A))
         }
       }
+    }
+  }
+
+  /** Measures the app's storage once, when the settings screen that shows it opens. */
+  fun refreshStorageUsage() {
+    viewModelScope.launch {
+      storageUsageState.value = runCatching { storageUsageReader.read() }.getOrNull()
+    }
+  }
+
+  /** Clears the temporary files no task is using, then re-measures so the line tells the truth. */
+  fun clearTemporaryFiles() {
+    viewModelScope.launch {
+      val keep = runCatching {
+        downloadRepository.allTasks.first()
+          .filter { it.status.isActiveWork || it.status == DownloadStatus.PAUSED }
+          .map { it.id }
+          .toSet()
+      }.getOrDefault(emptySet())
+      val freed = runCatching { storageUsageReader.clearTemporary(keep) }.getOrDefault(0L)
+      storageUsageState.value = runCatching { storageUsageReader.read() }.getOrNull()
+      messageState.value = appContext.getString(
+        R.string.settings_storage_cleared,
+        AndroidFormatters.formatBytes(appContext, freed),
+      )
     }
   }
 

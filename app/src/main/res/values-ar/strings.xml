@@ -219,6 +219,11 @@
     <string name="settings_notifications_desc">عرض التقدم في الخلفية وأزرار التحكم السريعة</string>
     <string name="settings_cleanup_temp">تنظيف الملفات المؤقتة بعد النجاح</string>
     <string name="settings_cleanup_temp_desc">حذف أجزاء الفيديو والصوت الوسيطة بعد التحقق من الملف النهائي</string>
+    <string name="settings_storage_title">التخزين</string>
+    <string name="settings_storage_measuring">بيتحسب…</string>
+    <string name="settings_storage_summary">بيانات التطبيق %1$s · الكاش %2$s · المحرك %3$s</string>
+    <string name="settings_storage_clear">امسح المؤقت</string>
+    <string name="settings_storage_cleared">اتمسح %1$s</string>
 
     <string name="settings_section_engines">التحديثات</string>
     <string name="settings_check_updates_now">التحقق من التحديثات</string>

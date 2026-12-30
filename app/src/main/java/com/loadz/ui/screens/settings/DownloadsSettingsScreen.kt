@@ -26,6 +26,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +45,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadz.R
+import com.loadz.core.AndroidFormatters
+import com.loadz.core.StorageUsage
 import com.loadz.domain.model.AudioBitratePreset
 import com.loadz.domain.model.AudioOutputFormat
 import com.loadz.domain.model.AudioSampleRate
@@ -86,6 +89,10 @@ fun DownloadsSettingsScreen(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
+
+  // The sizes are measured when the screen opens, not kept warm: a walk over the app's folders is
+  // cheap once, and a stale number would be worse than none.
+  LaunchedEffect(Unit) { viewModel.refreshStorageUsage() }
 
   LaunchedEffect(uiState.actionMessage) {
     uiState.actionMessage?.let {
@@ -133,6 +140,7 @@ fun DownloadsSettingsScreen(
     },
     onNavigateBack = onNavigateBack,
     onChooseCustomFolder = { safPicker.launch(null) },
+    onClearTempFiles = { viewModel.clearTemporaryFiles() },
     modifier = modifier,
   )
 }
@@ -143,10 +151,12 @@ fun DownloadsSettingsContent(
   actions: DownloadsSettingsActions,
   onNavigateBack: () -> Unit,
   onChooseCustomFolder: () -> Unit = {},
+  onClearTempFiles: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val settings = uiState.settings
   val haptics = LocalHapticFeedback.current
+  val context = LocalContext.current
   var showFolderSheet by remember { mutableStateOf(false) }
   var showBitrateSheet by remember { mutableStateOf(false) }
 
@@ -393,6 +403,15 @@ fun DownloadsSettingsContent(
             actions.setCleanupTempFiles(it)
           },
         )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        StorageUsageRow(
+          usage = uiState.storageUsage,
+          onClear = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClearTempFiles()
+          },
+          modifier = Modifier.testTag("settings_storage_row"),
+        )
       }
     }
   }
@@ -424,4 +443,42 @@ fun DownloadsSettingsContent(
       onDismiss = { showBitrateSheet = false },
     )
   }
+}
+
+
+/** What the app is using, with the one button that can give part of it back. */
+@Composable
+private fun StorageUsageRow(
+  usage: StorageUsage?,
+  onClear: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val context = LocalContext.current
+  ListItem(
+    modifier = modifier,
+    leadingContent = { Icon(Icons.Outlined.Folder, contentDescription = null) },
+    headlineContent = { Text(stringResource(R.string.settings_storage_title)) },
+    supportingContent = {
+      Text(
+        if (usage == null) {
+          stringResource(R.string.settings_storage_measuring)
+        } else {
+          stringResource(
+            R.string.settings_storage_summary,
+            AndroidFormatters.formatBytes(context, usage.appDataBytes),
+            AndroidFormatters.formatBytes(context, usage.cacheBytes),
+            AndroidFormatters.formatBytes(context, usage.engineBytes),
+          )
+        },
+      )
+    },
+    trailingContent = {
+      TextButton(
+        onClick = onClear,
+        enabled = (usage?.temporaryBytes ?: 0L) > 0L,
+      ) {
+        Text(stringResource(R.string.settings_storage_clear))
+      }
+    },
+  )
 }
