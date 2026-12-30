@@ -113,6 +113,7 @@ fun UpdatesSettingsScreen(
     },
     onNavigateBack = onNavigateBack,
     onShowMessage = onShowMessage,
+    onNavigateToComponents = onNavigateToComponents,
     modifier = modifier,
   )
 }
@@ -124,6 +125,7 @@ fun UpdatesSettingsContent(
   actions: UpdatesSettingsActions,
   onNavigateBack: () -> Unit,
   onShowMessage: (String) -> Unit = {},
+  onNavigateToComponents: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val settings = uiState.settings
