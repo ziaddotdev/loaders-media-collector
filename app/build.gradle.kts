@@ -18,8 +18,8 @@ android {
     applicationId = "com.ziadev.loaders"
     minSdk = 24
     targetSdk = 36
-    versionCode = 52
-    versionName = "2.3.13"
+    versionCode = 53
+    versionName = "2.3.14"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -60,8 +60,11 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
-      isShrinkResources = false
+      // R8 with shrinking and resource shrinking. -dontobfuscate in proguard-rules.pro keeps every
+      // class, method and field name as written, so a stack trace or a reflection lookup reads the
+      // same as the source.
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.

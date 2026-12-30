@@ -1,5 +1,10 @@
 # Production R8 / ProGuard rules for LOADERS
 
+# No name changes, ever: class, method and field names stay exactly as written, so a stack
+# trace, a reflection lookup or a serialized field name means the same thing in a shrunk
+# build as in the source. Shrinking and optimisation stay on.
+-dontobfuscate
+
 # Keep line numbers and class/method names for readable diagnostics stack traces without blocking shrinking
 -keepnames class com.loadz.**
 -keepattributes SourceFile,LineNumberTable
