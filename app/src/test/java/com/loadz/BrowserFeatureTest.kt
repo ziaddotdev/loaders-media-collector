@@ -379,6 +379,7 @@ class BrowserFeatureTest {
     composeTestRule.onNodeWithTag("home_browser_card").assertDoesNotExist()
     composeTestRule.onNodeWithTag("home_browser_icon_button").assertDoesNotExist()
     // The top bar is the mark on its own.
+    composeTestRule.onNodeWithTag("loaders_brand_lockup").assertIsDisplayed()
     composeTestRule.onNodeWithTag("loaders_brand_mark").assertIsDisplayed()
     composeTestRule.onNodeWithTag("loaders_wordmark").assertDoesNotExist()
     assertEquals(0, browserOpenedCount)

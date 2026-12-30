@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">LOADERS</string>
     <string name="brand_wordmark">LOADERS</string>
+    <string name="brand_lockup_name" translatable="false">LOADERS</string>
     <string name="brand_tagline">Media Collector</string>
     <string name="splash_byline">Rocky Engine</string>
     <string name="settings_section_rocky_engine">Rocky Engine</string>

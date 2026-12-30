@@ -33,6 +33,34 @@ import com.loadz.ui.theme.accentContent
  * The LOADERS mark on its own, no name beside it: what the top bar of the home screen shows.
  * The app name stays as the content description so the mark is still announced.
  */
+/**
+ * The LOADERS lockup: the mark with the name beside it, centred as one piece. The name stays
+ * LOADERS in every language, the way a brand name does.
+ */
+@Composable
+fun LoadersBrandLockup(
+  modifier: Modifier = Modifier,
+  markSize: Dp = 28.dp,
+) {
+  Row(
+    modifier = modifier.testTag("loaders_brand_lockup"),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    LoadersBrandMark(size = markSize)
+    Text(
+      text = stringResource(R.string.brand_lockup_name),
+      fontFamily = BrandDisplayFont,
+      fontWeight = FontWeight.Bold,
+      fontSize = 20.sp,
+      letterSpacing = 1.2.sp,
+      color = MaterialTheme.colorScheme.onSurface,
+      maxLines = 1,
+      softWrap = false,
+    )
+  }
+}
+
 @Composable
 fun LoadersBrandMark(
   modifier: Modifier = Modifier,
