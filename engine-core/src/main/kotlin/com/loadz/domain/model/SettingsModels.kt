@@ -127,5 +127,11 @@ data class AppSettings(
   val autoDownloadSubtitles: Boolean = true,
   val subtitleMode: SubtitleMode = SubtitleMode.SIDE_CAR,
   val appLicenseAccepted: Boolean = false,
+  /** HTTP/SOCKS proxy every engine request goes through, or null when the user has not set one. */
+  val proxyUrl: String? = null,
+  /** Download speed ceiling in KB/s. Zero means no ceiling, which is the default. */
+  val speedLimitKbps: Int = 0,
+  /** Seconds to wait before two downloads from the same site run back to back. Zero means no wait. */
+  val delayBetweenDownloadsSeconds: Int = 0,
   val browser: BrowserSettings = BrowserSettings(),
 )

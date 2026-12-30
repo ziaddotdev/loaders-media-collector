@@ -61,6 +61,37 @@ fun SettingsNavRow(
   )
 }
 
+/**
+ * A setting that opens a dialog and shows its current value on the right, so the screen says what
+ * is in force without opening anything.
+ */
+@Composable
+fun SettingsValueRow(
+  icon: ImageVector,
+  label: String,
+  value: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  supportingText: String? = null,
+) {
+  ListItem(
+    headlineContent = { Text(label) },
+    supportingContent = supportingText?.let { text -> { Text(text) } },
+    leadingContent = { Icon(icon, contentDescription = null) },
+    trailingContent = {
+      Text(
+        text = value,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    },
+    colors = transparentSettingsListItemColors(),
+    modifier = modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick),
+  )
+}
+
 @Composable
 fun SettingsSwitchRow(
   titleRes: Int,

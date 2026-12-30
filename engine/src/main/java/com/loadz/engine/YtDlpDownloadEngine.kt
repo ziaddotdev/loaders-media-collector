@@ -31,6 +31,8 @@ import com.loadz.engine.process.ProcessRunner
 import com.loadz.engine.process.YtDlpOutput
 import com.loadz.engine.process.YtDlpProcess
 import com.loadz.engine.process.YtDlpProgress
+import com.loadz.engine.network.EngineNetworkPolicyProvider
+import com.loadz.engine.network.withNetworkPolicy
 import com.loadz.engine.process.YtDlpRequest
 import com.loadz.engine.routing.PlatformRouter
 import com.yausername.ffmpeg.FFmpeg
@@ -81,6 +83,11 @@ class YtDlpDownloadEngine(
    * stays as the fallback there.
    */
   private val networkMonitor: NetworkMonitor? = null,
+  /**
+   * The proxy and speed ceiling the user set in Advanced settings. Read per request, so a change
+   * lands on the next download without restarting the app.
+   */
+  private val networkPolicy: EngineNetworkPolicyProvider = EngineNetworkPolicyProvider.Off,
 ) : DownloadEngine {
 
 
@@ -858,6 +865,7 @@ class YtDlpDownloadEngine(
     val outputTemplate = File(tempDir, "$TEMP_BASE_NAME.%(ext)s").absolutePath
     val subtitleRequest = YtDlpRequest(request.sourceUrl).apply {
       attachBrowserCookies(request.sourceUrl)
+      withNetworkPolicy(networkPolicy.current(), download = false)
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
       addOption("--skip-download")
       addOption("--no-playlist")
@@ -1073,6 +1081,7 @@ class YtDlpDownloadEngine(
   ): YtDlpRequest {
     return YtDlpRequest(request.sourceUrl).apply {
       attachBrowserCookies(request.sourceUrl)
+      withNetworkPolicy(networkPolicy.current(), download = true)
       addOption("-f", formatSelector)
       addOption("-o", outputTemplate)
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
@@ -1136,6 +1145,7 @@ class YtDlpDownloadEngine(
   fun buildExtractRequest(url: String, useFallbackYoutubeClients: Boolean): YtDlpRequest {
     return YtDlpRequest(url).apply {
       attachBrowserCookies(url)
+      withNetworkPolicy(networkPolicy.current(), download = false)
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
       addOption("--no-playlist")
       addOption("--socket-timeout", "25")
@@ -1151,6 +1161,7 @@ class YtDlpDownloadEngine(
   private fun buildPlaylistExtractRequest(url: String, useFallbackYoutubeClients: Boolean): YtDlpRequest {
     return YtDlpRequest(url).apply {
       attachBrowserCookies(url)
+      withNetworkPolicy(networkPolicy.current(), download = false)
       addOption("--cache-dir", ytDlpCacheDir().absolutePath)
       addOption("--flat-playlist")
       addOption("--dump-single-json")

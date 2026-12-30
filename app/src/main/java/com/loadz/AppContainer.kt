@@ -20,6 +20,7 @@ import com.loadz.core.Redactor
 import com.loadz.data.db.LoadersDatabase
 import com.loadz.data.repository.ComponentRepository
 import com.loadz.data.repository.DownloadRepository
+import com.loadz.data.settings.LiveEngineNetworkPolicy
 import com.loadz.data.settings.SettingsDataStore
 import com.loadz.domain.engine.DownloadEngine
 import com.loadz.domain.media.MediaMerger
@@ -96,6 +97,9 @@ class AppContainer(context: Context) {
   val appUpdateStore = AppUpdateStore(appContext)
 
   private val ytDlpRestorer = BundledYtDlpRestorer(appContext, diagnosticsLog)
+  /** Proxy and speed settings, kept in step with the settings screen. */
+  private val engineNetworkPolicy = LiveEngineNetworkPolicy(settingsDataStore)
+
   private val ytDlpEngine = YtDlpDownloadEngine(
     process = ytDlpProcess,
     cookieStore = browserCookieStore,
@@ -108,6 +112,8 @@ class AppContainer(context: Context) {
     useProcessPath = EngineFeatureFlags.USE_PROCESS_EXTRACTOR,
     // Lets a download wait out a dropped connection instead of failing after five seconds.
     networkMonitor = networkMonitor,
+    // Proxy and speed ceiling from Advanced settings; both off until the user sets them.
+    networkPolicy = engineNetworkPolicy,
   )
   private val youTubeFragmentPolicy = YouTubeFragmentPolicy(appContext, networkMonitor)
   private val youTubeProvider = YouTubeDownloadProvider(

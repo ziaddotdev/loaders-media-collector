@@ -260,6 +260,18 @@ class SettingsViewModel(
     settingsDataStore.setNotificationsEnabled(enabled)
   }
 
+  fun setProxyUrl(value: String?) = viewModelScope.launch {
+    settingsDataStore.setProxyUrl(value)
+  }
+
+  fun setSpeedLimitKbps(value: Int) = viewModelScope.launch {
+    settingsDataStore.setSpeedLimitKbps(value)
+  }
+
+  fun setDelayBetweenDownloadsSeconds(value: Int) = viewModelScope.launch {
+    settingsDataStore.setDelayBetweenDownloadsSeconds(value)
+  }
+
   fun setShakeToReport(enabled: Boolean) = viewModelScope.launch {
     settingsDataStore.setShakeToReport(enabled)
   }

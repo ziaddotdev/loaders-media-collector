@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.loadz.domain.model.AppSettings
+import com.loadz.engine.network.ProxyUrl
 import com.loadz.domain.model.FastShareCap
 import com.loadz.domain.model.AudioBitratePreset
 import com.loadz.domain.model.AudioChannelMode
@@ -29,6 +30,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "loaders_settings")
+
+/** A ceiling above 100 MB/s is not a ceiling anyone means; it is a typo. */
+internal const val MAX_SPEED_LIMIT_KBPS = 100_000
+
+/** Ten minutes is already far more than a polite gap between two downloads from one site. */
+internal const val MAX_DELAY_SECONDS = 600
 
 class SettingsDataStore(private val context: Context) {
 
@@ -67,6 +74,9 @@ class SettingsDataStore(private val context: Context) {
     val BROWSER_COOKIES_ENABLED = booleanPreferencesKey("browser_cookies_enabled")
     val BROWSER_SAFE_BROWSING_ENABLED = booleanPreferencesKey("browser_safe_browsing_enabled")
     val BROWSER_EXTERNAL_LINK_POLICY = stringPreferencesKey("browser_external_link_policy")
+    val PROXY_URL = stringPreferencesKey("engine_proxy_url")
+    val SPEED_LIMIT_KBPS = intPreferencesKey("engine_speed_limit_kbps")
+    val DELAY_BETWEEN_DOWNLOADS_SECONDS = intPreferencesKey("engine_delay_between_downloads_seconds")
   }
 
   val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -101,6 +111,12 @@ class SettingsDataStore(private val context: Context) {
       autoDownloadSubtitles = prefs[Keys.AUTO_DOWNLOAD_SUBTITLES] ?: true,
       subtitleMode = prefs[Keys.SUBTITLE_MODE]?.let { runCatching { SubtitleMode.valueOf(it) }.getOrNull() } ?: SubtitleMode.SIDE_CAR,
       appLicenseAccepted = prefs[Keys.APP_LICENSE_ACCEPTED] ?: false,
+      // Read through the validator, so a value that was typed by hand or left over from an older
+      // build never reaches the engine as a broken proxy.
+      proxyUrl = ProxyUrl.normalize(prefs[Keys.PROXY_URL]),
+      speedLimitKbps = (prefs[Keys.SPEED_LIMIT_KBPS] ?: 0).coerceIn(0, MAX_SPEED_LIMIT_KBPS),
+      delayBetweenDownloadsSeconds = (prefs[Keys.DELAY_BETWEEN_DOWNLOADS_SECONDS] ?: 0)
+        .coerceIn(0, MAX_DELAY_SECONDS),
       browser = BrowserSettings(
         searchEngine = prefs[Keys.BROWSER_SEARCH_ENGINE]
           ?.let { runCatching { SearchEngineOption.valueOf(it) }.getOrNull() }
@@ -182,6 +198,25 @@ class SettingsDataStore(private val context: Context) {
 
   suspend fun setNotificationsEnabled(enabled: Boolean) {
     context.settingsDataStore.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled }
+  }
+
+  suspend fun setProxyUrl(value: String?) {
+    val normalized = ProxyUrl.normalize(value)
+    context.settingsDataStore.edit { prefs ->
+      if (normalized == null) prefs.remove(Keys.PROXY_URL) else prefs[Keys.PROXY_URL] = normalized
+    }
+  }
+
+  suspend fun setSpeedLimitKbps(value: Int) {
+    context.settingsDataStore.edit {
+      it[Keys.SPEED_LIMIT_KBPS] = value.coerceIn(0, MAX_SPEED_LIMIT_KBPS)
+    }
+  }
+
+  suspend fun setDelayBetweenDownloadsSeconds(value: Int) {
+    context.settingsDataStore.edit {
+      it[Keys.DELAY_BETWEEN_DOWNLOADS_SECONDS] = value.coerceIn(0, MAX_DELAY_SECONDS)
+    }
   }
 
   suspend fun setShakeToReport(enabled: Boolean) {

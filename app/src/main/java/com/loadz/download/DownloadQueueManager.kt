@@ -50,6 +50,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -162,6 +163,9 @@ class DownloadQueueManager(
   private val liveProgress = MutableStateFlow<Map<String, DownloadProgressEvent>>(emptyMap())
   private val runningJobs = ConcurrentHashMap<String, Job>()
   private val permitPool = DynamicPermitPool(initialLimit = 2)
+
+  /** Paces downloads that come from the same site; off unless the user sets a delay. */
+  private val hostDelayGate = HostDelayGate()
 
   /**
    * Height caps for tasks that were queued straight from a share, keyed by task id.
@@ -1044,6 +1048,15 @@ class DownloadQueueManager(
       )
       return
     }
+
+    // Wait out the gap before touching the site again: a burst of downloads from one host is what
+    // gets the next one refused. Zero delay returns at once.
+    val hostDelayMillis = hostDelayGate.waitMillis(
+      currentTask.sourceUrl,
+      settings.delayBetweenDownloadsSeconds,
+    )
+    if (hostDelayMillis > 0L) delay(hostDelayMillis)
+    hostDelayGate.recordStart(currentTask.sourceUrl)
 
     var lastDbPersist = 0L
     val progressHandler: suspend (DownloadProgressEvent) -> Unit = { event ->
