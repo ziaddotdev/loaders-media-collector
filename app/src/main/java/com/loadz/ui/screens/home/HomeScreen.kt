@@ -98,7 +98,7 @@ import com.loadz.ui.components.LoadersSectionHeader
 import com.loadz.ui.components.LoadersSkeletonTaskCard
 import com.loadz.ui.components.LoadersSpacing
 import com.loadz.ui.components.LoadersTooltipIconButton
-import com.loadz.ui.components.LoadersBrandMark
+import com.loadz.ui.components.LoadersBrandLockup
 import com.loadz.ui.components.PlaylistPreviewSheet
 import com.loadz.ui.components.rememberReduceMotion
 import com.loadz.ui.screens.settings.SimpleUpdateStatus
@@ -319,7 +319,7 @@ fun HomeScreenContent(
         // The top bar is the mark and nothing else: no name, no shortcut. The browser has its own
         // tab in the navigation bar.
         CenterAlignedTopAppBar(
-          title = { LoadersBrandMark() },
+          title = { LoadersBrandLockup() },
           colors = topBarColors,
           scrollBehavior = scrollBehavior,
         )

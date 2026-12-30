@@ -146,7 +146,7 @@ class ExampleRobolectricTest {
       composeTestRule.onNodeWithTag("engine_status_chip").assertDoesNotExist()
       composeTestRule.onNodeWithTag("platform_logo_strip").assertDoesNotExist()
       composeTestRule.onNodeWithTag("platform_tap_hint_banner").assertDoesNotExist()
-      composeTestRule.onNodeWithTag("loaders_brand_mark").assertIsDisplayed()
+      composeTestRule.onNodeWithTag("loaders_brand_lockup").assertIsDisplayed()
 
       composeTestRule.onNodeWithTag("analyze_button").performClick()
       composeTestRule.waitForIdle()
