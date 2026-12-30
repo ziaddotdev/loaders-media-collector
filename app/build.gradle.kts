@@ -18,11 +18,10 @@ android {
     applicationId = "com.ziadev.loaders"
     minSdk = 24
     targetSdk = 36
-    versionCode = 41
-    versionName = "2.3.2"
+    versionCode = 42
+    versionName = "2.3.3"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
   }
 
   // One APK per ABI, and the only place the ABI list lives: ndk.abiFilters and splits.abi cannot

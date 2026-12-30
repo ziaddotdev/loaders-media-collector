@@ -106,6 +106,8 @@ class AppContainer(context: Context) {
     // One switch for the whole app: the extractor runs as our own process only when a build sets
     // this, and a device proves it before the old path is removed.
     useProcessPath = EngineFeatureFlags.USE_PROCESS_EXTRACTOR,
+    // Lets a download wait out a dropped connection instead of failing after five seconds.
+    networkMonitor = networkMonitor,
   )
   private val youTubeFragmentPolicy = YouTubeFragmentPolicy(appContext, networkMonitor)
   private val youTubeProvider = YouTubeDownloadProvider(

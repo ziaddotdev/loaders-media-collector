@@ -5,6 +5,7 @@ import com.loadz.core.AppError
 import com.loadz.core.DiagnosticsLog
 import com.loadz.core.ErrorCode
 import com.loadz.core.Formatters
+import com.loadz.core.NetworkMonitor
 import com.loadz.domain.engine.DownloadEngine
 import com.loadz.domain.format.FormatSelectionRules
 import com.loadz.domain.format.PlaylistAndSubtitleRules
@@ -74,6 +75,12 @@ class YtDlpDownloadEngine(
    */
   private val useProcessPath: Boolean = false,
   private val runner: ProcessRunner = CliProcessRunner(),
+  /**
+   * Lets a download wait out a dropped connection instead of spending two short retries and
+   * failing. Null in tests and in any caller that has no Android context; the short retry schedule
+   * stays as the fallback there.
+   */
+  private val networkMonitor: NetworkMonitor? = null,
 ) : DownloadEngine {
 
 
@@ -669,6 +676,15 @@ class YtDlpDownloadEngine(
   ): Result<Unit> {
     var attempt = 0
     var activeRequest = request
+    // The last real progress this task reported, so a retry shows where the download actually is
+    // instead of snapping the bar back to zero.
+    var lastDownloadedBytes = 0L
+    var lastTotalBytes: Long = request.estimatedTotalBytes ?: 0L
+    val progressSink: suspend (DownloadProgressEvent) -> Unit = { event ->
+      if (event.downloadedBytes > 0L) lastDownloadedBytes = event.downloadedBytes
+      event.estimatedTotalBytes?.let { lastTotalBytes = it }
+      onProgress(event)
+    }
     while (true) {
       val res = runDownloadAttempt(
         request = activeRequest,
@@ -676,13 +692,52 @@ class YtDlpDownloadEngine(
         outputTemplate = outputTemplate,
         concurrentFragments = concurrentFragments,
         useFallbackYoutubeClients = useFallbackYoutubeClients,
-        onProgress = onProgress,
+        onProgress = progressSink,
       )
       if (res.isSuccess) return res
       val err = res.exceptionOrNull()
       if (err is PausedSignalException || err is CancelledSignalException) return res
 
       val mapped = err?.let { AppError.fromEngineThrowable(it) }
+
+      // A dropped connection is waited out on the platform's callback. The .part files stay where
+      // they are, so the wait costs nothing but time; the short schedule below remains the
+      // fallback for callers with no Android context to ask.
+      val monitor = networkMonitor
+      if (mapped?.code == ErrorCode.NETWORK_LOST && monitor != null) {
+        onProgress(
+          DownloadProgressEvent(
+            taskId = request.taskId,
+            status = DownloadStatus.RETRY_WAITING,
+            progressPercent = if (lastTotalBytes > 0L) {
+              (lastDownloadedBytes.toDouble() / lastTotalBytes.toDouble() * 100.0).toFloat()
+                .coerceIn(0f, 100f)
+            } else {
+              0f
+            },
+            downloadedBytes = lastDownloadedBytes,
+            estimatedTotalBytes = lastTotalBytes,
+            speedBytesPerSecond = null,
+            etaSeconds = null,
+          ),
+        )
+        diagnosticsLog.log(
+          "Download",
+          "Connection dropped on task ${request.taskId}; waiting up to ${NETWORK_WAIT_LIMIT_MS / 1000}s for it to come back (keeping .part files)",
+        )
+        val backOnline = monitor.awaitOnline(NETWORK_WAIT_LIMIT_MS)
+        if (pausedTasks.remove(request.taskId)) return Result.failure(PausedSignalException())
+        if (cancelledTasks.remove(request.taskId)) return Result.failure(CancelledSignalException())
+        if (!backOnline) {
+          diagnosticsLog.log(
+            "Download",
+            "Still offline after ${NETWORK_WAIT_LIMIT_MS / 1000}s on task ${request.taskId}; the queue picks it up when the network returns",
+          )
+          return res
+        }
+        activeRequest = activeRequest.copy(isResume = true)
+        continue
+      }
       // Rate limiting needs a far longer pause than a dropped connection. The short 1.5s/3.5s
       // retries burned the whole budget while the extractor was still throttling the client.
       val backoffSchedule = when (mapped?.code) {
@@ -1518,6 +1573,13 @@ class YtDlpDownloadEngine(
     /** Only the first item of a multi-item source is fetched; see [buildExtractRequest]. */
     internal const val PLAYLIST_ITEMS = "1"
     private val TRANSIENT_RETRY_BACKOFF_MS = longArrayOf(1500L, 3500L)
+
+    /**
+     * How long one task waits for a dropped connection before it hands the job back to the queue,
+     * which starts it again when the network returns. Long enough to cover a tunnel or a lift,
+     * short enough that a task does not sit in a foreground service all night waiting.
+     */
+    private const val NETWORK_WAIT_LIMIT_MS = 5L * 60L * 1000L
     private val RATE_LIMIT_BACKOFF_MS = longArrayOf(5000L, 20000L, 60000L)
     private val SUBTITLE_RATE_LIMIT_BACKOFF_MS = longArrayOf(5000L, 20000L, 60000L)
     private val SUBTITLE_EXTENSIONS = setOf("srt", "vtt", "ass")

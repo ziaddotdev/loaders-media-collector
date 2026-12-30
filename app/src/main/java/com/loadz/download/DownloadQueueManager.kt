@@ -13,6 +13,7 @@ import com.loadz.core.DiagnosticsLog
 import com.loadz.core.ErrorCode
 import com.loadz.core.Formatters
 import com.loadz.core.NetworkMonitor
+import com.loadz.core.NetworkResumePolicy
 import com.loadz.core.SafeNetworkGuard
 import com.loadz.core.userMessage
 import com.loadz.data.repository.DownloadRepository
@@ -54,6 +55,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -172,6 +174,55 @@ class DownloadQueueManager(
 
   /** Elapsed-realtime when a share launched this task, used for the share timing measurement. */
   private val shareLaunchMarks = ConcurrentHashMap<String, Long>()
+
+  init {
+    // Downloads stopped by a dropped connection, or parked by the Wi-Fi-only setting, used to sit
+    // there until the user pressed retry on each one. The platform says when a connection is back,
+    // and the queue starts them again by itself.
+    networkMonitor.watchAvailability {
+      scope.launch { resumeNetworkStoppedTasks() }
+    }
+  }
+
+  /**
+   * Starts again the tasks the network stopped, once the network and the settings allow it.
+   * Returns how many were put back in the queue.
+   */
+  internal suspend fun resumeNetworkStoppedTasks(allowAutoStartService: Boolean = true): Int {
+    if (!allowAutoStartService) return 0
+    val settings = settingsDataStore.currentSettings()
+    val parked = downloadRepository.allTasks.first().filter { task ->
+      NetworkResumePolicy.shouldResume(
+        status = task.status,
+        lastErrorCode = task.lastErrorCode,
+        isOnline = networkMonitor.isOnline(),
+        isUnmeteredWifi = networkMonitor.isUnmeteredWifi(),
+        wifiOnlyDownloads = settings.wifiOnlyDownloads,
+      )
+    }
+    if (parked.isEmpty()) return 0
+
+    var resumed = 0
+    for (task in parked) {
+      val updated = task.copy(
+        status = DownloadStatus.QUEUED,
+        speedBytesPerSecond = null,
+        etaSeconds = null,
+        lastErrorCode = null,
+        lastErrorMessage = null,
+        lastErrorDetail = null,
+        updatedAt = System.currentTimeMillis(),
+      )
+      downloadRepository.upsert(updated)
+      launchTaskWorker(updated, isResume = task.downloadedBytes > 0L)
+      resumed++
+    }
+    if (resumed > 0) {
+      DownloadForegroundService.start(appContext)
+      diagnosticsLog.log("Queue", "Resumed $resumed download(s) the network had stopped")
+    }
+    return resumed
+  }
 
   val tasksFlow: Flow<List<DownloadTaskRecord>> = combine(
     downloadRepository.allTasks,
@@ -546,6 +597,11 @@ class DownloadQueueManager(
             status = DownloadStatus.PAUSED,
             speedBytesPerSecond = null,
             etaSeconds = null,
+            // A pause the user asked for carries no network reason, so the network watcher leaves
+            // it exactly where it is. Only a pause the network caused is started again for them.
+            lastErrorCode = null,
+            lastErrorMessage = null,
+            lastErrorDetail = null,
             updatedAt = System.currentTimeMillis(),
           ),
         )
@@ -910,6 +966,13 @@ class DownloadQueueManager(
   }
 
   suspend fun restoreInterruptedTasksOnStartup(allowAutoStartService: Boolean) {
+    restoreInterruptedTasksOnly(allowAutoStartService)
+    // A task the network stopped is not "interrupted": it is parked on purpose, and it starts
+    // again on its own as soon as the connection and the settings allow it.
+    resumeNetworkStoppedTasks(allowAutoStartService)
+  }
+
+  private suspend fun restoreInterruptedTasksOnly(allowAutoStartService: Boolean) {
     val interrupted = downloadRepository.getInterruptedTasks()
     if (interrupted.isEmpty()) return
 
