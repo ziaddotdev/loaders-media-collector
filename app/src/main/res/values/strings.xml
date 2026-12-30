@@ -372,6 +372,7 @@
     <string name="support_intro_error_none">Error summary: no error recorded</string>
     <string name="support_intro_email">Contact email: %1$s</string>
     <string name="support_intro_email_none">Contact email: not included</string>
+    <string name="support_intro_screenshot">Attached screenshot: the screen as it was when you shook the phone</string>
     <string name="support_intro_privacy">No links, video names, file paths, or account names are included. The error summary keeps only the error type, the stage, and the status code.</string>
     <string name="support_description_label">Problem description (required)</string>
     <string name="support_description_placeholder">What happened, and what were you doing when it happened?</string>
@@ -387,6 +388,14 @@
     <string name="support_failed_title">The report was not sent</string>
     <string name="support_failed_body">Check your connection and try again.</string>
     <string name="support_no_auto_send">Nothing is sent in the background. A report leaves the app only when you tap Send.</string>
+    <string name="support_screenshot_title">Attached screenshot</string>
+    <string name="support_screenshot_desc">Taken from this app's window when you shook the phone, before this screen opened. It stays on the phone until you share it or the app cache is cleared.</string>
+    <string name="support_screenshot_share">Share the screenshot</string>
+    <string name="support_screenshot_remove">Remove</string>
+    <string name="support_screenshot_failed">The screenshot could not be taken. Your report is not affected.</string>
+    <string name="support_screenshot_share_chooser">Send the screenshot</string>
+    <string name="support_screenshot_share_subject">LOADERS screenshot %1$s (%2$d)</string>
+    <string name="support_screenshot_share_failed">No app could take the screenshot.</string>
 
     <!-- Errors & Messages -->
     <string name="error_invalid_url">Enter a valid http or https link.</string>
@@ -607,6 +616,8 @@
     <string name="diagnostics_entry_desc">Build and share a technical report of this install</string>
     <string name="settings_advanced_verbose_logging">Detailed logging</string>
     <string name="settings_advanced_verbose_logging_desc">Records debug lines (up to 1,000 entries / 512 KiB) until the app is closed</string>
+    <string name="settings_advanced_shake_to_report">Shake to report a problem</string>
+    <string name="settings_advanced_shake_to_report_desc">Shaking the phone opens the report screen with a screenshot of the screen you were on. No permission is needed.</string>
     <string name="diagnostics_title">Diagnostics</string>
     <string name="diagnostics_copy">Copy report</string>
     <string name="diagnostics_share">Share report</string>

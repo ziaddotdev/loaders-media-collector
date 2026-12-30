@@ -384,6 +384,7 @@
     <string name="support_intro_error_none">ملخص الخطأ: لا يوجد خطأ مسجّل</string>
     <string name="support_intro_email">بريد التواصل: %1$s</string>
     <string name="support_intro_email_none">بريد التواصل: غير مضمّن</string>
+    <string name="support_intro_screenshot">صورة مرفقة: الشاشة زي ما كانت وقت ما هزّيت التليفون</string>
     <string name="support_intro_privacy">لا تُرسل أي روابط أو أسماء فيديوهات أو مسارات ملفات أو أسماء حسابات. يقتصر ملخص الخطأ على نوع الخطأ والمرحلة وكود الحالة.</string>
     <string name="support_description_label">وصف المشكلة (مطلوب)</string>
     <string name="support_description_placeholder">ماذا حدث؟ وماذا كنت تفعل عند حدوثه؟</string>
@@ -399,6 +400,14 @@
     <string name="support_failed_title">لم يُرسل البلاغ</string>
     <string name="support_failed_body">تحقق من اتصالك ثم جرّب مرة أخرى.</string>
     <string name="support_no_auto_send">لا يُرسل أي شيء في الخلفية؛ لا يخرج البلاغ من التطبيق إلا عند الضغط على «إرسال».</string>
+    <string name="support_screenshot_title">صورة الشاشة المرفقة</string>
+    <string name="support_screenshot_desc">اتاخدت من نافذة التطبيق وقت ما هزّيت التليفون، قبل ما الشاشة دي تفتح. بتفضل على التليفون لحد ما تشاركها أو تمسح كاش التطبيق.</string>
+    <string name="support_screenshot_share">مشاركة الصورة</string>
+    <string name="support_screenshot_remove">إزالة</string>
+    <string name="support_screenshot_failed">الصورة ما اتاخدتش. البلاغ مش متأثر.</string>
+    <string name="support_screenshot_share_chooser">ابعت الصورة</string>
+    <string name="support_screenshot_share_subject">صورة لودرز %1$s (%2$d)</string>
+    <string name="support_screenshot_share_failed">مفيش تطبيق يقدر يستقبل الصورة.</string>
 
     <!-- Errors & Messages -->
     <string name="error_invalid_url">أدخل رابط http أو https صالحًا.</string>
@@ -630,6 +639,8 @@
     <string name="diagnostics_entry_title">التشخيص</string>
     <string name="diagnostics_entry_desc">أنشئ تقريرًا تقنيًا عن هذا التثبيت وشاركه</string>
     <string name="settings_advanced_verbose_logging">تسجيل مفصّل</string>
+    <string name="settings_advanced_shake_to_report">هزّ التليفون للإبلاغ عن مشكلة</string>
+    <string name="settings_advanced_shake_to_report_desc">هزّ التليفون يفتح شاشة الإبلاغ ومعاها صورة للشاشة اللي إنت عليها. من غير أي صلاحية.</string>
     <string name="settings_advanced_verbose_logging_desc">يسجّل تفاصيل إضافية (حتى 1000 سطر / 512 KiB) حتى إغلاق التطبيق</string>
     <string name="diagnostics_title">التشخيص</string>
     <string name="diagnostics_copy">نسخ التقرير</string>

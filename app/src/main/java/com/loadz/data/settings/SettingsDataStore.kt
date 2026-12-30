@@ -49,6 +49,7 @@ class SettingsDataStore(private val context: Context) {
     val WIFI_ONLY_DOWNLOADS = booleanPreferencesKey("wifi_only_downloads")
     val CONCURRENT_DOWNLOADS = intPreferencesKey("concurrent_downloads")
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+    val SHAKE_TO_REPORT = booleanPreferencesKey("shake_to_report")
     val FAST_SHARE_DOWNLOAD = booleanPreferencesKey("fast_share_download")
     val FAST_SHARE_PRESET = stringPreferencesKey("fast_share_preset")
     val FAST_SHARE_CAP = stringPreferencesKey("fast_share_cap")
@@ -86,6 +87,7 @@ class SettingsDataStore(private val context: Context) {
       wifiOnlyDownloads = prefs[Keys.WIFI_ONLY_DOWNLOADS] ?: false,
       concurrentDownloads = (prefs[Keys.CONCURRENT_DOWNLOADS] ?: 2).coerceIn(1, 4),
       notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
+      shakeToReport = prefs[Keys.SHAKE_TO_REPORT] ?: true,
       fastShareDownload = prefs[Keys.FAST_SHARE_DOWNLOAD] ?: true,
       fastSharePreset = prefs[Keys.FAST_SHARE_PRESET]
         ?.let { name -> QualityPreset.entries.firstOrNull { it.name == name } }
@@ -180,6 +182,10 @@ class SettingsDataStore(private val context: Context) {
 
   suspend fun setNotificationsEnabled(enabled: Boolean) {
     context.settingsDataStore.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled }
+  }
+
+  suspend fun setShakeToReport(enabled: Boolean) {
+    context.settingsDataStore.edit { it[Keys.SHAKE_TO_REPORT] = enabled }
   }
 
   suspend fun setFastShareDownload(enabled: Boolean) {

@@ -112,6 +112,8 @@ data class AppSettings(
   val wifiOnlyDownloads: Boolean = false,
   val concurrentDownloads: Int = 2,
   val notificationsEnabled: Boolean = true,
+  /** Shaking the phone opens the report screen with a screenshot of the current screen attached. */
+  val shakeToReport: Boolean = true,
   /** Share a link and the download starts at once, with no format screen. */
   val fastShareDownload: Boolean = true,
   /** The preset a fast-share download uses; the format screen is skipped, so this decides it. */
