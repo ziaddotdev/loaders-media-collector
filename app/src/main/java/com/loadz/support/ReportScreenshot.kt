@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
@@ -48,6 +49,8 @@ object ReportScreenshot {
     val width = view.width
     val height = view.height
     if (width <= 0 || height <= 0) return@withContext null
+    // PixelCopy is API 26; below that the window is drawn straight into the bitmap.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return@withContext drawView(view, width, height)
 
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val copied = suspendCancellableCoroutine<Boolean> { continuation ->
