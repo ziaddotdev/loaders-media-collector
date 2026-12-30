@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -53,7 +54,7 @@ fun LoadersBrandLockup(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      LoadersBrandMark(size = markSize)
+      LoadersBrandMark(size = markSize, tint = MaterialTheme.accentContent)
       Text(
         text = stringResource(R.string.brand_lockup_name),
         fontFamily = BrandDisplayFont,
@@ -73,11 +74,12 @@ fun LoadersBrandLockup(
 fun LoadersBrandMark(
   modifier: Modifier = Modifier,
   size: Dp = 32.dp,
+  tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
   Icon(
     painter = painterResource(R.drawable.ic_loaders_symbol),
     contentDescription = stringResource(R.string.app_name),
-    tint = MaterialTheme.colorScheme.onSurface,
+    tint = tint,
     modifier = modifier
       .size(size)
       .testTag("loaders_brand_mark"),
