@@ -61,6 +61,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -74,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import com.loadz.R
+import com.loadz.core.Formatters
 import kotlinx.coroutines.delay
 
 /**
@@ -517,6 +524,7 @@ private fun PlayerSeekBar(
 ) {
   var scrubbing by remember { mutableStateOf(false) }
   var widthPx by remember { mutableIntStateOf(0) }
+  val seekBarLabel = stringResource(R.string.player_seek_bar)
   val trackHeight by animateDpAsState(
     targetValue = if (scrubbing) 6.dp else 3.dp,
     label = "seekTrackHeight",
@@ -540,6 +548,28 @@ private fun PlayerSeekBar(
     modifier = modifier
       .fillMaxWidth()
       .heightIn(min = PlayerUi.TOUCH_TARGET_DP.dp)
+      // The bar is drawn on a canvas and read by a finger, so a screen reader got nothing from it:
+      // no position, no range, and no way to move. These semantics give it all three, and the
+      // setProgress action is what makes TalkBack's swipe up and down seek instead of nothing.
+      .semantics {
+        contentDescription = seekBarLabel
+        progressBarRangeInfo = ProgressBarRangeInfo(
+          current = fraction,
+          range = 0f..1f,
+        )
+        stateDescription = "${
+          Formatters.formatDurationSeconds(positionMs / 1000L)
+        } / ${Formatters.formatDurationSeconds(durationMs / 1000L)}"
+        setProgress { target ->
+          if (durationMs <= 0L) {
+            false
+          } else {
+            onScrub((target.coerceIn(0f, 1f) * durationMs).toLong())
+            onScrubEnd()
+            true
+          }
+        }
+      }
       .onSizeChanged { widthPx = it.width }
       .pointerInput(durationMs, widthPx) {
         if (durationMs <= 0L || widthPx <= 0) return@pointerInput

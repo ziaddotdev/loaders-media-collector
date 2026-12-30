@@ -761,6 +761,7 @@
     <string name="player_play">تشغيل</string>
     <string name="player_pause">إيقاف مؤقت</string>
     <string name="player_rewind">رجوع 10 ثواني</string>
+    <string name="player_seek_bar">شريط التقدّم</string>
     <string name="player_forward">تقديم 10 ثواني</string>
     <string name="player_audio_only_note">صوت فقط</string>
     <string name="app_update_retrying">بيحاول تاني (%1$d/%2$d)…</string>
