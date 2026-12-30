@@ -10,6 +10,7 @@ import com.loadz.domain.model.DownloadStatus
 import com.loadz.domain.model.technicalErrorMessage
 import com.loadz.support.ReportScreenshot
 import com.loadz.support.SupportFormClient
+import com.loadz.support.SupportReport
 import com.loadz.support.SupportReportBuilder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,9 @@ enum class SupportSendState {
   SENDING,
   SENT,
   FAILED,
+
+  /** The report was handed to the mail app; the person sends it from there. */
+  HANDED_OFF,
 }
 
 data class SupportUiState(
@@ -111,20 +115,24 @@ class SupportViewModel(
     }
   }
 
-  fun send() {
+  /**
+   * The report as it stands, or null when the form is not ready (nothing written, or an email that
+   * is not an email). Marks the email field when that is what stopped it.
+   */
+  fun currentReport(): SupportReport? {
     val state = _uiState.value
-    if (!state.canSend) return
+    if (!state.canSend) return null
 
     val description = state.description.trim()
-    if (description.isEmpty()) return
+    if (description.isEmpty()) return null
 
     val email = state.contactEmail.trim()
     if (email.isNotEmpty() && !SupportReportBuilder.isValidEmail(email)) {
       _uiState.update { it.copy(emailInvalid = true) }
-      return
+      return null
     }
 
-    val report = SupportReportBuilder.build(
+    return SupportReportBuilder.build(
       description = description,
       appVersionName = BuildConfig.VERSION_NAME,
       appVersionCode = BuildConfig.VERSION_CODE,
@@ -136,7 +144,15 @@ class SupportViewModel(
       httpStatus = state.errorHttpStatus,
       contactEmail = email,
     )
+  }
 
+  /** The mail app has the report: it leaves the phone when the person sends it there. */
+  fun markHandedToMail() {
+    _uiState.update { it.copy(emailInvalid = false, sendState = SupportSendState.HANDED_OFF) }
+  }
+
+  fun send() {
+    val report = currentReport() ?: return
     _uiState.update { it.copy(emailInvalid = false, sendState = SupportSendState.SENDING) }
     viewModelScope.launch {
       val result = formClient.submit(report)
