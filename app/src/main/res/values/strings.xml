@@ -622,7 +622,7 @@
     <string name="settings_advanced_verbose_logging">Detailed logging</string>
     <string name="settings_advanced_verbose_logging_desc">Records debug lines (up to 1,000 entries / 512 KiB) until the app is closed</string>
     <string name="settings_advanced_shake_to_report">Shake to report a problem</string>
-    <string name="settings_advanced_shake_to_report_desc">Shaking the phone opens the report screen with a screenshot of the screen you were on. No permission is needed.</string>
+    <string name="settings_advanced_shake_to_report_desc">Five shakes in a row open the report screen with a screenshot of the screen you were on. No permission is needed.</string>
     <string name="diagnostics_title">Diagnostics</string>
     <string name="diagnostics_copy">Copy report</string>
     <string name="diagnostics_share">Share report</string>

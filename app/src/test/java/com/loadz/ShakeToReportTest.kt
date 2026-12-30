@@ -8,10 +8,40 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Shake to report: when the accelerometer counts as a shake, and how the screenshot cache ages. */
+/**
+ * Shake to report: five shakes in a row open the screen, one shake or a phone in a moving hand does
+ * not, and the screenshot cache ages out.
+ */
 class ShakeToReportTest {
 
   private val rest = 9.81f
+
+  /** One deliberate shake: a burst of alternating movement, the way a hand shake reads. */
+  private fun ShakeDetector.shake(startMillis: Long, samples: Int = 6): Pair<Long, Boolean> {
+    var t = startMillis
+    var fired = false
+    onSample(0f, 0f, rest, t)
+    t += 20
+    var sign = 1f
+    repeat(samples) {
+      if (onSample(20f * sign, 0f, rest, t)) fired = true
+      sign = -sign
+      t += 20
+    }
+    return t to fired
+  }
+
+  /** Feeds [count] shakes and returns the index of the one that opened the screen, if any. */
+  private fun ShakeDetector.shakeRun(count: Int, spacingMillis: Long, startMillis: Long = 0L): Int? {
+    var t = startMillis
+    var firedAt: Int? = null
+    repeat(count) { index ->
+      val (next, fired) = shake(t)
+      if (fired && firedAt == null) firedAt = index
+      t = next + spacingMillis
+    }
+    return firedAt
+  }
 
   @Test
   fun aPhoneSittingStillNeverFires() {
@@ -49,71 +79,82 @@ class ShakeToReportTest {
   }
 
   @Test
-  fun threeMovementsInARowFireOnce() {
+  fun oneShakeDoesNotOpenTheScreen() {
     val detector = ShakeDetector()
-    assertFalse(detector.onSample(0f, 0f, rest, 0L))
-    assertFalse(detector.onSample(20f, 0f, rest, 20L))
-    assertFalse(detector.onSample(-20f, 0f, rest, 40L))
-    assertTrue(detector.onSample(20f, 0f, rest, 60L))
-  }
-
-  @Test
-  fun theRestOfOneShakeDoesNotOpenTheScreenTwice() {
-    val detector = ShakeDetector()
-    assertFalse(detector.onSample(0f, 0f, rest, 0L))
-    assertFalse(detector.onSample(20f, 0f, rest, 20L))
-    assertFalse(detector.onSample(-20f, 0f, rest, 40L))
-    assertTrue(detector.onSample(20f, 0f, rest, 60L))
-
-    // The same shake carrying on, inside the cooldown.
-    assertFalse(detector.onSample(-20f, 0f, rest, 100L))
-    assertFalse(detector.onSample(20f, 0f, rest, 140L))
-    assertFalse(detector.onSample(-20f, 0f, rest, 180L))
-  }
-
-  @Test
-  fun aSecondShakeAfterTheCooldownFiresAgain() {
-    val detector = ShakeDetector()
-    assertFalse(detector.onSample(0f, 0f, rest, 0L))
-    assertFalse(detector.onSample(20f, 0f, rest, 20L))
-    assertFalse(detector.onSample(-20f, 0f, rest, 40L))
-    assertTrue(detector.onSample(20f, 0f, rest, 60L))
-
-    // Shake again once the cooldown has passed: the report opens a second time.
-    var t = 60L + ShakeDetector.DEFAULT_COOLDOWN_MILLIS + 100L
-    var firedAgain = false
-    listOf(0f, 20f, -20f, 20f, -20f, 20f).forEach { x ->
-      if (detector.onSample(x, 0f, rest, t)) firedAgain = true
-      t += 20L
-    }
-    assertTrue(firedAgain)
-  }
-
-  @Test
-  fun movementsTooFarApartNeverAddUp() {
-    val detector = ShakeDetector()
-    assertFalse(detector.onSample(0f, 0f, rest, 0L))
-    var fired = false
-    var t = 20L
-    // One bump every 900 ms: more than the window, so they never count as one shake.
-    repeat(5) {
-      if (detector.onSample(25f, 0f, rest, t)) fired = true
-      if (detector.onSample(0f, 0f, rest, t + 20L)) fired = true
-      t += 900L
-    }
+    val (_, fired) = detector.shake(0L)
     assertFalse(fired)
   }
 
   @Test
-  fun resetForgetsThePreviousShake() {
+  fun fourShakesDoNotOpenTheScreen() {
     val detector = ShakeDetector()
-    assertFalse(detector.onSample(0f, 0f, rest, 0L))
-    assertFalse(detector.onSample(20f, 0f, rest, 20L))
-    assertFalse(detector.onSample(-20f, 0f, rest, 40L))
-    assertTrue(detector.onSample(20f, 0f, rest, 60L))
+    assertEquals(null, detector.shakeRun(count = 4, spacingMillis = 500L))
+  }
 
+  @Test
+  fun fiveShakesInARowOpenTheScreenOnTheFifth() {
+    val detector = ShakeDetector()
+    // The fifth shake opens it, and the sixth, inside the cooldown, does not open it again.
+    assertEquals(4, detector.shakeRun(count = 6, spacingMillis = 500L))
+  }
+
+  @Test
+  fun aPauseLongerThanTheGapStartsTheCountAgain() {
+    val detector = ShakeDetector()
+    var t = 0L
+    repeat(4) { t = detector.shake(t).first + 400L }
+    // A silence longer than the allowed gap: the four shakes before it no longer count.
+    t += ShakeDetector.DEFAULT_MAX_GAP_MILLIS + 200L
+    var firedAfterPause = false
+    repeat(4) {
+      val (next, fired) = detector.shake(t)
+      if (fired) firedAfterPause = true
+      t = next + 400L
+    }
+    assertFalse(firedAfterPause)
+  }
+
+  @Test
+  fun shakesSpreadOverMoreThanTheWindowNeverFire() {
+    val detector = ShakeDetector()
+    // The silence between these is short enough, but five of them take longer than the window.
+    assertEquals(null, detector.shakeRun(count = 5, spacingMillis = 1_200L))
+  }
+
+  @Test
+  fun afterOpeningTheScreenTheCooldownBlocksTheNextRun() {
+    val detector = ShakeDetector()
+    assertEquals(4, detector.shakeRun(count = 5, spacingMillis = 500L))
+
+    // The fifth shake completed around 2.7 s; five more straight away are inside the cooldown.
+    var t = 2_800L
+    var firedDuringCooldown = false
+    repeat(5) {
+      val (next, fired) = detector.shake(t)
+      if (fired) firedDuringCooldown = true
+      t = next + 500L
+    }
+    assertFalse(firedDuringCooldown)
+
+    // Once the cooldown has passed, five shakes open it again.
+    t = 2_800L + ShakeDetector.DEFAULT_COOLDOWN_MILLIS + 1_000L
+    var firedAfterCooldown = false
+    repeat(5) {
+      val (next, fired) = detector.shake(t)
+      if (fired) firedAfterCooldown = true
+      t = next + 500L
+    }
+    assertTrue(firedAfterCooldown)
+  }
+
+  @Test
+  fun resetForgetsTheRun() {
+    val detector = ShakeDetector()
+    var t = 0L
+    repeat(4) { t = detector.shake(t).first + 400L }
     detector.reset()
-    assertFalse(detector.onSample(20f, 0f, rest, 80L))
+    val (_, fired) = detector.shake(t + 1_000L)
+    assertFalse(fired)
   }
 
   @Test
