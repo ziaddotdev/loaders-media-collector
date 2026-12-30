@@ -351,7 +351,7 @@ class BrowserFeatureTest {
   }
 
   @Test
-  fun `home screen removes redundant browser card while keeping header browser icon`() {
+  fun `home screen shows the mark alone in the top bar`() {
     var browserOpenedCount = 0
     composeTestRule.setContent {
       LocalizedAppWrapper(language = LanguagePreference.ENGLISH) {
@@ -375,10 +375,13 @@ class BrowserFeatureTest {
       }
     }
     composeTestRule.waitForIdle()
+    // No browser card and no browser shortcut: the browser has its own tab in the navigation bar.
     composeTestRule.onNodeWithTag("home_browser_card").assertDoesNotExist()
-    composeTestRule.onNodeWithTag("home_browser_icon_button").assertIsDisplayed().performClick()
-    composeTestRule.waitForIdle()
-    assertEquals(1, browserOpenedCount)
+    composeTestRule.onNodeWithTag("home_browser_icon_button").assertDoesNotExist()
+    // The top bar is the mark on its own.
+    composeTestRule.onNodeWithTag("loaders_brand_mark").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("loaders_wordmark").assertDoesNotExist()
+    assertEquals(0, browserOpenedCount)
   }
 
   @Test

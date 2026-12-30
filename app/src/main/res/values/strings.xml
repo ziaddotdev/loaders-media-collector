@@ -180,6 +180,7 @@
     <string name="lang_system">System default</string>
     <string name="lang_arabic">العربية</string>
     <string name="lang_english">English</string>
+    <string name="lang_russian">Русский</string>
 
     <string name="settings_section_downloads">Downloads &amp; Storage</string>
     <string name="settings_save_folder_label">Default save location</string>

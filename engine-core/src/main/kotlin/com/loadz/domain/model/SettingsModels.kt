@@ -10,6 +10,7 @@ enum class LanguagePreference(val tag: String?) {
   SYSTEM(null),
   ARABIC("ar"),
   ENGLISH("en"),
+  RUSSIAN("ru"),
 }
 
 enum class SaveLocationMode {

@@ -189,6 +189,7 @@
     <string name="lang_system">حسب النظام</string>
     <string name="lang_arabic">العربية</string>
     <string name="lang_english">English</string>
+    <string name="lang_russian">Русский</string>
 
     <string name="settings_section_downloads">التنزيلات والتخزين</string>
     <string name="settings_save_folder_label">مجلد الحفظ الافتراضي</string>

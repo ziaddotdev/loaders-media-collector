@@ -40,6 +40,7 @@ fun LocalizedAppWrapper(
     }
     LanguagePreference.ARABIC -> Locale.forLanguageTag("ar")
     LanguagePreference.ENGLISH -> Locale.forLanguageTag("en")
+    LanguagePreference.RUSSIAN -> Locale.forLanguageTag("ru")
   }
   val layoutDirection = if (targetLocale.language == "ar") {
     LayoutDirection.Rtl
