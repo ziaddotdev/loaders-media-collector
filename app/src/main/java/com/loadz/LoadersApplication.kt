@@ -3,6 +3,7 @@ package com.loadz
 import android.app.Application
 import android.os.SystemClock
 import androidx.work.Configuration
+import com.loadz.core.CrashReporter
 import com.loadz.download.DownloadForegroundService
 import com.loadz.ui.screens.diagnostics.DiagnosticsShare
 import com.loadz.updates.ComponentUpdateWorker
@@ -26,6 +27,11 @@ class LoadersApplication : Application(), Configuration.Provider {
     super.onCreate()
     processStartElapsedMs = SystemClock.elapsedRealtime()
     container = AppContainer(this)
+    // Before anything else that could throw: from here on, a crash leaves a redacted report behind.
+    CrashReporter(
+      diagnosticsLog = container.diagnosticsLog,
+      failureStore = container.updateFailureStore,
+    ).install()
     DownloadForegroundService.ensureNotificationChannels(this)
 
     appScope.launch {
