@@ -161,7 +161,12 @@ import kotlinx.coroutines.delay
  */
 internal object LaunchSplash {
   const val ENABLED: Boolean = true
-  const val MIN_VISIBLE_MS: Long = 550L
+  /**
+   * How long the branded splash is allowed to sit there. It is a frame of branding, not a wait: the
+   * screen behind it is gated by the settings read, and holding it any longer is time the user
+   * spends looking at a logo instead of the app.
+   */
+  const val MIN_VISIBLE_MS: Long = 120L
 }
 
 class MainActivity : ComponentActivity() {

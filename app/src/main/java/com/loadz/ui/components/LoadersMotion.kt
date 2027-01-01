@@ -70,8 +70,8 @@ enum class AnalyzerPhase {
 }
 
 object LoadersMotionSpecs {
-  const val DURATION_FAST = 160
-  const val DURATION_STANDARD = 240
+  const val DURATION_FAST = 120
+  const val DURATION_STANDARD = 180
   const val DURATION_EMPHASIZED = 320
 
   fun <T> expressiveSpring() = spring<T>(

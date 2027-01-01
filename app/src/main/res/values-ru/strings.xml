@@ -215,8 +215,8 @@
     <string name="settings_update_success">Обновлено до версии %1$s</string>
     <string name="updates_auto_rollback_notice">С обновлением что-то пошло не так; предыдущая версия восстановлена.</string>
     <string name="settings_section_about">О приложении, лицензия и репозиторий</string>
-    <string name="settings_crafted_by">Сделано с любовью — Ziad Yahya</string>
-    <string name="settings_crafted_by_en">Сделано с любовью — Ziad Yahya</string>
+    <string name="settings_crafted_by">Сделано с любовью — Зияд Яхья</string>
+    <string name="settings_crafted_by_en">Сделано с любовью — Зияд Яхья</string>
     <string name="settings_app_license_title">Лицензия приложения</string>
     <string name="settings_app_license_accepted_desc">Принята · английский (LICENSE) и арабский (LICENSE-ar.md)</string>
     <string name="settings_app_license_pending_desc">Нужно согласие · прочитайте и примите лицензию</string>
