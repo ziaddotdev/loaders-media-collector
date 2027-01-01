@@ -48,7 +48,7 @@ All Apache License 2.0, from the Android Open Source Project and JetBrains, unle
 | androidx.webkit:webkit | 1.14.0 | The WebView features the in-app browser needs: a separate profile for private tabs, Safe Browsing, and algorithmic darkening |
 | OkHttp | 4.10.0 | HTTP client for release checks and verified update downloads |
 | Coil (coil-compose) | 2.7.0 | Loading thumbnails and images in Compose |
-| Media3 ExoPlayer (media3-exoplayer, media3-ui) | 1.11.2 | Apache-2.0. The in-app player: playback of a downloaded file, its tracks, subtitles, repeat mode and the player surface. |
+| Media3 ExoPlayer (media3-exoplayer, media3-ui, media3-session) | 1.11.2 | Apache-2.0. The in-app player: playback of a downloaded file, its tracks, subtitles, repeat mode and the player surface. |
 
 ## 3. Fonts bundled in the APK
 

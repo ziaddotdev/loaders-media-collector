@@ -333,7 +333,8 @@
           "group": null,
           "artifacts": [
             "androidx-media3-exoplayer",
-            "androidx-media3-ui"
+            "androidx-media3-ui",
+            "androidx-media3-session"
           ]
         }
       ]
