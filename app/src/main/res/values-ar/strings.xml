@@ -490,6 +490,12 @@
     <string name="notif_downloading_title">جارٍ التنزيل · %1$s</string>
     <string name="notif_merging_title">جارٍ الدمج · %1$s</string>
     <string name="notif_completed_title">تم الحفظ · %1$s</string>
+    <string name="notif_channel_results_name">نتايج التحميل</string>
+    <string name="notif_channel_results_desc">تنبيه قصير لما التحميل يخلص أو يفشل</string>
+    <string name="notif_saved_body">اتحفظ على جهازك</string>
+    <string name="notif_failed_body">افتح التطبيق عشان تعرف السبب</string>
+    <string name="notif_action_play">تشغيل</string>
+    <string name="notif_action_open">فتح</string>
     <string name="notif_failed_title">فشل · %1$s</string>
 
     <!-- Browser -->

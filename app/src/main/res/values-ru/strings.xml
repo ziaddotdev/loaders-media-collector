@@ -412,6 +412,12 @@
     <string name="notif_downloading_title">Загрузка · %1$s</string>
     <string name="notif_merging_title">Слияние дорожек · %1$s</string>
     <string name="notif_completed_title">Сохранено · %1$s</string>
+    <string name="notif_channel_results_name">Результаты загрузок</string>
+    <string name="notif_channel_results_desc">Короткое уведомление, когда загрузка завершилась или не удалась</string>
+    <string name="notif_saved_body">Сохранено на устройство</string>
+    <string name="notif_failed_body">Откройте приложение, чтобы узнать причину</string>
+    <string name="notif_action_play">Смотреть</string>
+    <string name="notif_action_open">Открыть</string>
     <string name="notif_failed_title">Ошибка · %1$s</string>
     <string name="home_browser_title">Браузер внутри приложения</string>
     <string name="home_browser_subtitle">Открывайте сайты и разбирайте медиа прямо здесь</string>

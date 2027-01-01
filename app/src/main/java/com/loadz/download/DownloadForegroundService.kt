@@ -36,6 +36,8 @@ class DownloadForegroundService : Service() {
 
   private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private var observerJob: Job? = null
+  /** The last status seen per task, so a finish is noticed once instead of on every emission. */
+  private val lastStatuses = mutableMapOf<String, DownloadStatus>()
   private lateinit var notificationManager: NotificationManager
 
   override fun onCreate() {
@@ -96,6 +98,7 @@ class DownloadForegroundService : Service() {
         app.container.directFileDownloadManager.tasks,
       ) { queued, direct -> queued to direct }.collect { (tasks, directTasks) ->
         val settings = app.container.settingsDataStore.settingsFlow.first()
+        postResultNotifications(tasks, settings.notificationsEnabled)
         val active = tasks.filter { it.status.isActiveWork }
         val activeDirect = directTasks.filter { it.status.isDirectActive }
         if (active.isEmpty() && activeDirect.isEmpty()) {
@@ -170,6 +173,7 @@ class DownloadForegroundService : Service() {
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       .setContentIntent(openDownloadsPendingIntent())
+      .setStyle(NotificationCompat.BigTextStyle().bigText(details))
       .setProgress(
         100,
         task.progressPercent.toInt().coerceIn(0, 100),
@@ -201,6 +205,77 @@ class DownloadForegroundService : Service() {
     )
 
     return builder.build()
+  }
+
+  /**
+   * A finished or failed download gets its own notification. Fast share never opens the popup, so
+   * without this the shade simply goes quiet and the user has no way back to what they asked for.
+   * Each task keeps its own notification id so two finishes do not overwrite each other.
+   */
+  private fun postResultNotifications(tasks: List<DownloadTaskRecord>, notificationsEnabled: Boolean) {
+    tasks.forEach { task ->
+      val previous = lastStatuses[task.id]
+      lastStatuses[task.id] = task.status
+      if (!notificationsEnabled) return@forEach
+
+      when (DownloadResultRules.resultFor(previous, task.status)) {
+        DownloadResult.SAVED -> notifySaved(task)
+        DownloadResult.FAILED -> notifyFailed(task)
+        null -> Unit
+      }
+    }
+  }
+
+  private fun notifySaved(task: DownloadTaskRecord) {
+    val size = task.estimatedTotalBytes?.takeIf { it > 0L }?.let {
+      AndroidFormatters.formatBytes(this, it)
+    } ?: task.downloadedBytes.takeIf { it > 0L }?.let {
+      AndroidFormatters.formatBytes(this, it)
+    }
+    val text = listOfNotNull(task.qualityLabel?.takeIf { it.isNotBlank() }, size)
+      .joinToString(" · ")
+      .ifBlank { getString(R.string.notif_saved_body) }
+
+    val notification = NotificationCompat.Builder(this, CHANNEL_RESULTS)
+      .setSmallIcon(R.drawable.ic_launcher_monochrome)
+      .setContentTitle(getString(R.string.notif_completed_title, task.title))
+      .setContentText(text)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+      .setAutoCancel(true)
+      .setContentIntent(openPlayerPendingIntent(task.id))
+      .addAction(0, getString(R.string.notif_action_play), openPlayerPendingIntent(task.id))
+      .build()
+    notificationManager.notify(resultNotificationId(task.id), notification)
+  }
+
+  private fun notifyFailed(task: DownloadTaskRecord) {
+    val reason = task.lastErrorMessage?.takeIf { it.isNotBlank() }
+      ?: getString(R.string.notif_failed_body)
+    val notification = NotificationCompat.Builder(this, CHANNEL_RESULTS)
+      .setSmallIcon(R.drawable.ic_launcher_monochrome)
+      .setContentTitle(getString(R.string.notif_failed_title, task.title))
+      .setContentText(reason)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(reason))
+      .setAutoCancel(true)
+      .setContentIntent(openDownloadsPendingIntent())
+      .addAction(0, getString(R.string.notif_action_open), openDownloadsPendingIntent())
+      .build()
+    notificationManager.notify(resultNotificationId(task.id), notification)
+  }
+
+  private fun resultNotificationId(taskId: String): Int = RESULT_ID_BASE + (taskId.hashCode() and 0x0FFF)
+
+  private fun openPlayerPendingIntent(taskId: String): PendingIntent {
+    val intent = Intent(this, MainActivity::class.java).apply {
+      flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+      putExtra(MainActivity.EXTRA_OPEN_PLAYER_TASK, taskId)
+    }
+    return PendingIntent.getActivity(
+      this,
+      taskId.hashCode(),
+      intent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
   }
 
   private fun openDownloadsPendingIntent(): PendingIntent {
@@ -240,6 +315,9 @@ class DownloadForegroundService : Service() {
   companion object {
     const val CHANNEL_DOWNLOADS = "loaders_downloads"
     const val CHANNEL_UPDATES = "loaders_updates"
+    const val CHANNEL_RESULTS = "loaders_download_results"
+    /** Result notifications live above the progress one so the two never overwrite each other. */
+    private const val RESULT_ID_BASE = 2000
     const val NOTIFICATION_ID_PROGRESS = 4001
     const val EXTRA_TASK_ID = "extra_task_id"
     const val EXTRA_OPEN_DOWNLOADS = "extra_open_downloads"
@@ -285,7 +363,15 @@ class DownloadForegroundService : Service() {
         ).apply {
           description = context.getString(R.string.notif_channel_updates_desc)
         }
+        val resultsChannel = NotificationChannel(
+          CHANNEL_RESULTS,
+          context.getString(R.string.notif_channel_results_name),
+          NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+          description = context.getString(R.string.notif_channel_results_desc)
+        }
         nm.createNotificationChannel(downloadsChannel)
+        nm.createNotificationChannel(resultsChannel)
         nm.createNotificationChannel(updatesChannel)
       }
     }

@@ -173,6 +173,8 @@ class MainActivity : ComponentActivity() {
 
   private val pendingIncomingTarget = MutableStateFlow<IncomingNavigationTarget?>(null)
   private val pendingOpenDownloads = MutableStateFlow(false)
+  /** A finished download tapped from its notification opens straight in the player. */
+  private val pendingPlayerTaskId = MutableStateFlow<String?>(null)
   private var isAppReady by mutableStateOf(false)
   private var lastConsumedIntentSignature: String? = null
   private var lastConsumedTimestampMs: Long = 0L
@@ -210,6 +212,7 @@ class MainActivity : ComponentActivity() {
 
       val incomingTarget by pendingIncomingTarget.collectAsStateWithLifecycle()
       val openDownloads by pendingOpenDownloads.collectAsStateWithLifecycle()
+      val openPlayerTaskId by pendingPlayerTaskId.collectAsStateWithLifecycle()
 
       val useDark = when (settings.themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -251,6 +254,8 @@ class MainActivity : ComponentActivity() {
               onIncomingTargetConsumed = { pendingIncomingTarget.value = null },
               openDownloadsRequested = openDownloads,
               onOpenDownloadsConsumed = { pendingOpenDownloads.value = false },
+              openPlayerTaskId = openPlayerTaskId,
+              onOpenPlayerConsumed = { pendingPlayerTaskId.value = null },
               reduceMotion = reduceMotion,
               shakeToReport = settings.shakeToReport,
             )
@@ -324,6 +329,12 @@ class MainActivity : ComponentActivity() {
       lastConsumedTimestampMs = now
     }
 
+    intent.getStringExtra(EXTRA_OPEN_PLAYER_TASK)?.trim()?.takeIf { it.isNotEmpty() }?.let { taskId ->
+      pendingPlayerTaskId.value = taskId
+      lastConsumedIntentSignature = signature
+      lastConsumedTimestampMs = now
+    }
+
     val isInternalLaunchAction = intent.action == null || intent.action == Intent.ACTION_MAIN
     if (isInternalLaunchAction &&
       intent.getBooleanExtra(DownloadForegroundService.EXTRA_OPEN_DOWNLOADS, false)
@@ -353,6 +364,7 @@ class MainActivity : ComponentActivity() {
   companion object {
     private const val KEY_CONSUMED_INTENT_SIG = "loaders_consumed_intent_sig"
     const val EXTRA_OPEN_BROWSER_URL = "loaders_open_browser_url"
+    const val EXTRA_OPEN_PLAYER_TASK = "loaders_open_player_task"
   }
 }
 
@@ -373,6 +385,8 @@ fun LoadersAppShell(
   sharedText: String? = null,
   onSharedTextConsumed: () -> Unit = {},
   openDownloadsRequested: Boolean,
+  openPlayerTaskId: String? = null,
+  onOpenPlayerConsumed: () -> Unit = {},
   onOpenDownloadsConsumed: () -> Unit,
   reduceMotion: Boolean = rememberReduceMotion(),
   shakeToReport: Boolean = true,
@@ -550,6 +564,12 @@ fun LoadersAppShell(
       }
       null -> Unit
     }
+  }
+
+  LaunchedEffect(openPlayerTaskId) {
+    val taskId = openPlayerTaskId ?: return@LaunchedEffect
+    navController.navigate(LoadersRoute.Player(taskId)) { launchSingleTop = true }
+    onOpenPlayerConsumed()
   }
 
   LaunchedEffect(openDownloadsRequested) {

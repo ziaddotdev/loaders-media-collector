@@ -473,6 +473,12 @@
     <string name="notif_downloading_title">Downloading · %1$s</string>
     <string name="notif_merging_title">Merging tracks · %1$s</string>
     <string name="notif_completed_title">Saved · %1$s</string>
+    <string name="notif_channel_results_name">Download results</string>
+    <string name="notif_channel_results_desc">A short alert when a download finishes or fails</string>
+    <string name="notif_saved_body">Saved to your device</string>
+    <string name="notif_failed_body">Open the app to see why</string>
+    <string name="notif_action_play">Play</string>
+    <string name="notif_action_open">Open</string>
     <string name="notif_failed_title">Failed · %1$s</string>
 
     <!-- Browser -->
