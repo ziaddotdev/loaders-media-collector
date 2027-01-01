@@ -1,0 +1,57 @@
+name: Feature request / طلب ميزة
+description: Suggest something LOADERS should do. / اقترح حاجة لودرز يعملها.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or in Arabic, whichever you prefer. You do not need both.
+        اكتب بالإنجليزي أو بالعربي، اللي يريحك. مش لازم الاتنين.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to get done / عايز تعمل إيه
+      description: The job itself, not the feature yet. What do you do today instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What LOADERS should do / لودرز يعمل إيه
+      description: How you imagine it working. Screenshots or sketches from another app are welcome.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried instead / جربت إيه بدال كده
+      description: Other apps, workarounds, or a manual way of doing it.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the app / أنهي جزء في التطبيق
+      options:
+        - Downloading / التحميل
+        - The browser / المتصفح
+        - The player / المشغل
+        - Library and folders / المكتبة والفولدرز
+        - Settings / الإعدادات
+        - Something new / حاجة جديدة
+    validations:
+      required: true
+
+  - type: input
+    id: app-version
+    attributes:
+      label: LOADERS version / إصدار لودرز
+      description: Settings → About. Optional, but it helps when the request is about something that changed.
+      placeholder: "2.3.22 (61)"
+    validations:
+      required: false

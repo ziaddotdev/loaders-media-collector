@@ -1,5 +1,7 @@
 package com.loadz.ui.screens.support
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -32,6 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -50,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.loadz.ui.components.LoadersSpacing
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.loadz.BuildConfig
@@ -333,6 +337,33 @@ fun SupportScreenContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
+
+        // The mail route needs an address that is not published yet. GitHub works today, and the
+        // issue forms there ask for the device, the Android version and the error code, so a report
+        // arrives usable instead of as "it does not work".
+        item {
+          val context = LocalContext.current
+          Column(verticalArrangement = Arrangement.spacedBy(LoadersSpacing.xs)) {
+            OutlinedButton(
+              onClick = {
+                runCatching {
+                  context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ISSUES_URL)))
+                }
+              },
+              modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("support_github_button"),
+            ) {
+              Text(stringResource(R.string.support_github_action))
+            }
+            Text(
+              text = stringResource(R.string.support_github_helper),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
       }
     }
   }
@@ -530,3 +561,6 @@ private fun SupportScreenPreview() {
     )
   }
 }
+
+/** The public issue tracker. The forms there ask for everything a usable report needs. */
+private const val ISSUES_URL = "https://github.com/ziaddotdev/loaders-media-collector/issues/new/choose"

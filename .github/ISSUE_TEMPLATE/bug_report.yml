@@ -1,0 +1,155 @@
+name: Bug report / بلاغ عن مشكلة
+description: Something in LOADERS does not work. / حاجة في لودرز مش شغالة.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or in Arabic, whichever you prefer. You do not need both.
+        اكتب بالإنجليزي أو بالعربي، اللي يريحك. مش لازم الاتنين.
+
+        **Issues here are public.** Use a link that is already public, not one with private or signed parameters, and remove cookies, tokens and personal file paths before posting.
+
+        **البلاغات هنا عامة.** استخدم لينك عام مش لينك فيه باراميترز خاصة، وشيل الكوكيز والتوكنات ومسارات الملفات الشخصية قبل ما تنشر.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened / إيه اللي حصل
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        I pasted a link to ... and expected ... . Instead ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / خطوات تكرار المشكلة
+      description: Numbered steps, starting from opening the app.
+      placeholder: |
+        1. Open LOADERS
+        2. Paste ...
+        3. Tap download
+        4. ...
+    validations:
+      required: true
+
+  - type: input
+    id: app-version
+    attributes:
+      label: LOADERS version / إصدار لودرز
+      description: Settings → About. Include the versionCode in brackets if it is shown.
+      placeholder: "2.3.22 (61)"
+    validations:
+      required: true
+
+  - type: input
+    id: android-version
+    attributes:
+      label: Android version / نسخة أندرويد
+      description: Settings → About phone → Android version.
+      placeholder: "Android 14"
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Phone model / موديل التليفون
+      placeholder: "Samsung Galaxy A54, or OPPO Reno 8"
+    validations:
+      required: true
+
+  - type: input
+    id: site-link
+    attributes:
+      label: Site and link / الموقع واللينك
+      description: The site you were downloading from, and the link if it is public.
+      placeholder: "youtube.com — https://www.youtube.com/watch?v=..."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: error-code
+    attributes:
+      label: Error code / كود الخطأ
+      description: |
+        The code from the diagnostics report, on the line that starts with `code=`.
+        Settings → Advanced → Diagnostics → Copy report, then search for `code=`.
+        If you cannot find it, choose "Not sure".
+      options:
+        - Not sure / مش متأكد
+        - SITE_REJECTED (the site refused the request)
+        - LOGIN_REQUIRED (the site wants a sign-in)
+        - PRIVATE_OR_RESTRICTED (private or age-restricted)
+        - EXTRACT_FAILED (could not read the link)
+        - NO_SUITABLE_FORMAT (no downloadable format found)
+        - UNSUPPORTED_SOURCE (the site is not supported)
+        - URL_EXPIRED (the link expired)
+        - ENGINE_INCOMPATIBLE (the engine could not get past a check)
+        - RATE_LIMITED (too many requests)
+        - NETWORK_LOST (connection dropped)
+        - INSUFFICIENT_STORAGE (not enough space)
+        - MERGE_FAILED (combining video and audio failed)
+        - Other / حاجة تانية
+    validations:
+      required: true
+
+  - type: dropdown
+    id: entry-point
+    attributes:
+      label: Where did it fail / فشل منين
+      options:
+        - Pasted a link on the home screen / لزقت لينك في الرئيسية
+        - Shared a link from another app / شاركت لينك من تطبيق تاني
+        - Opened a link in LOADERS' own browser / فتحت لينك في متصفح التطبيق
+        - From the downloads list (retry) / من قائمة التحميلات
+        - In the player / في المشغل
+        - Somewhere else / حاجة تانية
+    validations:
+      required: true
+
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network / الشبكة
+      options:
+        - Wi-Fi
+        - Mobile data / داتا
+        - Both / الاتنين
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: also-in-browser
+    attributes:
+      label: Does it also happen in the app's browser? / بيحصل نفس الحاجة في متصفح التطبيق؟
+      description: Open the same link in LOADERS' browser and try again there. This tells us whether the site is refusing the app or the link is broken.
+      options:
+        - label: I tried the same link in the app's browser and it failed there too / جربت نفس اللينك في متصفح التطبيق وفشل برضه
+        - label: The link works in the app's browser but not when downloading / اللينك بيفتح في المتصفح بس التحميل بيفشل
+        - label: I did not try / مجربتش
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics report / تقرير التشخيص
+      description: |
+        Settings → Advanced → Diagnostics → Share report, then attach the file here by dragging it into this box.
+        The report carries the app version, the device, the component versions and the recent log lines. Read it before posting and remove anything you do not want public: it can contain the links you downloaded.
+        If you would rather not attach it, paste only the lines around the failure and say so.
+      placeholder: Drag the diagnostics .txt file here, or paste the few lines around the error.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before you post / قبل ما تنشر
+      options:
+        - label: I removed cookies, tokens, account names and private file paths from anything I pasted. / شلت الكوكيز والتوكنات وأسماء الحسابات ومسارات الملفات الخاصة من أي حاجة لزقتها.
+          required: true
+        - label: I checked that the link I shared is public. / اتأكدت إن اللينك اللي شاركته عام.
+          required: true

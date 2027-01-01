@@ -409,6 +409,8 @@
     <string name="support_failed_title">لم يُرسل البلاغ</string>
     <string name="support_failed_body">تحقق من اتصالك ثم جرّب مرة أخرى.</string>
     <string name="support_no_auto_send">لا يُرسل أي شيء في الخلفية؛ لا يخرج البلاغ من التطبيق إلا عند الضغط على «إرسال».</string>
+    <string name="support_github_action">بلّغ على GitHub بدل كده</string>
+    <string name="support_github_helper">الفورم بيسأل على موديل التليفون ونسخة أندرويد وكود الخطأ، وتقدر ترفق تقرير التشخيص من الإعدادات ← متقدم ← التشخيص.</string>
     <string name="support_screenshot_title">صورة الشاشة المرفقة</string>
     <string name="support_screenshot_desc">اتاخدت من نافذة التطبيق وقت ما هزّيت التليفون، قبل ما الشاشة دي تفتح. بتفضل على التليفون لحد ما تشاركها أو تمسح كاش التطبيق.</string>
     <string name="support_screenshot_share">مشاركة الصورة</string>
