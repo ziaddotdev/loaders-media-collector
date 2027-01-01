@@ -58,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -172,6 +174,47 @@ private fun PlaybackScreen(
   val positionKey = remember(media.taskId, media.uri) { "${media.taskId}|${media.uri}" }
   var playbackSpeed by remember(media.uri) { mutableStateOf(1.0f) }
   var speedSheetOpen by remember(media.uri) { mutableStateOf(false) }
+
+  val displayStore = remember(context) { PlayerDisplayStore(context) }
+  var resizeMode by remember(media.uri) { mutableIntStateOf(displayStore.resizeMode()) }
+  var displaySheetOpen by remember(media.uri) { mutableStateOf(false) }
+  // Pinch zoom lives on top of the chosen display mode and belongs to this video only.
+  var pinchZoom by remember(media.uri) { mutableFloatStateOf(1f) }
+  var speedBeforeLongPress by remember(media.uri) { mutableStateOf<Float?>(null) }
+
+  var sleepOption by remember(media.uri) { mutableStateOf(PlayerSleepOption.OFF) }
+  var sleepSheetOpen by remember(media.uri) { mutableStateOf(false) }
+  var sleepRemainingMs by remember(media.uri) { mutableLongStateOf(0L) }
+
+  LaunchedEffect(resizeMode) { displayStore.saveResizeMode(resizeMode) }
+
+  // A sleep timer pauses, it never stops: the position stays, so tomorrow it resumes where it was.
+  LaunchedEffect(sleepOption) {
+    sleepRemainingMs = sleepOption.minutes.coerceAtLeast(0) * 60_000L
+    if (!sleepOption.isTimer) return@LaunchedEffect
+    if (sleepOption == PlayerSleepOption.END_OF_VIDEO) return@LaunchedEffect
+    while (sleepRemainingMs > 0L) {
+      kotlinx.coroutines.delay(1_000L)
+      sleepRemainingMs -= 1_000L
+    }
+    player.pause()
+    controlsVisible = true
+    sleepOption = PlayerSleepOption.OFF
+  }
+
+  DisposableEffect(sleepOption) {
+    if (sleepOption != PlayerSleepOption.END_OF_VIDEO) return@DisposableEffect onDispose { }
+    val listener = object : Player.Listener {
+      override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED) {
+          player.pause()
+          sleepOption = PlayerSleepOption.OFF
+        }
+      }
+    }
+    player.addListener(listener)
+    onDispose { player.removeListener(listener) }
+  }
   var tracksSheetOpen by remember(media.uri) { mutableStateOf(false) }
   var tracksSnapshot by remember(media.uri) { mutableStateOf<androidx.media3.common.Tracks?>(null) }
   val pipAvailable = remember(context) {
@@ -365,6 +408,18 @@ private fun PlaybackScreen(
     }
   }
 
+  val sleepTimerText = remember(sleepOption, sleepRemainingMs) {
+    when {
+      sleepOption == PlayerSleepOption.END_OF_VIDEO -> context.getString(R.string.player_sleep_end_of_video_chip)
+      sleepOption.isTimer -> {
+        // Round up: a chip that says 1 minute while 30 seconds are left reads as broken.
+        val minutes = ((sleepRemainingMs + 59_999L) / 60_000L).coerceAtLeast(1L)
+        context.getString(R.string.player_sleep_remaining_chip, minutes.toInt())
+      }
+      else -> null
+    }
+  }
+
   Box(
     modifier = modifier
       .fillMaxSize()
@@ -373,7 +428,16 @@ private fun PlaybackScreen(
     if (media.isAudioOnly) {
       AudioArtwork(media = media, modifier = Modifier.fillMaxSize())
     } else {
-      VideoSurface(player = player, modifier = Modifier.fillMaxSize())
+      VideoSurface(
+        player = player,
+        resizeMode = resizeMode,
+        modifier = Modifier
+          .fillMaxSize()
+          .graphicsLayer {
+            scaleX = pinchZoom
+            scaleY = pinchZoom
+          },
+      )
     }
 
     // One pointer loop decides between a tap, a double tap and a drag, so the three never fight.
@@ -434,6 +498,25 @@ private fun PlaybackScreen(
         }
         interactionTick++
       },
+      onZoomStart = { pinchZoom },
+      onZoomChange = { scale ->
+        pinchZoom = scale
+        interactionTick++
+      },
+      onLongPressStart = {
+        if (speedBeforeLongPress == null) {
+          speedBeforeLongPress = playbackSpeed
+          player.setPlaybackSpeed(2f)
+          interactionTick++
+        }
+      },
+      onLongPressEnd = {
+        speedBeforeLongPress?.let { previous ->
+          player.setPlaybackSpeed(previous)
+          speedBeforeLongPress = null
+          interactionTick++
+        }
+      },
       onGestureStart = {
         controlsVisible = true
         volumeFraction = null
@@ -464,6 +547,17 @@ private fun PlaybackScreen(
         playbackSpeed = playbackSpeed,
         onOpenSpeed = {
           speedSheetOpen = true
+          controlsVisible = true
+        },
+        displayMode = resizeMode,
+        onOpenDisplay = {
+          displaySheetOpen = true
+          controlsVisible = true
+        },
+        sleepTimerActive = sleepOption.isTimer,
+        sleepTimerText = sleepTimerText,
+        onOpenSleepTimer = {
+          sleepSheetOpen = true
           controlsVisible = true
         },
         pipAvailable = pipAvailable,
@@ -640,6 +734,37 @@ private fun PlaybackScreen(
       )
     }
 
+    if (displaySheetOpen) {
+      PlayerDisplaySheet(
+        current = resizeMode,
+        zoom = pinchZoom,
+        onPick = { mode ->
+          resizeMode = mode
+          pinchZoom = 1f
+          displaySheetOpen = false
+          interactionTick++
+        },
+        onResetZoom = {
+          pinchZoom = 1f
+          displaySheetOpen = false
+          interactionTick++
+        },
+        onDismiss = { displaySheetOpen = false },
+      )
+    }
+
+    if (sleepSheetOpen) {
+      PlayerSleepTimerSheet(
+        current = sleepOption,
+        onPick = { option ->
+          sleepOption = option
+          sleepSheetOpen = false
+          interactionTick++
+        },
+        onDismiss = { sleepSheetOpen = false },
+      )
+    }
+
     if (speedSheetOpen) {
       PlayerSpeedSheet(
         current = playbackSpeed,
@@ -666,6 +791,7 @@ private fun PlaybackScreen(
 @Composable
 private fun VideoSurface(
   player: Player,
+  resizeMode: Int,
   modifier: Modifier = Modifier,
 ) {
   AndroidView(
@@ -696,7 +822,10 @@ private fun VideoSurface(
         )
       }
     },
-    update = { it.player = player },
+    update = { view ->
+      view.player = player
+      view.resizeMode = resizeMode
+    },
     modifier = modifier
       .background(Color.Black)
       .testTag("player_video_surface"),

@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /** What a drag on the video is currently doing. */
-enum class PlayerGestureMode { NONE, SEEK, BRIGHTNESS, VOLUME }
+enum class PlayerGestureMode { NONE, SEEK, BRIGHTNESS, VOLUME, PINCH }
 
 /**
  * The touch layer over the video: one pointer loop decides between a tap, a double tap and a drag,
@@ -44,12 +44,17 @@ fun PlayerGestureLayer(
   onBrightnessChange: (fraction: Float) -> Unit,
   onVolumeStart: () -> Float,
   onVolumeChange: (fraction: Float) -> Unit,
+  onZoomStart: () -> Float,
+  onZoomChange: (scale: Float) -> Unit,
+  onLongPressStart: () -> Unit,
+  onLongPressEnd: () -> Unit,
   onGestureStart: () -> Unit,
   onGestureEnd: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val scope = rememberCoroutineScope()
   var singleTapJob by remember { mutableStateOf<Job?>(null) }
+  var longPressJob by remember { mutableStateOf<Job?>(null) }
   var lastTapAt by remember { mutableLongStateOf(0L) }
 
   Box(
@@ -75,6 +80,11 @@ fun PlayerGestureLayer(
 
           var pointer = down
           var mode = PlayerGestureMode.NONE
+          // Hold to run at double speed, the way the players people already use do it. The timer
+          // only fires when the finger has not moved and no second finger arrived.
+          var longPressFired = false
+          var pinchStartDistance = 0f
+          var pinchStartZoom = 1f
           var totalX = 0f
           var totalY = 0f
           var seekDelta = 0L
@@ -83,6 +93,14 @@ fun PlayerGestureLayer(
           var dragged = false
 
           var pressed = true
+
+          longPressJob = scope.launch {
+            delay(PlayerUi.LONG_PRESS_MS)
+            if (!dragged && pressed) {
+              longPressFired = true
+              onLongPressStart()
+            }
+          }
           do {
             val event = awaitPointerEvent()
             val change = event.changes.firstOrNull { it.id == pointer.id } ?: break
@@ -91,7 +109,29 @@ fun PlayerGestureLayer(
             totalX = change.position.x - start.x
             totalY = change.position.y - start.y
 
-            if (mode == PlayerGestureMode.NONE && (abs(totalX) > slop || abs(totalY) > slop)) {
+            // A second finger turns the gesture into a pinch, whatever the first one was doing.
+            val pressedPointers = event.changes.filter { it.pressed }
+            val pinching = pressedPointers.size >= 2 || mode == PlayerGestureMode.PINCH
+            if (pinching) {
+              longPressJob?.cancel()
+              longPressJob = null
+              // One finger left of a pinch is still the pinch: measuring needs both, so the scale
+              // simply holds until the second finger comes back or the hand lifts.
+              if (pressedPointers.size >= 2) {
+                val distance = pinchDistance(pressedPointers)
+                if (mode != PlayerGestureMode.PINCH) {
+                  mode = PlayerGestureMode.PINCH
+                  dragged = true
+                  pinchStartDistance = distance
+                  pinchStartZoom = onZoomStart()
+                  onGestureStart()
+                }
+                if (pinchStartDistance > 1f && distance > 1f) {
+                  onZoomChange((pinchStartZoom * (distance / pinchStartDistance)).coerceIn(1f, 3f))
+                }
+              }
+              event.changes.forEach { it.consume() }
+            } else if (mode == PlayerGestureMode.NONE && (abs(totalX) > slop || abs(totalY) > slop)) {
               mode = when {
                 abs(totalX) > abs(totalY) -> PlayerGestureMode.SEEK
                 start.x < size.width / 2f -> PlayerGestureMode.BRIGHTNESS
@@ -127,11 +167,19 @@ fun PlayerGestureLayer(
                 }
               }
 
-              PlayerGestureMode.NONE -> Unit
+              PlayerGestureMode.NONE, PlayerGestureMode.PINCH -> Unit
             }
           } while (pressed)
 
+          longPressJob?.cancel()
+          longPressJob = null
+          if (longPressFired) onLongPressEnd()
+
           when {
+            mode == PlayerGestureMode.PINCH -> {
+              onGestureEnd()
+            }
+
             mode == PlayerGestureMode.SEEK -> {
               if (abs(totalX) > 8.dp.toPx() && seekDelta != 0L) {
                 onSeekCommit(seekDelta)
@@ -175,3 +223,10 @@ fun PlayerGestureLayer(
 
 /** Where a double tap landed: the left and right thirds seek, the middle toggles playback. */
 enum class PlayerTapZone { BACK, CENTER, FORWARD }
+
+/** Distance between the first two pressed fingers, for the pinch scale. */
+private fun pinchDistance(changes: List<androidx.compose.ui.input.pointer.PointerInputChange>): Float {
+  val first = changes[0].position
+  val second = changes[1].position
+  return kotlin.math.hypot(first.x - second.x, first.y - second.y)
+}

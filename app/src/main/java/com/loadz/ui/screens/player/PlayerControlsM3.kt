@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Fullscreen
@@ -50,6 +52,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -79,6 +82,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import androidx.media3.ui.AspectRatioFrameLayout
 import com.loadz.R
 import com.loadz.core.Formatters
 import kotlinx.coroutines.delay
@@ -103,6 +107,7 @@ object PlayerUi {
   const val SEEK_PER_SCREEN_MS = 30_000L
   const val GESTURE_EDGE_DP = 24f
   const val VERTICAL_START_FRACTION = 0.05f
+  const val LONG_PRESS_MS = 400L
   const val TRACK_HEIGHT_DP = 8f
   const val THUMB_WIDTH_DP = 4f
   const val THUMB_HEIGHT_DP = 20f
@@ -125,6 +130,11 @@ fun PlayerControlsM3(
   orientationLocked: Boolean,
   playbackSpeed: Float,
   onOpenSpeed: () -> Unit,
+  displayMode: Int,
+  onOpenDisplay: () -> Unit,
+  sleepTimerActive: Boolean,
+  sleepTimerText: String?,
+  onOpenSleepTimer: () -> Unit,
   pipAvailable: Boolean,
   onEnterPip: () -> Unit,
   onOpenTracks: () -> Unit,
@@ -489,6 +499,34 @@ fun PlayerControlsM3(
             },
           )
         }
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onOpenDisplay() },
+          testTag = "player_display_button",
+        ) {
+          Icon(
+            Icons.Default.AspectRatio,
+            contentDescription = stringResource(R.string.player_display_mode),
+            tint = Color.White,
+          )
+        }
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onOpenSleepTimer() },
+          testTag = "player_sleep_timer_button",
+        ) {
+          Icon(
+            Icons.Default.Bedtime,
+            contentDescription = stringResource(R.string.player_sleep_timer),
+            tint = if (sleepTimerActive) MaterialTheme.colorScheme.secondary else Color.White,
+          )
+        }
+        sleepTimerText?.let { text ->
+          Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.testTag("player_sleep_timer_chip"),
+          )
+        }
         Spacer(Modifier.weight(1f))
         val bufferedFraction by animateFloatAsState(
           targetValue = if (seekMax > 0f) (buffered.toFloat() / seekMax).coerceIn(0f, 1f) else 0f,
@@ -778,4 +816,109 @@ private fun PlayerIconButton(
   ) {
     IconButton(onClick = onClick) { content() }
   }
+}
+
+/**
+ * How the picture fills the screen, plus the way back from a pinch. The modes are the reference
+ * players' set: fit, zoom (crop), fill width, stretch. Picking a mode also clears the pinch, so the
+ * two never stack into a picture nobody asked for.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlayerDisplaySheet(
+  current: Int,
+  zoom: Float,
+  onPick: (Int) -> Unit,
+  onResetZoom: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val sheetState = rememberModalBottomSheetState()
+  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+      Text(
+        text = stringResource(R.string.player_display_mode),
+        style = MaterialTheme.typography.titleMedium,
+      )
+      Spacer(Modifier.height(8.dp))
+      DISPLAY_MODES.forEach { mode ->
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onPick(mode) }
+            .padding(vertical = 12.dp)
+            .testTag("player_display_$mode"),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = stringResource(displayModeLabel(mode)),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+          )
+          if (mode == current) {
+            Icon(Icons.Default.Check, contentDescription = null)
+          }
+        }
+      }
+      if (zoom > 1.01f) {
+        TextButton(onClick = onResetZoom, modifier = Modifier.testTag("player_zoom_reset")) {
+          Text(stringResource(R.string.player_zoom_reset, (zoom * 100).toInt()))
+        }
+      }
+      Spacer(Modifier.height(8.dp))
+    }
+  }
+}
+
+private fun displayModeLabel(mode: Int): Int = when (mode) {
+  AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> R.string.player_display_zoom
+  AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH -> R.string.player_display_fill_width
+  AspectRatioFrameLayout.RESIZE_MODE_FILL -> R.string.player_display_stretch
+  else -> R.string.player_display_fit
+}
+
+/** Pause after a while, or when this video ends. The timer never survives leaving the player. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlayerSleepTimerSheet(
+  current: PlayerSleepOption,
+  onPick: (PlayerSleepOption) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val sheetState = rememberModalBottomSheetState()
+  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+      Text(
+        text = stringResource(R.string.player_sleep_timer),
+        style = MaterialTheme.typography.titleMedium,
+      )
+      Spacer(Modifier.height(8.dp))
+      PlayerSleepOption.entries.forEach { option ->
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onPick(option) }
+            .padding(vertical = 12.dp)
+            .testTag("player_sleep_${option.name}"),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = sleepOptionLabel(option),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+          )
+          if (option == current) {
+            Icon(Icons.Default.Check, contentDescription = null)
+          }
+        }
+      }
+      Spacer(Modifier.height(8.dp))
+    }
+  }
+}
+
+@Composable
+private fun sleepOptionLabel(option: PlayerSleepOption): String = when (option) {
+  PlayerSleepOption.OFF -> stringResource(R.string.player_sleep_off)
+  PlayerSleepOption.END_OF_VIDEO -> stringResource(R.string.player_sleep_end_of_video)
+  else -> stringResource(R.string.player_sleep_minutes, option.minutes)
 }
