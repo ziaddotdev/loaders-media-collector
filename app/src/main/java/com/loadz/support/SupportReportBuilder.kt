@@ -56,6 +56,25 @@ object SupportReportBuilder {
     contactEmail = normalizeEmail(contactEmail),
   )
 
+  /**
+   * The block the GitHub form asks for, ready to paste: version, device, the error summary, and the
+   * words the user typed. Plain labelled lines so the form's fields can be filled without guessing.
+   */
+  fun clipboardBlock(
+    appVersion: String,
+    device: String,
+    errorSummary: String?,
+    description: String,
+  ): String = buildString {
+    appendLine("LOADERS $appVersion")
+    appendLine("Device: $device")
+    errorSummary?.let { appendLine("Error: $it") }
+    if (description.isNotBlank()) {
+      appendLine()
+      appendLine(description.trim())
+    }
+  }.trimEnd()
+
   fun appVersionLabel(versionName: String, versionCode: Int): String {
     val name = versionName.trim().ifEmpty { "unknown" }
     return "$name ($versionCode)"

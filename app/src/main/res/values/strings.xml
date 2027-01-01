@@ -399,7 +399,8 @@
     <string name="support_failed_body">Check your connection and try again.</string>
     <string name="support_no_auto_send">Nothing is sent in the background. A report leaves the app only when you tap Send.</string>
     <string name="support_github_action">Report on GitHub instead</string>
-    <string name="support_github_helper">The form asks for your phone model, the Android version and the error code, and you can attach the diagnostics report from Settings → Advanced → Diagnostics.</string>
+    <string name="support_github_copied">Report copied. Share the screenshot, then paste it in the form.</string>
+    <string name="support_github_helper">Tapping it copies this report first, then opens the screenshot share so you can save the picture where the browser can find it. The form asks for the phone model, the Android version and the error code.</string>
     <string name="support_screenshot_title">Attached screenshot</string>
     <string name="support_screenshot_desc">Taken from this app\'s window when you shook the phone, before this screen opened. It stays on the phone until you share it or the app cache is cleared.</string>
     <string name="support_screenshot_share">Share the screenshot</string>

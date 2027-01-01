@@ -355,7 +355,8 @@
     <string name="support_failed_body">Проверьте соединение и попробуйте снова.</string>
     <string name="support_no_auto_send">В фоне ничего не отправляется. Отчёт покидает приложение только по нажатию «Отправить».</string>
     <string name="support_github_action">Сообщить на GitHub</string>
-    <string name="support_github_helper">Форма спросит модель телефона, версию Android и код ошибки; отчёт диагностики можно приложить из Настройки → Дополнительно → Диагностика.</string>
+    <string name="support_github_copied">Отчёт скопирован. Поделитесь снимком и вставьте отчёт в форму.</string>
+    <string name="support_github_helper">Кнопка сначала копирует отчёт, затем открывает отправку снимка, чтобы сохранить его там, где его увидит браузер. Форма спросит модель телефона, версию Android и код ошибки.</string>
     <string name="support_screenshot_title">Приложенный снимок экрана</string>
     <string name="support_screenshot_desc">Снят из окна этого приложения в момент встряхивания, до открытия этого экрана. Он остаётся на телефоне, пока вы им не поделитесь или не очистите кэш приложения.</string>
     <string name="support_screenshot_share">Поделиться снимком</string>

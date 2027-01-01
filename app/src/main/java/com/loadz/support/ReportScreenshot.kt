@@ -114,6 +114,29 @@ object ReportScreenshot {
     runCatching { File(path).delete() }
   }
 
+  /**
+   * The share chooser for the screenshot, as an intent the caller can launch with its own result
+   * callback. The GitHub route needs that: the picture has to be saved somewhere the browser's file
+   * picker can see before the issue form opens.
+   */
+  fun shareChooserIntent(context: Context, file: File, subject: String, chooserTitle: String): Intent? {
+    if (!file.isFile) return null
+    val uri = runCatching {
+      FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.fileprovider", file)
+    }.getOrNull() ?: return null
+    val send = Intent(Intent.ACTION_SEND).apply {
+      type = "image/jpeg"
+      putExtra(Intent.EXTRA_SUBJECT, subject)
+      putExtra(Intent.EXTRA_STREAM, uri)
+      clipData = ClipData.newRawUri("LOADERS screenshot", uri)
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    return Intent.createChooser(send, chooserTitle).apply {
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+  }
+
   /** Opens the share sheet with the screenshot, so it can be sent with the report. */
   fun share(context: Context, file: File, subject: String, chooserTitle: String): Boolean {
     if (!file.isFile) return false

@@ -3,6 +3,13 @@ package com.loadz.ui.screens.support
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +66,7 @@ import coil.compose.AsyncImage
 import com.loadz.BuildConfig
 import com.loadz.R
 import com.loadz.support.ReportScreenshot
+import com.loadz.support.SupportReportBuilder
 import com.loadz.support.SupportMail
 import com.loadz.ui.components.LoadersTopBar
 import com.loadz.ui.theme.LoadersTheme
@@ -339,15 +347,67 @@ fun SupportScreenContent(
         }
 
         // The mail route needs an address that is not published yet. GitHub works today, and the
-        // issue forms there ask for the device, the Android version and the error code, so a report
-        // arrives usable instead of as "it does not work".
+        // form there cannot take a file on its own, so the button hands the user the two pieces it
+        // needs before the form opens: the report text on the clipboard, and the screenshot shared
+        // out to somewhere the browser's file picker can reach.
         item {
           val context = LocalContext.current
+          val clipboard = LocalClipboardManager.current
+          var openFormAfterShare by remember { mutableStateOf(false) }
+          val reportCopiedMessage = stringResource(R.string.support_github_copied)
+          val shareLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult(),
+          ) {
+            if (openFormAfterShare) {
+              openFormAfterShare = false
+              runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ISSUES_URL)))
+              }
+            }
+          }
+          val openForm: () -> Unit = {
+            runCatching {
+              context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ISSUES_URL)))
+            }
+          }
+
           Column(verticalArrangement = Arrangement.spacedBy(LoadersSpacing.xs)) {
             OutlinedButton(
               onClick = {
-                runCatching {
-                  context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ISSUES_URL)))
+                clipboard.setText(
+                  AnnotatedString(
+                    SupportReportBuilder.clipboardBlock(
+                      appVersion = uiState.appVersion,
+                      device = uiState.deviceInfo,
+                      errorSummary = uiState.errorSummary,
+                      description = uiState.description,
+                    ),
+                  ),
+                )
+                Toast.makeText(context, reportCopiedMessage, Toast.LENGTH_SHORT).show()
+
+                val path = uiState.screenshotPath
+                val chooser = path?.let { filePath ->
+                  ReportScreenshot.shareChooserIntent(
+                    context = context,
+                    file = File(filePath),
+                    subject = context.getString(
+                      R.string.support_screenshot_share_subject,
+                      BuildConfig.VERSION_NAME,
+                      BuildConfig.VERSION_CODE,
+                    ),
+                    chooserTitle = context.getString(R.string.support_screenshot_share_chooser),
+                  )
+                }
+                if (chooser != null) {
+                  openFormAfterShare = true
+                  runCatching { shareLauncher.launch(chooser) }
+                    .onFailure {
+                      openFormAfterShare = false
+                      openForm()
+                    }
+                } else {
+                  openForm()
                 }
               },
               modifier = Modifier
