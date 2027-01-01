@@ -188,33 +188,6 @@ private fun PlaybackScreen(
 
   LaunchedEffect(resizeMode) { displayStore.saveResizeMode(resizeMode) }
 
-  // A sleep timer pauses, it never stops: the position stays, so tomorrow it resumes where it was.
-  LaunchedEffect(sleepOption) {
-    sleepRemainingMs = sleepOption.minutes.coerceAtLeast(0) * 60_000L
-    if (!sleepOption.isTimer) return@LaunchedEffect
-    if (sleepOption == PlayerSleepOption.END_OF_VIDEO) return@LaunchedEffect
-    while (sleepRemainingMs > 0L) {
-      kotlinx.coroutines.delay(1_000L)
-      sleepRemainingMs -= 1_000L
-    }
-    player.pause()
-    controlsVisible = true
-    sleepOption = PlayerSleepOption.OFF
-  }
-
-  DisposableEffect(sleepOption) {
-    if (sleepOption != PlayerSleepOption.END_OF_VIDEO) return@DisposableEffect onDispose { }
-    val listener = object : Player.Listener {
-      override fun onPlaybackStateChanged(playbackState: Int) {
-        if (playbackState == Player.STATE_ENDED) {
-          player.pause()
-          sleepOption = PlayerSleepOption.OFF
-        }
-      }
-    }
-    player.addListener(listener)
-    onDispose { player.removeListener(listener) }
-  }
   var tracksSheetOpen by remember(media.uri) { mutableStateOf(false) }
   var tracksSnapshot by remember(media.uri) { mutableStateOf<androidx.media3.common.Tracks?>(null) }
   val pipAvailable = remember(context) {
@@ -245,6 +218,34 @@ private fun PlaybackScreen(
   LaunchedEffect(repeatMode) {
     player.repeatMode = repeatMode
     repeatStore.saveRepeatMode(repeatMode)
+  }
+
+  // A sleep timer pauses, it never stops: the position stays, so tomorrow it resumes where it was.
+  LaunchedEffect(sleepOption) {
+    sleepRemainingMs = sleepOption.minutes.coerceAtLeast(0) * 60_000L
+    if (!sleepOption.isTimer) return@LaunchedEffect
+    if (sleepOption == PlayerSleepOption.END_OF_VIDEO) return@LaunchedEffect
+    while (sleepRemainingMs > 0L) {
+      kotlinx.coroutines.delay(1_000L)
+      sleepRemainingMs -= 1_000L
+    }
+    player.pause()
+    controlsVisible = true
+    sleepOption = PlayerSleepOption.OFF
+  }
+
+  DisposableEffect(sleepOption) {
+    if (sleepOption != PlayerSleepOption.END_OF_VIDEO) return@DisposableEffect onDispose { }
+    val listener = object : Player.Listener {
+      override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED) {
+          player.pause()
+          sleepOption = PlayerSleepOption.OFF
+        }
+      }
+    }
+    player.addListener(listener)
+    onDispose { player.removeListener(listener) }
   }
 
   // A subtitle picked from the device is added to the same item without losing the position.
