@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -132,6 +133,8 @@ fun PlayerControlsM3(
   onOpenSpeed: () -> Unit,
   displayMode: Int,
   onOpenDisplay: () -> Unit,
+  backgroundAudio: Boolean,
+  onToggleBackgroundAudio: () -> Unit,
   sleepTimerActive: Boolean,
   sleepTimerText: String?,
   onOpenSleepTimer: () -> Unit,
@@ -497,6 +500,18 @@ fun PlayerControlsM3(
               Player.REPEAT_MODE_ONE, Player.REPEAT_MODE_ALL -> MaterialTheme.colorScheme.secondary
               else -> Color.White.copy(alpha = 0.55f)
             },
+          )
+        }
+        PlayerIconButton(
+          onClick = { onUserInteraction(); onToggleBackgroundAudio() },
+          testTag = "player_background_audio_button",
+        ) {
+          Icon(
+            Icons.Default.Headphones,
+            contentDescription = stringResource(
+              if (backgroundAudio) R.string.player_background_audio_on else R.string.player_background_audio_off,
+            ),
+            tint = if (backgroundAudio) MaterialTheme.colorScheme.secondary else Color.White.copy(alpha = 0.6f),
           )
         }
         PlayerIconButton(

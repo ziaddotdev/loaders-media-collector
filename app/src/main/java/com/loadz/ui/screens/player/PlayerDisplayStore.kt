@@ -25,6 +25,16 @@ class PlayerDisplayStore(context: Context) {
     preferences.edit().putInt(KEY_RESIZE_MODE, mode).apply()
   }
 
+  /**
+   * Whether the sound keeps going when the user leaves the app. On by default: "play the video as
+   * audio" is the thing being asked for, and the media notification is always the way back.
+   */
+  fun backgroundAudio(): Boolean = preferences.getBoolean(KEY_BACKGROUND_AUDIO, true)
+
+  fun saveBackgroundAudio(enabled: Boolean) {
+    preferences.edit().putBoolean(KEY_BACKGROUND_AUDIO, enabled).apply()
+  }
+
   companion object {
     val VALID_MODES = setOf(
       AspectRatioFrameLayout.RESIZE_MODE_FIT,
@@ -35,6 +45,7 @@ class PlayerDisplayStore(context: Context) {
 
     private const val PREFERENCES_NAME = "player_settings"
     private const val KEY_RESIZE_MODE = "resize_mode"
+    private const val KEY_BACKGROUND_AUDIO = "background_audio"
   }
 }
 

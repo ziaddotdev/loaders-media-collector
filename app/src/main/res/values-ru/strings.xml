@@ -675,6 +675,8 @@
     <string name="app_update_resume_cta">Продолжить загрузку</string>
     <string name="player_volume">Громкость</string>
     <string name="player_brightness">Яркость</string>
+    <string name="player_background_audio_on">Звук продолжается, когда вы выходите из приложения. Нажмите, чтобы выключить</string>
+    <string name="player_background_audio_off">Останавливается при выходе. Нажмите, чтобы звук продолжался</string>
     <string name="player_display_mode">Режим изображения</string>
     <string name="player_display_fit">Кадр целиком</string>
     <string name="player_display_zoom">Заполнить экран (обрезает края)</string>

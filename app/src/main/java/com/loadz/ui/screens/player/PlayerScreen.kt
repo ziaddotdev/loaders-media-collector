@@ -89,6 +89,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -98,6 +99,8 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.loadz.R
+import com.loadz.playback.Playback
+import com.loadz.playback.PlaybackService
 import com.loadz.core.findActivity
 import com.loadz.ui.components.LoadersEmptyState
 import com.loadz.ui.components.LoadersSpacing
@@ -182,6 +185,9 @@ private fun PlaybackScreen(
   var pinchZoom by remember(media.uri) { mutableFloatStateOf(1f) }
   var speedBeforeLongPress by remember(media.uri) { mutableStateOf<Float?>(null) }
 
+  var backgroundAudio by remember(media.uri) { mutableStateOf(displayStore.backgroundAudio()) }
+  LaunchedEffect(backgroundAudio) { displayStore.saveBackgroundAudio(backgroundAudio) }
+
   var sleepOption by remember(media.uri) { mutableStateOf(PlayerSleepOption.OFF) }
   var sleepSheetOpen by remember(media.uri) { mutableStateOf(false) }
   var sleepRemainingMs by remember(media.uri) { mutableLongStateOf(0L) }
@@ -205,14 +211,20 @@ private fun PlaybackScreen(
 
   val repeatStore = remember(context) { PlayerRepeatStore(context) }
   var repeatMode by remember(media.uri) { mutableIntStateOf(repeatStore.repeatMode()) }
+  // Playback lives in PlaybackService so the sound survives the screen going away; the screen
+  // drives that same instance instead of owning one.
   val player = remember(media.uri) {
-    ExoPlayer.Builder(context).build().apply {
-      setMediaItem(buildMediaItem(media.uri, media.subtitleUris))
+    Playback.player(context).apply {
+      setMediaItem(buildMediaItem(media.uri, media.subtitleUris, media.title))
       prepare()
       playWhenReady = true
       // Off unless the user chose otherwise: a clip that ends stays on its last frame.
       repeatMode = repeatStore.repeatMode()
     }
+  }
+
+  LaunchedEffect(player) {
+    runCatching { context.startService(android.content.Intent(context, PlaybackService::class.java)) }
   }
 
   LaunchedEffect(repeatMode) {
@@ -253,7 +265,7 @@ private fun PlaybackScreen(
     if (extraSubtitleUris.isEmpty()) return@LaunchedEffect
     val position = player.currentPosition
     val wasPlaying = player.isPlaying
-    player.setMediaItem(buildMediaItem(media.uri, media.subtitleUris + extraSubtitleUris))
+    player.setMediaItem(buildMediaItem(media.uri, media.subtitleUris + extraSubtitleUris, media.title))
     player.prepare()
     player.seekTo(position)
     player.playWhenReady = wasPlaying
@@ -346,17 +358,16 @@ private fun PlaybackScreen(
     player.addListener(listener)
     onDispose {
       player.removeListener(listener)
-      player.release()
     }
   }
 
-  // Stop playback when the app goes to the background instead of playing on unseen. This is the
-  // same rule for audio and video: there is no background service and no notification controls.
-  DisposableEffect(lifecycleOwner, player) {
+  // Leaving the app keeps the sound going, which is what "play the video as audio" means, unless
+  // the user turned that off for this player. The media notification is the way back in.
+  DisposableEffect(lifecycleOwner, player, backgroundAudio) {
     val observer = LifecycleEventObserver { _, event ->
       if (event == Lifecycle.Event.ON_STOP) {
-        player.pause()
         runCatching { positionStore.save(positionKey, player.currentPosition, player.duration) }
+        if (!backgroundAudio) player.pause()
       }
     }
     lifecycleOwner.lifecycle.addObserver(observer)
@@ -554,6 +565,11 @@ private fun PlaybackScreen(
         onOpenDisplay = {
           displaySheetOpen = true
           controlsVisible = true
+        },
+        backgroundAudio = backgroundAudio,
+        onToggleBackgroundAudio = {
+          backgroundAudio = !backgroundAudio
+          interactionTick++
         },
         sleepTimerActive = sleepOption.isTimer,
         sleepTimerText = sleepTimerText,
@@ -1109,7 +1125,7 @@ private fun subtitleMimeType(uri: String): String? = when (uri.substringAfterLas
 }
 
 /** One media item that already carries every subtitle file found next to it. */
-private fun buildMediaItem(mediaUri: String, subtitleUris: List<String>): MediaItem {
+private fun buildMediaItem(mediaUri: String, subtitleUris: List<String>, title: String): MediaItem {
   val configurations = subtitleUris.distinct().mapNotNull { uri ->
     val mime = subtitleMimeType(uri) ?: return@mapNotNull null
     MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(uri))
@@ -1120,5 +1136,12 @@ private fun buildMediaItem(mediaUri: String, subtitleUris: List<String>): MediaI
   return MediaItem.Builder()
     .setUri(mediaUri)
     .setSubtitleConfigurations(configurations)
+    // The media notification reads the title from here, so it names the file, not the URI.
+    .setMediaMetadata(
+      MediaMetadata.Builder()
+        .setTitle(title)
+        .setArtist("LOADERS")
+        .build(),
+    )
     .build()
 }

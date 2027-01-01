@@ -797,6 +797,8 @@
     <string name="app_update_resume_cta">استكمال التنزيل</string>
     <string name="player_volume">الصوت</string>
     <string name="player_brightness">السطوع</string>
+    <string name="player_background_audio_on">الصوت بيكمل لما تسيب التطبيق. دوس عشان توقفه</string>
+    <string name="player_background_audio_off">بيقف لما تسيب التطبيق. دوس عشان الصوت يكمل</string>
     <string name="player_display_mode">طريقة العرض</string>
     <string name="player_display_fit">الصورة كاملة</string>
     <string name="player_display_zoom">تكبير لملء الشاشة (بيقص الأطراف)</string>
