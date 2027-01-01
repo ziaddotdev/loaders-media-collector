@@ -283,6 +283,7 @@
     <string name="components_latest_ver">Latest stable: %1$s</string>
     <string name="components_last_checked">Last checked: %1$s</string>
     <string name="components_never_checked">Never</string>
+    <string name="components_engine_old_warning">The engine is %1$d days old. Sites change, and an engine that old starts getting refused. Update it here.</string>
     <string name="components_source_label">Official source: %1$s</string>
     <string name="components_size_label">Update size: %1$s</string>
     <string name="components_changelog">Changelog</string>
@@ -418,6 +419,8 @@
     <string name="error_extract_failed">Could not read this link. Check that it opens in the browser, then retry.</string>
     <string name="error_no_suitable_format">No downloadable video or audio format was found. Try another quality preset.</string>
     <string name="error_login_required">This site needs a sign-in before it will hand over the media. Open the link in the app\'s browser, sign in there, then try again.</string>
+    <string name="error_site_rejected">The site refused the request. That answer came from the site, not from the app. Opening the link in the app\'s browser sometimes gets past it.</string>
+    <string name="home_signin_hint">Some sites ask you to sign in before they hand over the media. Open them in the app\'s browser, sign in once, then paste the link here.</string>
     <string name="error_url_expired">Media URL expired; re-analyzing link…</string>
     <string name="error_insufficient_storage">Not enough free space. Free up storage and retry.</string>
     <string name="error_storage_save_failed">Could not save the file to the chosen destination folder. Try Downloads/LOADERS or re-select the folder.</string>

@@ -155,8 +155,11 @@ object AppLinkParser {
   }
 
   /**
-   * Links that arrive because Android matched the app's own verified domain. Anything else that
-   * reaches here is ignored: LOADERS does not claim other platforms' links.
+   * Links that arrive as an ACTION_VIEW. The app's own verified domain carries its own parameters
+   * (url, q, or a plain open-the-browser). Any other web link reaches here only because the user
+   * picked LOADERS in Android's chooser, which is them asking the app to take this link, so it is
+   * analyzed exactly like a pasted one. A URL that is not a safe public web address is still
+   * dropped: a VIEW intent is the easiest thing for another app to aim at us.
    */
   fun parseAppLinkUri(uri: Uri?): IncomingNavigationTarget? {
     if (uri == null) return null
@@ -165,7 +168,10 @@ object AppLinkParser {
     val rawString = uri.toString()
     if (BrowserUrlPolicy.isBlockedDangerousScheme(rawString)) return null
     val host = uri.host?.lowercase(Locale.US) ?: return null
-    if (host != OWN_APP_LINK_HOST) return null
+    if (host != OWN_APP_LINK_HOST) {
+      if (!SafeNetworkGuard.isSafePublicHttpUrl(rawString)) return null
+      return IncomingNavigationTarget.AnalyzeMediaUrl(rawString)
+    }
 
     val nestedUrl = uri.getQueryParameter("url")?.trim()
     if (!nestedUrl.isNullOrBlank()) {

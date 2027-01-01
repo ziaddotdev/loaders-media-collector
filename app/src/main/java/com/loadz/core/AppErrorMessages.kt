@@ -18,6 +18,7 @@ fun AppError.userMessage(context: Context): String {
     ErrorCode.NO_SUITABLE_FORMAT -> R.string.error_no_suitable_format
     ErrorCode.URL_EXPIRED -> R.string.error_url_expired
     ErrorCode.LOGIN_REQUIRED -> R.string.error_login_required
+    ErrorCode.SITE_REJECTED -> R.string.error_site_rejected
     ErrorCode.INSUFFICIENT_STORAGE -> R.string.error_insufficient_storage
     ErrorCode.STORAGE_SAVE_FAILED -> R.string.error_storage_save_failed
     ErrorCode.NETWORK_LOST -> R.string.error_network_lost

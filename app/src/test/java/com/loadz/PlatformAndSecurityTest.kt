@@ -121,10 +121,11 @@ class PlatformAndSecurityTest {
     val noVideo = AppError.fromEngineThrowable(Exception("ERROR: No video could be found in this tweet"))
     assertEquals(ErrorCode.NO_SUITABLE_FORMAT, noVideo.code)
 
-    // A bare 403 says nothing about why it was refused, so it stays a generic failure; the
-    // message has to say the link went stale before it is reported as expired.
+    // A bare 403 says nothing about why it was refused, but it does say the site answered and said
+    // no: it gets the site-refused sentence, not the app-failed one. The message has to say the
+    // link went stale before it is reported as expired.
     val plainForbidden = AppError.fromEngineThrowable(Exception("ERROR: HTTP Error 403: Forbidden"))
-    assertEquals(ErrorCode.EXTRACT_FAILED, plainForbidden.code)
+    assertEquals(ErrorCode.SITE_REJECTED, plainForbidden.code)
 
     // An expired link outranks any wording about signing in that travels with it: signing in
     // again does not fix a stale media URL, extracting again does.

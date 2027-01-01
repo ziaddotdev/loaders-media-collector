@@ -1181,7 +1181,7 @@ class DownloadQueueManager(
     val firstErr = downloadResult.exceptionOrNull()
     if (firstErr is AppError &&
       (firstErr.code == ErrorCode.URL_EXPIRED || firstErr.code == ErrorCode.LOGIN_REQUIRED ||
-        firstErr.code == ErrorCode.NO_SUITABLE_FORMAT)
+        firstErr.code == ErrorCode.NO_SUITABLE_FORMAT || firstErr.code == ErrorCode.SITE_REJECTED)
     ) {
       reExtractedOnce = true
       val rebuilt = tryReExtractAndRebuild(
@@ -1692,7 +1692,9 @@ class DownloadQueueManager(
   private suspend fun failTask(task: DownloadTaskRecord, error: AppError) {
     val phase = when (error.code) {
       ErrorCode.MERGE_FAILED -> FailurePhase.MERGE
-      ErrorCode.EXTRACT_FAILED, ErrorCode.NO_SUITABLE_FORMAT, ErrorCode.UNSUPPORTED_SOURCE -> FailurePhase.EXTRACT
+      ErrorCode.EXTRACT_FAILED, ErrorCode.NO_SUITABLE_FORMAT, ErrorCode.UNSUPPORTED_SOURCE,
+      ErrorCode.SITE_REJECTED,
+      -> FailurePhase.EXTRACT
       ErrorCode.NETWORK_LOST, ErrorCode.URL_EXPIRED, ErrorCode.RATE_LIMITED -> FailurePhase.DOWNLOAD
       else -> FailurePhase.OTHER
     }

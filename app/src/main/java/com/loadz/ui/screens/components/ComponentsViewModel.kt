@@ -14,6 +14,8 @@ import com.loadz.domain.model.ComponentUpdateStatus
 import com.loadz.domain.model.ComponentUpdateStrategy
 import com.loadz.domain.model.UpdateHistoryRecord
 import com.loadz.domain.updates.ComponentUpdateManager
+import com.loadz.updates.EngineFreshness
+import com.loadz.updates.OfficialComponentUpdateManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +31,8 @@ data class ComponentsUiState(
   val isSyncingAll: Boolean = false,
   val neededUpdateCount: Int = 0,
   val neededDownloadBytes: Long = 0L,
+  /** Days since the installed engine's release date, when that is old enough to warn about. */
+  val staleEngineDays: Int? = null,
   val actionMessage: String? = null,
 )
 
@@ -63,6 +67,12 @@ class ComponentsViewModel(
       isSyncingAll = syncing,
       neededUpdateCount = needed.size,
       neededDownloadBytes = needed.sumOf { it.updateSizeBytes ?: 0L },
+      staleEngineDays = components
+        .firstOrNull { it.componentId == OfficialComponentUpdateManager.ID_YT_DLP }
+        ?.installedVersion
+        ?.let { EngineFreshness.ageInDays(it) }
+        ?.takeIf { it > EngineFreshness.STALE_AFTER_DAYS }
+        ?.toInt(),
       actionMessage = msg,
     )
   }.stateIn(

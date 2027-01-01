@@ -1238,6 +1238,7 @@ class YtDlpDownloadEngine(
       mapped.code == ErrorCode.ENGINE_INCOMPATIBLE ||
       mapped.code == ErrorCode.NO_SUITABLE_FORMAT ||
       mapped.code == ErrorCode.EXTRACT_FAILED ||
+      mapped.code == ErrorCode.SITE_REJECTED ||
       mapped.code == ErrorCode.MERGE_FAILED ||
       mapped.code == ErrorCode.VERIFY_FAILED
   }

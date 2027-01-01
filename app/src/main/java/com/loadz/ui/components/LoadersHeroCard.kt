@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
@@ -118,6 +119,30 @@ fun LoadersHeroCard(
         isLinkInput = isLinkInput,
         reduceMotion = reduceMotion,
       )
+
+      // Up-front, before anything fails: a sign-in wall is the most common reason a link refuses,
+      // and learning that from an error message costs the user the paste and the retry.
+      if (errorMessage == null) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("home_signin_hint"),
+          verticalAlignment = Alignment.Top,
+          horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.Info,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(15.dp),
+          )
+          Text(
+            text = stringResource(R.string.home_signin_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
 
       AnimatedVisibility(
         visible = errorMessage != null,

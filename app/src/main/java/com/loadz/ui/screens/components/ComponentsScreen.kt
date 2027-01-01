@@ -224,6 +224,29 @@ fun ComponentsScreenContent(
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // An engine that is months old fails on sites that changed underneath it. The app can
+            // read that age off the version string, so it says so instead of waiting for a failure.
+            uiState.staleEngineDays?.let { days ->
+              Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(LoadersSpacing.xs),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("engine_old_warning"),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Build,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.error,
+                  modifier = Modifier.size(16.dp),
+                )
+                Text(
+                  text = stringResource(R.string.components_engine_old_warning, days),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.error,
+                )
+              }
+            }
             if (hasNeeded) {
               Row(
                 modifier = Modifier.fillMaxWidth(),

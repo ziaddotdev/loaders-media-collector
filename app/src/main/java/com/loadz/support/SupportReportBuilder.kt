@@ -111,6 +111,7 @@ object SupportReportBuilder {
     ErrorCode.UNSUPPORTED_SOURCE,
     ErrorCode.PRIVATE_OR_RESTRICTED,
     ErrorCode.LOGIN_REQUIRED,
+    ErrorCode.SITE_REJECTED,
     ErrorCode.EXTRACT_FAILED,
     ErrorCode.NO_SUITABLE_FORMAT,
     ErrorCode.ENGINE_INCOMPATIBLE,

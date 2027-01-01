@@ -45,6 +45,19 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="loaders.ziad.devs.li" android:pathPrefix="/" />
             </intent-filter>
+            <!--
+              Any web link, so a link tapped in another app can be handed to LOADERS instead of only
+              the browser. Deliberately not autoVerify and not host-scoped: the app cannot prove it
+              owns every site, and this does not make it a default browser - Android offers LOADERS
+              in the chooser next to whatever browser is installed.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
         </activity>
 
         <activity

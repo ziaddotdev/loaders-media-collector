@@ -16,9 +16,18 @@ class AppErrorMappingTest {
     AppError.fromEngineThrowable(Exception(message)).code
 
   @Test
-  fun `a bare 403 is a plain failure, not a sign-in wall`() {
-    // EXTRACT_FAILED is the code the YouTube fallback retry accepts, so a block keeps its retry.
-    assertEquals(ErrorCode.EXTRACT_FAILED, code("ERROR: unable to download video data: HTTP Error 403: Forbidden"))
+  fun `a bare 403 is the site refusing, not a sign-in wall and not the app failing`() {
+    // SITE_REJECTED is accepted by the YouTube fallback retry and the download re-extract, so a
+    // block keeps its retries, and the user is told the answer came from the site.
+    assertEquals(ErrorCode.SITE_REJECTED, code("ERROR: unable to download video data: HTTP Error 403: Forbidden"))
+  }
+
+  @Test
+  fun `every wording a refused page uses lands on the site-refused sentence`() {
+    assertEquals(ErrorCode.SITE_REJECTED, code("ERROR: [generic] Unable to download webpage: HTTP Error 401: Unauthorized"))
+    assertEquals(ErrorCode.SITE_REJECTED, code("ERROR: HTTP Error 451: Unavailable For Legal Reasons"))
+    assertEquals(ErrorCode.SITE_REJECTED, code("ERROR: unable to download video data: HTTP Error 403: Access Denied"))
+    assertEquals(ErrorCode.SITE_REJECTED, code("ERROR: This video is not available from your location (403)"))
   }
 
   @Test

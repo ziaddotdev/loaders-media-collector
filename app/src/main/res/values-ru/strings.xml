@@ -246,6 +246,7 @@
     <string name="components_installed_ver">Установлено: %1$s</string>
     <string name="components_latest_ver">Последняя стабильная: %1$s</string>
     <string name="components_last_checked">Последняя проверка: %1$s</string>
+    <string name="components_engine_old_warning">Движку %1$d дней. Сайты меняются, и старый движок начинают отклонять. Обновите его здесь.</string>
     <string name="components_never_checked">Никогда</string>
     <string name="components_source_label">Официальный источник: %1$s</string>
     <string name="components_size_label">Размер обновления: %1$s</string>
@@ -367,6 +368,8 @@
     <string name="error_extract_failed">Не удалось прочитать ссылку. Проверьте, что она открывается в браузере, и повторите.</string>
     <string name="error_no_suitable_format">Не найдено формата видео или звука для загрузки. Попробуйте другое качество.</string>
     <string name="error_login_required">Сайту нужен вход, прежде чем он отдаст медиа. Откройте ссылку в браузере приложения, войдите там и попробуйте снова.</string>
+    <string name="error_site_rejected">Сайт отклонил запрос. Это ответ сайта, а не сбой приложения. Иногда помогает открыть ссылку в браузере приложения.</string>
+    <string name="home_signin_hint">Некоторые сайты сначала требуют вход. Откройте их в браузере приложения, войдите один раз, потом вставьте ссылку здесь.</string>
     <string name="error_url_expired">Ссылка на медиа истекла; разбираем заново…</string>
     <string name="error_insufficient_storage">Недостаточно свободного места. Освободите память и повторите.</string>
     <string name="error_storage_save_failed">Не удалось сохранить файл в выбранную папку. Попробуйте Downloads/LOADERS или выберите папку заново.</string>

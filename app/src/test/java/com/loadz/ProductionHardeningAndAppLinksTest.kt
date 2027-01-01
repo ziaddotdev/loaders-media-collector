@@ -689,7 +689,7 @@ class ProductionHardeningAndAppLinksTest {
   }
 
   @Test
-  fun `own domain app link is handled and other platforms are not claimed`() {
+  fun `own domain app link is unpacked and any other web link is analyzed as itself`() {
     val analyze = Intent(
       Intent.ACTION_VIEW,
       Uri.parse("https://loaders.ziad.devs.li/open?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"),
@@ -705,18 +705,36 @@ class ProductionHardeningAndAppLinksTest {
       AppLinkParser.parseIncomingIntent(search),
     )
 
-    val notOurs = listOf(
+    // The app registers for http/https, so a link the user hands it from another app is analyzed
+    // exactly like a pasted one.
+    listOf(
       "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
       "https://x.com/SpaceX/status/1",
       "https://www.pinterest.com/pin/1/",
       "https://www.tiktok.com/@creator/video/123",
-      "https://loaders.ziadev.com/open?url=https%3A%2F%2Fyoutu.be%2Fabc",
-      "https://ziadev.com/open?url=https%3A%2F%2Fyoutu.be%2Fabc",
-      "loaders://open?url=https%3A%2F%2Fyoutu.be%2Fabc",
-      "https://loaders.ziad.devs.li/open?url=http%3A%2F%2F127.0.0.1%3A8080%2Fadmin",
-      "javascript:alert(1)",
+    ).forEach { raw ->
+      assertEquals(
+        "Expected LOADERS to take $raw",
+        IncomingNavigationTarget.AnalyzeMediaUrl(raw),
+        AppLinkParser.parseIncomingIntent(Intent(Intent.ACTION_VIEW, Uri.parse(raw))),
+      )
+    }
+
+    // A lookalike host is an ordinary web link now: only the verified host may unpack a nested url.
+    val lookalike = "https://loaders.ziadev.com/open?url=https%3A%2F%2Fyoutu.be%2Fabc"
+    assertEquals(
+      IncomingNavigationTarget.AnalyzeMediaUrl(lookalike),
+      AppLinkParser.parseIncomingIntent(Intent(Intent.ACTION_VIEW, Uri.parse(lookalike))),
     )
-    notOurs.forEach { raw ->
+
+    // Still dropped: anything that is not a safe public web address, and an own-domain link that
+    // points inside the network.
+    listOf(
+      "https://loaders.ziad.devs.li/open?url=http%3A%2F%2F127.0.0.1%3A8080%2Fadmin",
+      "http://192.168.1.5/file.mp4",
+      "loaders://open?url=https%3A%2F%2Fyoutu.be%2Fabc",
+      "javascript:alert(1)",
+    ).forEach { raw ->
       assertNull(
         "Expected LOADERS to ignore $raw",
         AppLinkParser.parseIncomingIntent(Intent(Intent.ACTION_VIEW, Uri.parse(raw))),

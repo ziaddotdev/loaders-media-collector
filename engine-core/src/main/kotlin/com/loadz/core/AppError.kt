@@ -8,6 +8,7 @@ enum class ErrorCode {
   NO_SUITABLE_FORMAT,
   URL_EXPIRED,
   LOGIN_REQUIRED,
+  SITE_REJECTED,
   INSUFFICIENT_STORAGE,
   STORAGE_SAVE_FAILED,
   NETWORK_LOST,
@@ -67,6 +68,15 @@ data class AppError(
         "authentication is required" in msg || "requires authentication" in msg ||
         "empty media response" in msg
 
+      // The site answered and said no. A region block, a page that refuses this client, a block we
+      // could not get past: the app worked and the site turned it down. It gets its own sentence so
+      // nobody reinstalls a working app over a site's decision. "not a bot" and the other challenge
+      // wordings are caught earlier as ENGINE_INCOMPATIBLE, which says the useful thing instead.
+      val saysSiteRejected = "http error 403" in msg || "403:" in msg || "forbidden" in msg ||
+        "http error 401" in msg || "401:" in msg || "unauthorized" in msg ||
+        "http error 451" in msg || "451:" in msg || "unavailable for legal reasons" in msg ||
+        "http error 406" in msg || "access denied" in msg || "blocked in your country" in msg
+
       val code = when {
         "unsupported url" in msg || "no suitable extractor" in msg -> ErrorCode.UNSUPPORTED_SOURCE
         "no space" in msg || "enospc" in msg -> ErrorCode.INSUFFICIENT_STORAGE
@@ -81,8 +91,9 @@ data class AppError(
         // in that travels with it.
         "expired" in msg || "410" in msg -> ErrorCode.URL_EXPIRED
         saysSignIn -> ErrorCode.LOGIN_REQUIRED
-        // A 403 with no other signal is a plain refusal, not a sign-in wall. It falls through to the
-        // generic failure, which is the code the YouTube fallback retry accepts.
+        // A 403 with no other signal is the site refusing, not a sign-in wall and not the app
+        // failing. Both the YouTube fallback retry and the download re-extract accept this code.
+        saysSiteRejected -> ErrorCode.SITE_REJECTED
         "requested format is not available" in msg || "no video formats" in msg ||
           "requested format not available" in msg || "no video could be found" in msg ||
           "no media could be found" in msg || "there is no video" in msg -> ErrorCode.NO_SUITABLE_FORMAT
