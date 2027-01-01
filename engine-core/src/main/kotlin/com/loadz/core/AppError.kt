@@ -31,6 +31,9 @@ data class AppError(
 ) : Exception(technicalDetail ?: code.name) {
 
   companion object {
+    /** Statuses where the site answered and turned the request down. */
+    private val SITE_REJECTED_STATUS_REGEX = Regex("""\b(401|403|406|451)\b""")
+
     private val AGE_RESTRICTED_REGEX =
       Regex("""\b(age[- ]?restricted|confirm your age|inappropriate for some users)\b""", RegexOption.IGNORE_CASE)
 
@@ -72,10 +75,12 @@ data class AppError(
       // could not get past: the app worked and the site turned it down. It gets its own sentence so
       // nobody reinstalls a working app over a site's decision. "not a bot" and the other challenge
       // wordings are caught earlier as ENGINE_INCOMPATIBLE, which says the useful thing instead.
-      val saysSiteRejected = "http error 403" in msg || "403:" in msg || "forbidden" in msg ||
-        "http error 401" in msg || "401:" in msg || "unauthorized" in msg ||
-        "http error 451" in msg || "451:" in msg || "unavailable for legal reasons" in msg ||
-        "http error 406" in msg || "access denied" in msg || "blocked in your country" in msg
+      // The status is matched as a whole number: sites print it as "HTTP Error 403", "(403)" and
+      // "403:" depending on where in the chain they refuse.
+      val saysSiteRejected = SITE_REJECTED_STATUS_REGEX.containsMatchIn(msg) ||
+        "forbidden" in msg || "unauthorized" in msg ||
+        "unavailable for legal reasons" in msg || "access denied" in msg ||
+        "blocked in your country" in msg
 
       val code = when {
         "unsupported url" in msg || "no suitable extractor" in msg -> ErrorCode.UNSUPPORTED_SOURCE
