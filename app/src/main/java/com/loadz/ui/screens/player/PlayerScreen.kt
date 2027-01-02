@@ -207,6 +207,9 @@ private fun PlaybackScreen(
     context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager
   }
   var isPlaying by remember(media.uri) { mutableStateOf(true) }
+  // Subtitles are drawn by the app, not by Media3's SubtitleView: that view rotated and clipped the
+  // text against the edge on a real phone, and a cue is just lines of text to show at the bottom.
+  var cueLines by remember(media.uri) { mutableStateOf<List<String>>(emptyList()) }
   val noteInteraction: () -> Unit = { interactionTick++ }
 
   val repeatStore = remember(context) { PlayerRepeatStore(context) }
@@ -281,6 +284,12 @@ private fun PlaybackScreen(
       override fun onIsPlayingChanged(playing: Boolean) {
         isPlaying = playing
         if (!playing) controlsVisible = true
+      }
+
+      override fun onCues(cueGroup: androidx.media3.common.text.CueGroup) {
+        cueLines = cueGroup.cues
+          .mapNotNull { cue -> cue.text?.toString()?.trim() }
+          .filter { it.isNotEmpty() }
       }
     }
     player.addListener(listener)
@@ -475,6 +484,16 @@ private fun PlaybackScreen(
             scaleX = pinchZoom
             scaleY = pinchZoom
           },
+      )
+    }
+
+    if (subtitlesVisible && cueLines.isNotEmpty() && !media.isAudioOnly) {
+      SubtitleOverlay(
+        lines = cueLines,
+        modifier = Modifier
+          .align(Alignment.BottomCenter)
+          .padding(horizontal = 16.dp)
+          .padding(bottom = if (controlsVisible) 132.dp else 28.dp),
       )
     }
 
@@ -854,6 +873,9 @@ private fun VideoSurface(
             null,
           ),
         )
+        // The app draws the cue text itself (SubtitleOverlay); this view is what rotated and
+        // clipped it on the left edge.
+        subtitleView?.visibility = android.view.View.GONE
         subtitleView?.setApplyEmbeddedStyles(false)
         subtitleView?.setApplyEmbeddedFontSizes(false)
         subtitleView?.setFractionalTextSize(0.055f)
@@ -873,6 +895,31 @@ private fun VideoSurface(
       .background(Color.Black)
       .testTag("player_video_surface"),
   )
+}
+
+/**
+ * The subtitle lines as the app draws them: bottom centre of the picture, a soft plate behind the
+ * text, right-to-left handled by the text layout itself. No rotation, no clipping at the edge, and
+ * it never covers the transport controls.
+ */
+@Composable
+private fun SubtitleOverlay(lines: List<String>, modifier: Modifier = Modifier) {
+  Box(
+    modifier = modifier
+      .fillMaxWidth()
+      .testTag("player_subtitle_overlay"),
+    contentAlignment = Alignment.Center,
+  ) {
+    Text(
+      text = lines.joinToString("\n"),
+      style = MaterialTheme.typography.bodyLarge,
+      color = Color.White,
+      textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+      modifier = Modifier
+        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+        .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+  }
 }
 
 @Composable

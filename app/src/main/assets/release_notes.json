@@ -1,4 +1,9 @@
 {
+  "2.3.30": {
+    "ar": "الترجمة بقت تظهر في نص الشاشة تحت الصورة، مش مقلوبة على الحرف.\nأزرار التشغيل بقت في نص الشاشة فوق الصورة نفسها مش في الفراغ الأسود اللي فوق.",
+    "en": "Subtitles are drawn by the app now: bottom centre, upright, never clipped at the edge.\nThe transport controls sit over the picture instead of in the black band above it.",
+    "ru": "Субтитры теперь рисует приложение: по центру снизу, без поворота и обрезки.\nКнопки управления теперь поверх изображения, а не в чёрной полосе над ним."
+  },
   "2.3.29": {
     "ar": "وضع الصوت في الخلفية بقى اختياري: زرار في المشغل بس هو اللي بيشغّله، ولو مش مشغّله الفيديو بيفصل لما تخرج زي الأول.\nولما تشغّله، الإشعار بقى مشغل كامل: الغلاف والاسم وتشغيل/إيقاف وتقديم وتأخير، وبيظهر على شاشة القفل وبيستجيب لزرار السماعة والبلوتوث.",
     "en": "Background audio is opt-in now: only the button in the player turns it on, and leaving the app stops the video as before when it is off.\nWith it on, the notification is a full player: artwork, title, play/pause, back and forward, on the lock screen, answering headphone and Bluetooth buttons.",
