@@ -1,4 +1,9 @@
 {
+  "2.3.28": {
+    "ar": "شاشة التحديث بقت تقرا ملاحظات النسخة صح، مش رموز ماركداون.\nالمشغل بيخفي شريط الحالة وأزرار النظام وقت الفيديو، وبترجع بلمسة مع الكنترولز.\nفحص التحديث بقى يشوف آخر إصدار على طول.",
+    "en": "The update screen reads the release notes properly instead of showing markdown.\nThe player hides the status and navigation bars while the video plays; a tap brings them back.\nThe update check now sees the newest release.",
+    "ru": "Экран обновления показывает заметки нормально, без markdown.\nПлеер скрывает строку состояния и навигацию во время видео; касание возвращает их.\nПроверка обновлений видит последний выпуск."
+  },
   "2.3.27": {
     "ar": "الفيديو بقى يشتغل صوت وانت بره التطبيق أو الشاشة مقفولة.\nفيه إشعار فيه تشغيل وإيقاف وتحريك.\nزرار السماعة في المشغل بيقفل الخاصية لو مش عايزها.",
     "en": "A video keeps playing as audio with the screen off or the app in the background.\nThe media notification has play, pause and seek.\nA headphones button in the player turns it off.",
