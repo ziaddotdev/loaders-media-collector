@@ -200,6 +200,9 @@
     <string name="settings_fast_share_label">Download straight from the share sheet</string>
     <string name="settings_fast_share_desc">Sharing a link starts the download right away, up to 1080p, with no format screen. Turn it off to pick the format yourself every time.</string>
     <string name="settings_fast_share_started">Download started</string>
+    <string name="settings_save_layout_label">Save folders</string>
+    <string name="settings_save_layout_by_type">A folder per type</string>
+    <string name="settings_save_layout_flat">All in one folder</string>
     <string name="settings_auto_save_label">Auto-save to device</string>
     <string name="settings_auto_save_desc">Save verified files automatically to your device folder, or turn off to keep them in app storage until you save manually</string>
     <string name="container_auto">Source default</string>

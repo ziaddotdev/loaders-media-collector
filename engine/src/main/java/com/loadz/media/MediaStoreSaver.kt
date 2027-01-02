@@ -17,6 +17,9 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import com.loadz.core.Formatters
 import com.loadz.domain.model.AppSettings
+import com.loadz.domain.model.SaveFolderLayout
+import com.loadz.domain.model.SaveFolders
+import com.loadz.domain.model.SaveKind
 import com.loadz.domain.model.SaveLocationMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -57,16 +60,16 @@ class MediaStoreSaver(private val context: Context) {
           saveToSafTree(sourceFile, Uri.parse(settings.customSafTreeUri), safeBase, ext, mimeType)
         }
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
-          val primary = saveViaMediaStore(sourceFile, safeBase, ext, mimeType, isAudioOnly, settings.saveLocationMode)
+          val primary = saveViaMediaStore(sourceFile, safeBase, ext, mimeType, isAudioOnly, settings.saveLocationMode, settings.saveFolderLayout)
           if (primary.isSuccess || settings.saveLocationMode == SaveLocationMode.DOWNLOADS) {
             primary
           } else {
             // MediaStore.Video.Media / Audio.Media can reject .mkv/.webm/.opus on some Android builds; fall back to Downloads/LOADERS
-            saveViaMediaStore(sourceFile, safeBase, ext, mimeType, isAudioOnly, SaveLocationMode.DOWNLOADS)
+            saveViaMediaStore(sourceFile, safeBase, ext, mimeType, isAudioOnly, SaveLocationMode.DOWNLOADS, settings.saveFolderLayout)
           }
         }
         else -> {
-          saveToLegacyPublicOrAppDir(sourceFile, safeBase, ext, mimeType, isAudioOnly, settings.saveLocationMode)
+          saveToLegacyPublicOrAppDir(sourceFile, safeBase, ext, mimeType, isAudioOnly, settings.saveLocationMode, settings.saveFolderLayout)
         }
       }
     } catch (t: Throwable) {
@@ -99,10 +102,10 @@ class MediaStoreSaver(private val context: Context) {
           saveToSafTree(sourceFile, Uri.parse(settings.customSafTreeUri), baseWithLang, ext, mimeType)
         }
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
-          saveSubtitleViaMediaStore(sourceFile, baseWithLang, ext, mimeType, settings.saveLocationMode)
+          saveSubtitleViaMediaStore(sourceFile, baseWithLang, ext, mimeType, settings.saveLocationMode, settings.saveFolderLayout, isAudioOnly)
         }
         else -> {
-          saveToLegacyPublicOrAppDir(sourceFile, baseWithLang, ext, mimeType, isAudioOnly = false, mode = settings.saveLocationMode)
+          saveToLegacyPublicOrAppDir(sourceFile, baseWithLang, ext, mimeType, isAudioOnly = false, mode = settings.saveLocationMode, layout = settings.saveFolderLayout)
         }
       }
     } catch (t: Throwable) {
@@ -117,16 +120,22 @@ class MediaStoreSaver(private val context: Context) {
     ext: String,
     mimeType: String,
     mode: SaveLocationMode,
+    layout: SaveFolderLayout,
+    isAudioOnly: Boolean,
   ): Result<String> {
     val resolver = appContext.contentResolver
+    val kind = SaveFolders.kindOf(isAudioOnly)
     val candidates = if (mode == SaveLocationMode.MOVIES) {
       listOf(
-        MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to "${Environment.DIRECTORY_MOVIES}/LOADERS",
-        MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to "${Environment.DIRECTORY_DOWNLOADS}/LOADERS",
+        MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to
+          SaveFolders.relativePath("${Environment.DIRECTORY_MOVIES}/" + SaveFolders.ROOT, layout, kind),
+        MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to
+          SaveFolders.relativePath("${Environment.DIRECTORY_DOWNLOADS}/" + SaveFolders.ROOT, layout, kind),
       )
     } else {
       listOf(
-        MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to "${Environment.DIRECTORY_DOWNLOADS}/LOADERS",
+        MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to
+          SaveFolders.relativePath("${Environment.DIRECTORY_DOWNLOADS}/" + SaveFolders.ROOT, layout, kind),
       )
     }
 
@@ -241,15 +250,15 @@ class MediaStoreSaver(private val context: Context) {
           saveStreamToSafTree(openInput, Uri.parse(settings.customSafTreeUri), safeBase, ext, resolvedMime)
         }
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
-          val primary = saveStreamViaMediaStore(openInput, safeBase, ext, resolvedMime, settings.saveLocationMode)
+          val primary = saveStreamViaMediaStore(openInput, safeBase, ext, resolvedMime, settings.saveLocationMode, settings.saveFolderLayout)
           if (primary.isSuccess || settings.saveLocationMode == SaveLocationMode.DOWNLOADS) {
             primary
           } else {
-            saveStreamViaMediaStore(openInput, safeBase, ext, resolvedMime, SaveLocationMode.DOWNLOADS)
+            saveStreamViaMediaStore(openInput, safeBase, ext, resolvedMime, SaveLocationMode.DOWNLOADS, settings.saveFolderLayout)
           }
         }
         else -> {
-          saveStreamToLegacyPublicOrAppDir(openInput, safeBase, ext, resolvedMime, settings.saveLocationMode)
+          saveStreamToLegacyPublicOrAppDir(openInput, safeBase, ext, resolvedMime, settings.saveLocationMode, settings.saveFolderLayout)
         }
       }
     } catch (t: Throwable) {
@@ -264,12 +273,16 @@ class MediaStoreSaver(private val context: Context) {
     ext: String,
     mimeType: String,
     mode: SaveLocationMode,
+    layout: SaveFolderLayout,
   ): Result<String> {
     val resolver = appContext.contentResolver
+    val kind = SaveFolders.kindOf(isAudioOnly = false, mimeType = mimeType)
     val (collection, relativePath) = if (mode == SaveLocationMode.MOVIES) {
-      MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to "${Environment.DIRECTORY_MOVIES}/LOADERS"
+      MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to
+        SaveFolders.relativePath("${Environment.DIRECTORY_MOVIES}/" + SaveFolders.ROOT, layout, kind)
     } else {
-      MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to "${Environment.DIRECTORY_DOWNLOADS}/LOADERS"
+      MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to
+        SaveFolders.relativePath("${Environment.DIRECTORY_DOWNLOADS}/" + SaveFolders.ROOT, layout, kind)
     }
     val nowMillis = System.currentTimeMillis()
     val nowSeconds = nowMillis / 1000L
@@ -365,13 +378,19 @@ class MediaStoreSaver(private val context: Context) {
     ext: String,
     mimeType: String,
     mode: SaveLocationMode,
+    layout: SaveFolderLayout,
   ): Result<String> {
     val publicRoot = if (mode == SaveLocationMode.MOVIES) {
       Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
     } else {
       Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
     }
-    val publicDir = File(publicRoot, "LOADERS")
+    val folder = SaveFolders.relativePath(
+      SaveFolders.ROOT,
+      layout,
+      SaveFolders.kindOf(isAudioOnly = false, mimeType = mimeType),
+    )
+    val publicDir = File(publicRoot, folder)
     val canWritePublic = runCatching {
       (publicDir.exists() || publicDir.mkdirs()) && publicDir.canWrite()
     }.getOrDefault(false)
@@ -381,7 +400,7 @@ class MediaStoreSaver(private val context: Context) {
     } else {
       appContext.getExternalFilesDir(
         if (mode == SaveLocationMode.MOVIES) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_DOWNLOADS,
-      ) ?: File(appContext.filesDir, "downloads")
+      )?.let { File(it, folder) } ?: File(appContext.filesDir, "downloads/$folder")
     }
     if (!dir.exists()) dir.mkdirs()
 
@@ -416,22 +435,24 @@ class MediaStoreSaver(private val context: Context) {
     mimeType: String,
     isAudioOnly: Boolean,
     mode: SaveLocationMode,
+    layout: SaveFolderLayout,
   ): Result<String> {
     val resolver = appContext.contentResolver
     val collection: Uri
     val relativePath: String
+    val kind = SaveFolders.kindOf(isAudioOnly, mimeType)
 
     if (mode == SaveLocationMode.MOVIES) {
       if (isAudioOnly) {
         collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        relativePath = "${Environment.DIRECTORY_MUSIC}/LOADERS"
+        relativePath = SaveFolders.relativePath("${Environment.DIRECTORY_MUSIC}/" + SaveFolders.ROOT, layout, kind)
       } else {
         collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        relativePath = "${Environment.DIRECTORY_MOVIES}/LOADERS"
+        relativePath = SaveFolders.relativePath("${Environment.DIRECTORY_MOVIES}/" + SaveFolders.ROOT, layout, kind)
       }
     } else {
       collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-      relativePath = "${Environment.DIRECTORY_DOWNLOADS}/LOADERS"
+      relativePath = SaveFolders.relativePath("${Environment.DIRECTORY_DOWNLOADS}/" + SaveFolders.ROOT, layout, kind)
     }
 
     val nowMillis = System.currentTimeMillis()
@@ -535,6 +556,7 @@ class MediaStoreSaver(private val context: Context) {
     mimeType: String,
     isAudioOnly: Boolean,
     mode: SaveLocationMode,
+    layout: SaveFolderLayout,
   ): Result<String> {
     val publicRoot = when {
       mode == SaveLocationMode.MOVIES && isAudioOnly ->
@@ -544,7 +566,8 @@ class MediaStoreSaver(private val context: Context) {
       else ->
         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
     }
-    val publicDir = File(publicRoot, "LOADERS")
+    val folder = SaveFolders.relativePath(SaveFolders.ROOT, layout, SaveFolders.kindOf(isAudioOnly, mimeType))
+    val publicDir = File(publicRoot, folder)
     val canWritePublic = runCatching {
       (publicDir.exists() || publicDir.mkdirs()) && publicDir.canWrite()
     }.getOrDefault(false)
@@ -554,7 +577,7 @@ class MediaStoreSaver(private val context: Context) {
     } else {
       appContext.getExternalFilesDir(
         if (mode == SaveLocationMode.MOVIES && !isAudioOnly) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_DOWNLOADS,
-      ) ?: File(appContext.filesDir, "downloads")
+      )?.let { File(it, folder) } ?: File(appContext.filesDir, "downloads/$folder")
     }
     if (!dir.exists()) dir.mkdirs()
 

@@ -19,6 +19,15 @@ enum class SaveLocationMode {
   CUSTOM_SAF,
 }
 
+/** How a saved file is filed under the LOADERS folder. */
+enum class SaveFolderLayout {
+  /** Everything together: Downloads/LOADERS. */
+  FLAT,
+
+  /** One folder per kind: Downloads/LOADERS/Video, /Audio, /Images. */
+  BY_TYPE,
+}
+
 enum class ContainerPreference {
   AUTO,
   MP4,
@@ -101,6 +110,8 @@ data class AppSettings(
   val dynamicColor: Boolean = false,
   val language: LanguagePreference = LanguagePreference.SYSTEM,
   val saveLocationMode: SaveLocationMode = SaveLocationMode.MOVIES,
+  /** Folders inside the chosen save location. Existing files are never moved. */
+  val saveFolderLayout: SaveFolderLayout = SaveFolderLayout.BY_TYPE,
   val customSafTreeUri: String? = null,
   val customSafDisplayName: String? = null,
   val defaultQualityPreset: QualityPreset = QualityPreset.BEST_AVAILABLE,

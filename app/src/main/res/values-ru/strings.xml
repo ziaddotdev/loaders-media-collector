@@ -170,6 +170,9 @@
     <string name="settings_fast_share_label">Скачивать сразу из меню «Поделиться»</string>
     <string name="settings_fast_share_desc">Ссылка из меню «Поделиться» сразу начинает загрузку, до 1080p, без экрана выбора формата. Выключите, чтобы каждый раз выбирать формат самому.</string>
     <string name="settings_fast_share_started">Загрузка началась</string>
+    <string name="settings_save_layout_label">Папки сохранения</string>
+    <string name="settings_save_layout_by_type">Папка для каждого типа</string>
+    <string name="settings_save_layout_flat">Всё в одной папке</string>
     <string name="settings_auto_save_label">Автосохранение на устройство</string>
     <string name="settings_auto_save_desc">Сразу сохранять проверенные файлы в папку устройства или оставлять их в хранилище приложения до ручного сохранения</string>
     <string name="container_auto">Как в источнике</string>

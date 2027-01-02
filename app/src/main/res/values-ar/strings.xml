@@ -208,6 +208,9 @@
     <string name="settings_fast_share_label">تحميل فوري من قائمة المشاركة</string>
     <string name="settings_fast_share_desc">لما تشارك لينك، التحميل يبدأ فورًا بجودة حتى 1080p من غير شاشة اختيار الفورمات. اقفله لو عايز تختار الجودة بنفسك كل مرة.</string>
     <string name="settings_fast_share_started">بدأ التحميل</string>
+    <string name="settings_save_layout_label">فولدرات الحفظ</string>
+    <string name="settings_save_layout_by_type">فولدر لكل نوع</string>
+    <string name="settings_save_layout_flat">كله في فولدر واحد</string>
     <string name="settings_auto_save_label">الحفظ التلقائي على الجهاز</string>
     <string name="settings_auto_save_desc">حفظ الملفات تلقائيًا في المجلد المختار بعد التحقق، أو إيقافه للإبقاء عليها داخل التطبيق حتى تحفظها يدويًا</string>
     <string name="container_auto">حسب المصدر</string>

@@ -1,4 +1,9 @@
 {
+  "2.3.32": {
+    "ar": "التحميلات بقت بتتحفظ في فولدرات: LOADERS/Video وLOADERS/Audio وLOADERS/Images، وده بيتظبط من إعدادات التحميل.\nلو عايز كله في فولدر واحد زي الأول، فيه اختيار \"كله في فولدر واحد\" جنبه.\nالملفات القديمة زي ما هي، مش بتتنقل.",
+    "en": "Downloads now go into folders: LOADERS/Video, LOADERS/Audio and LOADERS/Images, with the choice in download settings.\nOne folder for everything is still there as \"All in one folder\".\nFiles already on your phone stay where they are; nothing is moved.",
+    "ru": "Загрузки теперь раскладываются по папкам: LOADERS/Video, LOADERS/Audio и LOADERS/Images, выбор в настройках загрузок.\nВариант «всё в одной папке» остался.\nУже сохранённые файлы остаются на месте."
+  },
   "2.3.31": {
     "ar": "شلت الكلمة اللي كانت بتترسم عمودي على حرف الشاشة في البلاير.\nالعداد بقى مقروء صح: الوقت اللي فات الأول وبعده المدة، مش العكس.",
     "en": "Removed the label that was drawing itself as a column of letters down the edge of the player.\nThe clock now reads the right way round: time played first, then the length, not the reverse.",

@@ -53,6 +53,7 @@ import com.loadz.domain.model.AudioSampleRate
 import com.loadz.domain.model.ContainerPreference
 import com.loadz.domain.model.FastShareCap
 import com.loadz.domain.model.QualityPreset
+import com.loadz.domain.model.SaveFolderLayout
 import com.loadz.domain.model.SaveLocationMode
 import com.loadz.domain.model.SubtitleMode
 import com.loadz.ui.components.LoadersAdaptiveSpecs
@@ -63,6 +64,7 @@ import com.loadz.ui.components.LoadersTopBar
 /** Callbacks the download settings screen needs, so the screen can be rendered from a ui state alone. */
 class DownloadsSettingsActions(
   val setSaveLocation: (SaveLocationMode) -> Unit = {},
+  val setSaveFolderLayout: (SaveFolderLayout) -> Unit = {},
   val setAutoSaveToDevice: (Boolean) -> Unit = {},
   val setFastShareDownload: (Boolean) -> Unit = {},
   val setFastSharePreset: (QualityPreset) -> Unit = {},
@@ -121,6 +123,7 @@ fun DownloadsSettingsScreen(
     actions = remember(viewModel) {
       DownloadsSettingsActions(
         setSaveLocation = { viewModel.setSaveLocation(it) },
+        setSaveFolderLayout = { viewModel.setSaveFolderLayout(it) },
         setAutoSaveToDevice = { viewModel.setAutoSaveToDevice(it) },
         setFastShareDownload = { viewModel.setFastShareDownload(it) },
         setFastSharePreset = { viewModel.setFastSharePreset(it) },
@@ -189,6 +192,19 @@ fun DownloadsSettingsContent(
           leadingIcon = Icons.Outlined.Folder,
           onClick = { showFolderSheet = true },
           modifier = Modifier.testTag("settings_folder_row"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSegmentedRow(
+          titleRes = R.string.settings_save_layout_label,
+          leadingIcon = Icons.Outlined.Folder,
+          options = listOf(
+            SaveFolderLayout.BY_TYPE to stringResource(R.string.settings_save_layout_by_type),
+            SaveFolderLayout.FLAT to stringResource(R.string.settings_save_layout_flat),
+          ),
+          selected = settings.saveFolderLayout,
+          onSelect = actions.setSaveFolderLayout,
+          optionTagPrefix = "settings_save_layout",
+          modifier = Modifier.testTag("settings_save_layout_row"),
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         SettingsSwitchRow(

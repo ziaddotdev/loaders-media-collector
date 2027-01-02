@@ -31,6 +31,7 @@ import com.loadz.domain.model.ContainerPreference
 import com.loadz.domain.model.ExternalLinkPolicy
 import com.loadz.domain.model.LanguagePreference
 import com.loadz.domain.model.QualityPreset
+import com.loadz.domain.model.SaveFolderLayout
 import com.loadz.domain.model.SaveLocationMode
 import com.loadz.domain.model.SearchEngineOption
 import com.loadz.domain.model.SubtitleMode
@@ -217,6 +218,10 @@ class SettingsViewModel(
 
   fun setLanguage(lang: LanguagePreference) = viewModelScope.launch {
     settingsDataStore.setLanguage(lang)
+  }
+
+  fun setSaveFolderLayout(layout: SaveFolderLayout) = viewModelScope.launch {
+    settingsDataStore.setSaveFolderLayout(layout)
   }
 
   fun setSaveLocation(mode: SaveLocationMode, customUri: String? = null, customName: String? = null) =

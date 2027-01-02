@@ -21,6 +21,7 @@ import com.loadz.domain.model.ContainerPreference
 import com.loadz.domain.model.ExternalLinkPolicy
 import com.loadz.domain.model.LanguagePreference
 import com.loadz.domain.model.QualityPreset
+import com.loadz.domain.model.SaveFolderLayout
 import com.loadz.domain.model.SaveLocationMode
 import com.loadz.domain.model.SearchEngineOption
 import com.loadz.domain.model.SubtitleMode
@@ -44,6 +45,7 @@ class SettingsDataStore(private val context: Context) {
     val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
     val LANGUAGE = stringPreferencesKey("language")
     val SAVE_LOCATION_MODE = stringPreferencesKey("save_location_mode")
+    val SAVE_FOLDER_LAYOUT = stringPreferencesKey("save_folder_layout")
     val CUSTOM_SAF_URI = stringPreferencesKey("custom_saf_uri")
     val CUSTOM_SAF_NAME = stringPreferencesKey("custom_saf_name")
     val DEFAULT_QUALITY = stringPreferencesKey("default_quality")
@@ -85,6 +87,7 @@ class SettingsDataStore(private val context: Context) {
       dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
       language = prefs[Keys.LANGUAGE]?.let { runCatching { LanguagePreference.valueOf(it) }.getOrNull() } ?: LanguagePreference.SYSTEM,
       saveLocationMode = prefs[Keys.SAVE_LOCATION_MODE]?.let { runCatching { SaveLocationMode.valueOf(it) }.getOrNull() } ?: SaveLocationMode.MOVIES,
+      saveFolderLayout = prefs[Keys.SAVE_FOLDER_LAYOUT]?.let { runCatching { SaveFolderLayout.valueOf(it) }.getOrNull() } ?: SaveFolderLayout.BY_TYPE,
       customSafTreeUri = prefs[Keys.CUSTOM_SAF_URI],
       customSafDisplayName = prefs[Keys.CUSTOM_SAF_NAME],
       defaultQualityPreset = prefs[Keys.DEFAULT_QUALITY]?.let { runCatching { QualityPreset.valueOf(it) }.getOrNull() } ?: QualityPreset.BEST_AVAILABLE,
@@ -148,6 +151,10 @@ class SettingsDataStore(private val context: Context) {
 
   suspend fun setLanguage(language: LanguagePreference) {
     context.settingsDataStore.edit { it[Keys.LANGUAGE] = language.name }
+  }
+
+  suspend fun setSaveFolderLayout(layout: SaveFolderLayout) {
+    context.settingsDataStore.edit { prefs -> prefs[Keys.SAVE_FOLDER_LAYOUT] = layout.name }
   }
 
   suspend fun setSaveLocation(mode: SaveLocationMode, customUri: String? = null, customName: String? = null) {
