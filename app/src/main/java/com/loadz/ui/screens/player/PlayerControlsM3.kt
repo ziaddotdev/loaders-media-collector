@@ -81,6 +81,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
@@ -405,7 +406,9 @@ fun PlayerControlsM3(
             } else {
               formatClock(shownPosition / 1000L)
             } + " / " + formatClock(durationMs / 1000L),
-            style = MaterialTheme.typography.labelMedium,
+            // Arabic lays a paragraph out right to left, which put the duration first and read as
+            // "36 / 28" with the position past the end. The clock runs left to right everywhere.
+            style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
             color = Color.White,
             modifier = Modifier
               .padding(horizontal = 10.dp, vertical = 4.dp)
@@ -538,21 +541,15 @@ fun PlayerControlsM3(
             tint = if (sleepTimerActive) MaterialTheme.colorScheme.secondary else Color.White,
           )
         }
-        // The mode is off by default, so when it is on the player says so in words, not just a
-        // tinted icon.
-        if (backgroundAudio) {
-          Text(
-            text = stringResource(R.string.player_background_audio_chip),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.testTag("player_background_audio_chip"),
-          )
-        }
         sleepTimerText?.let { text ->
           Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.secondary,
+            // One line, never wrapped: a label squeezed between icons used to break into a column
+            // of single letters running down the edge of the screen.
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.testTag("player_sleep_timer_chip"),
           )
         }

@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextDirection
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadz.R
@@ -387,7 +388,7 @@ private fun DownloadingCard(
         } else {
           AndroidFormatters.formatBytes(context, downloadedBytes)
         },
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Text(
@@ -441,7 +442,7 @@ private fun RetryingCard(
         } else {
           AndroidFormatters.formatBytes(context, downloadedBytes)
         },
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }

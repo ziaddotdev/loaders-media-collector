@@ -130,7 +130,8 @@ fun DirectDownloadsSheet(
                 supportingContent = {
                   Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                      text = "$statusLabel · $sizeLabel$percentText",
+                      // The byte counts read left to right even in an Arabic line, so they are isolated.
+                      text = "$statusLabel · \u2066$sizeLabel$percentText\u2069",
                       style = MaterialTheme.typography.bodySmall,
                       color = MaterialTheme.colorScheme.onSurfaceVariant,
                       maxLines = 1,

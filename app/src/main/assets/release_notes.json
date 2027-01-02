@@ -1,4 +1,9 @@
 {
+  "2.3.31": {
+    "ar": "شلت الكلمة اللي كانت بتترسم عمودي على حرف الشاشة في البلاير.\nالعداد بقى مقروء صح: الوقت اللي فات الأول وبعده المدة، مش العكس.",
+    "en": "Removed the label that was drawing itself as a column of letters down the edge of the player.\nThe clock now reads the right way round: time played first, then the length, not the reverse.",
+    "ru": "Убрана надпись, которая рисовалась столбиком букв у края экрана в плеере.\nСчётчик теперь читается правильно: сначала прошедшее время, потом длительность."
+  },
   "2.3.30": {
     "ar": "التحكم بقى شغال من الإشعار: وقف وشغّل، ورجوع وتقديم 10 ثواني، وفتح التطبيق بالضغط على الإشعار.\nالترجمة بقت تظهر في نص الشاشة تحت الصورة، مش مقلوبة ومقصوصة على الحرف.\nفي الوضع القائم الصورة بقت في نص الشاشة وأزرار التشغيل فوقها، مش في الفراغ الأسود اللي فوق.",
     "en": "The notification controls work now: pause and play, back and forward ten seconds, and tapping the notification opens the app.\nSubtitles are drawn by the app at the bottom centre of the picture, upright, never clipped at the edge.\nIn portrait the picture is centred and the controls sit over it instead of in the black band above.",
