@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -100,6 +102,7 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.loadz.R
 import com.loadz.playback.Playback
+import androidx.media3.ui.AspectRatioFrameLayout
 import com.loadz.playback.PlaybackService
 import com.loadz.core.findActivity
 import com.loadz.ui.components.LoadersEmptyState
@@ -210,6 +213,8 @@ private fun PlaybackScreen(
   // Subtitles are drawn by the app, not by Media3's SubtitleView: that view rotated and clipped the
   // text against the edge on a real phone, and a cue is just lines of text to show at the bottom.
   var cueLines by remember(media.uri) { mutableStateOf<List<String>>(emptyList()) }
+  // The picture's own shape, so the player can place it instead of letting it float in a black box.
+  var videoAspect by remember(media.uri) { mutableStateOf<Float?>(null) }
   val noteInteraction: () -> Unit = { interactionTick++ }
 
   val repeatStore = remember(context) { PlayerRepeatStore(context) }
@@ -284,6 +289,15 @@ private fun PlaybackScreen(
       override fun onIsPlayingChanged(playing: Boolean) {
         isPlaying = playing
         if (!playing) controlsVisible = true
+      }
+
+      override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+        videoAspect = videoSize.width
+          .takeIf { it > 0 && videoSize.height > 0 && videoSize.pixelWidthHeightRatio > 0f }
+          ?.let { width ->
+            val height = videoSize.height * videoSize.pixelWidthHeightRatio
+            (width / height).takeIf { it in 0.2f..5f }
+          }
       }
 
       override fun onCues(cueGroup: androidx.media3.common.text.CueGroup) {
@@ -472,29 +486,50 @@ private fun PlaybackScreen(
       .fillMaxSize()
       .background(Color.Black),
   ) {
-    if (media.isAudioOnly) {
-      AudioArtwork(media = media, modifier = Modifier.fillMaxSize())
-    } else {
-      VideoSurface(
-        player = player,
-        resizeMode = resizeMode,
-        modifier = Modifier
-          .fillMaxSize()
-          .graphicsLayer {
-            scaleX = pinchZoom
-            scaleY = pinchZoom
-          },
-      )
-    }
+    // The picture is placed deliberately, not left to fill a black canvas: in portrait a wide video
+    // is a strip across the middle of the screen, centred, and the controls and the cue text sit on
+    // that strip instead of in the empty black above and below it. A mode that crops or stretches
+    // on purpose keeps the whole screen, because that is what the user picked.
+    BoxWithConstraints(
+      modifier = Modifier.fillMaxSize(),
+      contentAlignment = Alignment.Center,
+    ) {
+      val pictureAspect = videoAspect
+      val fitWholeFrame = resizeMode == AspectRatioFrameLayout.RESIZE_MODE_FIT
 
-    if (subtitlesVisible && cueLines.isNotEmpty() && !media.isAudioOnly) {
-      SubtitleOverlay(
-        lines = cueLines,
-        modifier = Modifier
-          .align(Alignment.BottomCenter)
-          .padding(horizontal = 16.dp)
-          .padding(bottom = if (controlsVisible) 132.dp else 28.dp),
-      )
+      if (media.isAudioOnly) {
+        AudioArtwork(media = media, modifier = Modifier.fillMaxSize())
+      } else {
+        VideoSurface(
+          player = player,
+          resizeMode = resizeMode,
+          modifier = Modifier
+            .then(
+              if (fitWholeFrame && pictureAspect != null) {
+                Modifier.aspectRatio(pictureAspect)
+              } else {
+                Modifier.fillMaxSize()
+              },
+            )
+            .graphicsLayer {
+              scaleX = pinchZoom
+              scaleY = pinchZoom
+            },
+        )
+      }
+
+      if (subtitlesVisible && cueLines.isNotEmpty() && !media.isAudioOnly) {
+        // Lifted just enough to clear the transport row, and never so far that the text climbs out
+        // of a short strip in portrait.
+        val lift = if (controlsVisible) minOf(132.dp, maxHeight * 0.32f) else 16.dp
+        SubtitleOverlay(
+          lines = cueLines,
+          modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(horizontal = 16.dp)
+            .padding(bottom = lift),
+        )
+      }
     }
 
     // One pointer loop decides between a tap, a double tap and a drag, so the three never fight.

@@ -820,6 +820,7 @@
     <string name="player_subtitles_off">بدون</string>
     <string name="player_no_tracks">الملف ده فيه مسار صوت واحد.</string>
     <string name="player_play">تشغيل</string>
+    <string name="player_notification_channel">التشغيل</string>
     <string name="player_pause">إيقاف مؤقت</string>
     <string name="player_rewind">رجوع 10 ثواني</string>
     <string name="player_seek_bar">شريط التقدّم</string>

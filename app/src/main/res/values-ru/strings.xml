@@ -698,6 +698,7 @@
     <string name="player_subtitles_off">Выключены</string>
     <string name="player_no_tracks">В этом файле одна звуковая дорожка.</string>
     <string name="player_play">Смотреть</string>
+    <string name="player_notification_channel">Воспроизведение</string>
     <string name="player_pause">Пауза</string>
     <string name="player_rewind">Назад на 10 секунд</string>
     <string name="player_forward">Вперёд на 10 секунд</string>
