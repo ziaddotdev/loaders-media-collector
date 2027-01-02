@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loadz.R
+import com.loadz.appupdate.ReleaseNotes
 import com.loadz.appupdate.AppUpdateFailure
 import com.loadz.appupdate.AppUpdateState
 import com.loadz.core.AndroidFormatters
@@ -64,7 +65,10 @@ fun AppUpdateScreen(
   val partialBytes by viewModel.partialBytes.collectAsStateWithLifecycle()
 
   LaunchedEffect(Unit) {
-    if (state is AppUpdateState.Idle) viewModel.check()
+    // Always ask again when the screen opens: a release published while the app was already
+    // running used to be invisible here, because a successful check left the screen on its old
+    // answer until the next process start.
+    viewModel.check()
   }
   LifecycleResumeEffect(Unit) {
     viewModel.refreshInstallPermission()
@@ -103,7 +107,12 @@ fun AppUpdateScreen(
           versionName = current.release.versionName,
           installedVersion = viewModel.installedVersion,
           sizeBytes = current.release.apkSizeBytes,
-          notes = current.release.notes,
+          notes = ReleaseNotes.display(
+            context = androidx.compose.ui.platform.LocalContext.current,
+            versionName = current.release.versionName,
+            rawNotes = current.release.notes,
+            language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language,
+          ),
           primaryLabel = if (partialBytes > 0L) {
             stringResource(R.string.app_update_resume_cta)
           } else {
@@ -303,9 +312,10 @@ private fun ReleaseCard(
           color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-          text = notes.trim().take(400),
+          text = notes,
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.testTag("app_update_notes"),
         )
       }
       Row(

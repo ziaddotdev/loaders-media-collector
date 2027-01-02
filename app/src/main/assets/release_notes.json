@@ -1,0 +1,32 @@
+{
+  "2.3.27": {
+    "ar": "الفيديو بقى يشتغل صوت وانت بره التطبيق أو الشاشة مقفولة.\nفيه إشعار فيه تشغيل وإيقاف وتحريك.\nزرار السماعة في المشغل بيقفل الخاصية لو مش عايزها.",
+    "en": "A video keeps playing as audio with the screen off or the app in the background.\nThe media notification has play, pause and seek.\nA headphones button in the player turns it off.",
+    "ru": "Видео продолжает играть звуком, когда экран выключен или вы вышли из приложения.\nВ уведомлении есть пауза и перемотка.\nКнопка наушников в плеере отключает это."
+  },
+  "2.3.26": {
+    "ar": "لما التحميل يخلص بيجيلك إشعار فيه زرار تشغيل يفتح الملف.\nولو فشل، الإشعار بيقول السبب ويفتح قائمة التحميلات.",
+    "en": "A finished download posts a notification with a Play button that opens the file.\nA failure says why and opens the downloads list.",
+    "ru": "Завершённая загрузка показывает уведомление с кнопкой «Смотреть».\nПри ошибке уведомление объясняет причину."
+  },
+  "2.3.25": {
+    "ar": "زرار البلاغ على GitHub بينسخ التقرير الأول، وبعدين بيفتح مشاركة الصورة، وبعدها الفورم.",
+    "en": "The GitHub report button copies the report, opens the screenshot share, then the form.",
+    "ru": "Кнопка отчёта на GitHub копирует отчёт, открывает отправку снимка, затем форму."
+  },
+  "2.3.24": {
+    "ar": "أوضاع عرض جديدة للفيديو، وتكبير بالصوابع لحد 3 مرات.\nضغط مستمر يشغّل بسرعة مضاعفة.\nمؤقت نوم يقفل التشغيل بعد وقت أو في آخر الفيديو.",
+    "en": "New display modes and pinch-to-zoom up to 3x.\nHold to play at double speed.\nA sleep timer pauses after a set time or at the end.",
+    "ru": "Новые режимы изображения и масштаб до 3x.\nУдержание ускоряет вдвое.\nТаймер сна ставит паузу."
+  },
+  "2.3.23": {
+    "ar": "قناة بلاغات حقيقية: قوالب على GitHub بتسأل على الموديل ونسخة أندرويد وكود الخطأ.\nوزرار في شاشة البلاغ يفتحها.",
+    "en": "A real report channel: GitHub forms ask for the device, Android version and error code.",
+    "ru": "Настоящий канал отчётов: формы GitHub спрашивают устройство и код ошибки."
+  },
+  "2.3.22": {
+    "ar": "الموقع لما يرفض الطلب بقى يقول كده بصراحة بدل «تعذر قراءة الرابط».\nسطر تلميح لتسجيل الدخول في متصفح التطبيق.\nالتطبيق بقى بيفتح لينكات الويب من التطبيقات التانية.",
+    "en": "A refused page now says the site refused it.\nA sign-in hint on the home screen.\nThe app can open web links from other apps.",
+    "ru": "Отказ сайта теперь так и называется.\nПодсказка про вход на главном экране.\nПриложение открывает веб-ссылки из других приложений."
+  }
+}

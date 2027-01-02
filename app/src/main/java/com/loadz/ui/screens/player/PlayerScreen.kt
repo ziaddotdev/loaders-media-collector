@@ -401,22 +401,43 @@ private fun PlaybackScreen(
     }
   }
 
-  // Fullscreen hides the system bars and gives the player the whole window.
-  LaunchedEffect(isFullscreen) {
+  // Watching means the video gets the whole screen: the bars stay away while the controls are
+  // hidden, and a tap brings both back together. Audio never takes the screen over.
+  val immersive = !media.isAudioOnly && (!controlsVisible || isFullscreen)
+  LaunchedEffect(immersive) {
     val window = context.findActivity()?.window ?: return@LaunchedEffect
     val controller = WindowCompat.getInsetsController(window, view)
-    if (isFullscreen) {
-      controller.hide(WindowInsetsCompat.Type.systemBars())
+    if (immersive) {
       controller.systemBarsBehavior =
         WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+      controller.hide(WindowInsetsCompat.Type.systemBars())
     } else {
       controller.show(WindowInsetsCompat.Type.systemBars())
     }
   }
+
+  // A cutout sits over the picture unless the window is allowed to draw into it. Short edges on
+  // Android 9+, always on 11+, and the bars come back the moment the player is left.
   DisposableEffect(Unit) {
+    val window = context.findActivity()?.window
+    val previousCutout = window?.attributes?.layoutInDisplayCutoutMode
+    if (window != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+      window.attributes = window.attributes.apply {
+        layoutInDisplayCutoutMode =
+          if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+          } else {
+            android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+          }
+      }
+    }
     onDispose {
-      val window = context.findActivity()?.window ?: return@onDispose
-      WindowCompat.getInsetsController(window, view).show(WindowInsetsCompat.Type.systemBars())
+      val activity = context.findActivity()
+      val current = activity?.window ?: return@onDispose
+      WindowCompat.getInsetsController(current, view).show(WindowInsetsCompat.Type.systemBars())
+      if (previousCutout != null) {
+        current.attributes = current.attributes.apply { layoutInDisplayCutoutMode = previousCutout }
+      }
     }
   }
 

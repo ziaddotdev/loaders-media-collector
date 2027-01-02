@@ -32,8 +32,16 @@ class AppUpdateChecker(
     try {
       client.newCall(request).execute().use { response ->
         if (!response.isSuccessful) {
-          diagnosticsLog.log("AppUpdate", "Releases API answered ${response.code}")
-          return@withContext Result.failure(UpdateError(AppUpdateFailure.NETWORK))
+          // The API is rate limited per IP (60 requests an hour), and a phone that checks on every
+          // launch can hit that. The releases page redirect is not subject to that limit, so the
+          // version is still found and the user is not shown a stale release.
+          diagnosticsLog.log("AppUpdate", "Releases API answered ${response.code}; trying the redirect")
+          val fromRedirect = latestTagFromRedirect()
+          return@withContext if (fromRedirect == null) {
+            Result.failure(UpdateError(AppUpdateFailure.NETWORK))
+          } else {
+            Result.success(fromRedirect.takeIf { AppVersion.isNewer(it.versionName, installedVersionName) })
+          }
         }
         val body = response.body?.string().orEmpty()
         val release = parseRelease(body)
@@ -52,6 +60,41 @@ class AppUpdateChecker(
       diagnosticsLog.log("AppUpdate", "release check failed: ${t.javaClass.simpleName}")
       Result.failure(UpdateError(AppUpdateFailure.NETWORK))
     }
+  }
+
+  /**
+   * The newest release tag, read from the redirect of the repository's /releases/latest page.
+   * No API, no rate limit, no JSON: the Location header ends in /tag/vX.Y.Z. The APK URL is the
+   * one this repository has published for every release, and the download is still verified
+   * against the package name, version code and signing certificate before it is installed.
+   */
+  internal fun latestTagFromRedirect(): AppRelease? = try {
+    val request = Request.Builder()
+      .url(LATEST_PAGE_URL)
+      .header("User-Agent", "LOADERS-Android")
+      .build()
+    client.newCall(request).execute().use { response ->
+      val location = response.header("Location").orEmpty()
+      val tag = location.substringAfterLast("/tag/", "").trim().takeIf { it.isNotEmpty() }
+      val versionName = tag?.removePrefix("v")?.removePrefix("V")
+      if (tag == null || versionName == null || AppVersion.parse(versionName) == null) {
+        diagnosticsLog.log("AppUpdate", "releases page redirect had no usable tag")
+        null
+      } else {
+        diagnosticsLog.log("AppUpdate", "redirect fallback found $tag")
+        AppRelease(
+          versionName = versionName,
+          tagName = tag,
+          apkUrl = "$RELEASE_DOWNLOAD_BASE/$tag/$APK_ASSET_NAME",
+          apkSizeBytes = null,
+          notes = "",
+          apkSha256 = null,
+        )
+      }
+    }
+  } catch (t: Throwable) {
+    diagnosticsLog.log("AppUpdate", "redirect fallback failed: ${t.javaClass.simpleName}")
+    null
   }
 
   /** Visible for tests: the asset pick is what decides which APK the app downloads. */
@@ -91,6 +134,10 @@ class AppUpdateChecker(
     const val RELEASES_LATEST_URL =
       "https://api.github.com/repos/ziaddotdev/loaders-media-collector/releases/latest"
     const val APK_ASSET_NAME = "app-release.apk"
+    const val LATEST_PAGE_URL =
+      "https://github.com/ziaddotdev/loaders-media-collector/releases/latest"
+    const val RELEASE_DOWNLOAD_BASE =
+      "https://github.com/ziaddotdev/loaders-media-collector/releases/download"
 
     fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
       .connectTimeout(20, TimeUnit.SECONDS)
