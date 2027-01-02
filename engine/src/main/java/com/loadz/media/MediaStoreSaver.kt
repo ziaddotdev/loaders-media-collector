@@ -102,7 +102,7 @@ class MediaStoreSaver(private val context: Context) {
           saveToSafTree(sourceFile, Uri.parse(settings.customSafTreeUri), baseWithLang, ext, mimeType)
         }
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
-          saveSubtitleViaMediaStore(sourceFile, baseWithLang, ext, mimeType, settings.saveLocationMode, settings.saveFolderLayout, isAudioOnly)
+          saveSubtitleViaMediaStore(sourceFile, baseWithLang, ext, mimeType, settings.saveLocationMode, settings.saveFolderLayout, SaveKind.VIDEO)
         }
         else -> {
           saveToLegacyPublicOrAppDir(sourceFile, baseWithLang, ext, mimeType, isAudioOnly = false, mode = settings.saveLocationMode, layout = settings.saveFolderLayout)
@@ -121,10 +121,9 @@ class MediaStoreSaver(private val context: Context) {
     mimeType: String,
     mode: SaveLocationMode,
     layout: SaveFolderLayout,
-    isAudioOnly: Boolean,
+    kind: SaveKind,
   ): Result<String> {
     val resolver = appContext.contentResolver
-    val kind = SaveFolders.kindOf(isAudioOnly)
     val candidates = if (mode == SaveLocationMode.MOVIES) {
       listOf(
         MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) to
