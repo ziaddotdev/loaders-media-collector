@@ -33,8 +33,8 @@ class PlaybackService : MediaSessionService() {
     val player = Playback.player(this)
     // A fixed step for the two buttons in the notification, so "back" and "forward" mean the same
     // thing there as they do in the player.
-    player.seekBackIncrementMs = SEEK_STEP_MS
-    player.seekForwardIncrementMs = SEEK_STEP_MS
+    player.setSeekBackIncrementMs(SEEK_STEP_MS)
+    player.setSeekForwardIncrementMs(SEEK_STEP_MS)
 
     mediaSession = MediaSession.Builder(this, player)
       .setCallback(object : MediaSession.Callback {
@@ -76,13 +76,13 @@ class PlaybackService : MediaSessionService() {
 
   private fun seekBackButton(): CommandButton = CommandButton.Builder()
     .setDisplayName(getString(R.string.player_rewind))
-    .setIconResId(androidx.media3.session.R.drawable.media3_notification_seek_back)
+    .setIconResId(android.R.drawable.ic_media_rew)
     .setPlayerCommand(Player.COMMAND_SEEK_BACK)
     .build()
 
   private fun seekForwardButton(): CommandButton = CommandButton.Builder()
     .setDisplayName(getString(R.string.player_forward))
-    .setIconResId(androidx.media3.session.R.drawable.media3_notification_seek_forward)
+    .setIconResId(android.R.drawable.ic_media_ff)
     .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
     .build()
 
