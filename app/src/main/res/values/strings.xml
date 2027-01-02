@@ -197,6 +197,14 @@
     <string name="settings_fast_share_quality_label">Fast share quality</string>
     <string name="settings_fast_share_cap_label">Fast-share quality ceiling</string>
     <string name="settings_fast_share_cap_none">No ceiling</string>
+    <string name="settings_bubble_label">Floating ball</string>
+    <string name="settings_bubble_desc">A ball over other apps: tap it to download the link on your clipboard</string>
+    <string name="settings_bubble_blocked_title">The ball needs one permission</string>
+    <string name="settings_bubble_blocked_body">Android only lets an app draw over other apps with "Display over other apps" allowed. If the switch is greyed out, open App info, tap the three dots, then Allow restricted settings, and try again. Downloads still show in the notification without it.</string>
+    <string name="settings_bubble_blocked_ok">Got it</string>
+    <string name="bubble_content_description">LOADERS ball</string>
+    <string name="bubble_paste_download">Download the copied link</string>
+    <string name="bubble_open_app">Open LOADERS</string>
     <string name="settings_fast_share_label">Download straight from the share sheet</string>
     <string name="settings_fast_share_desc">Sharing a link starts the download right away, up to 1080p, with no format screen. Turn it off to pick the format yourself every time.</string>
     <string name="settings_fast_share_started">Download started</string>

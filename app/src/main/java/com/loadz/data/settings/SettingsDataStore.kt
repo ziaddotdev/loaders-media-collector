@@ -59,6 +59,7 @@ class SettingsDataStore(private val context: Context) {
     val CONCURRENT_DOWNLOADS = intPreferencesKey("concurrent_downloads")
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     val SHAKE_TO_REPORT = booleanPreferencesKey("shake_to_report")
+    val FLOATING_BUBBLE = booleanPreferencesKey("floating_bubble")
     val FAST_SHARE_DOWNLOAD = booleanPreferencesKey("fast_share_download")
     val FAST_SHARE_PRESET = stringPreferencesKey("fast_share_preset")
     val FAST_SHARE_CAP = stringPreferencesKey("fast_share_cap")
@@ -101,6 +102,7 @@ class SettingsDataStore(private val context: Context) {
       concurrentDownloads = (prefs[Keys.CONCURRENT_DOWNLOADS] ?: 2).coerceIn(1, 4),
       notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
       shakeToReport = prefs[Keys.SHAKE_TO_REPORT] ?: true,
+      floatingBubble = prefs[Keys.FLOATING_BUBBLE] ?: false,
       fastShareDownload = prefs[Keys.FAST_SHARE_DOWNLOAD] ?: true,
       fastSharePreset = prefs[Keys.FAST_SHARE_PRESET]
         ?.let { name -> QualityPreset.entries.firstOrNull { it.name == name } }
@@ -189,6 +191,10 @@ class SettingsDataStore(private val context: Context) {
 
   suspend fun setAudioChannelMode(channelMode: AudioChannelMode) {
     context.settingsDataStore.edit { it[Keys.AUDIO_CHANNEL_MODE] = channelMode.name }
+  }
+
+  suspend fun setFloatingBubble(enabled: Boolean) {
+    context.settingsDataStore.edit { prefs -> prefs[Keys.FLOATING_BUBBLE] = enabled }
   }
 
   suspend fun setAutoSaveToDevice(enabled: Boolean) {

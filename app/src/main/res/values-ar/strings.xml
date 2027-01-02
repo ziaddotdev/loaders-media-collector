@@ -205,6 +205,14 @@
     <string name="settings_fast_share_quality_label">جودة المشاركة السريعة</string>
     <string name="settings_fast_share_cap_label">أقصى جودة للتحميل الفوري</string>
     <string name="settings_fast_share_cap_none">بدون سقف</string>
+    <string name="settings_bubble_label">الكورة العايمة</string>
+    <string name="settings_bubble_desc">كورة فوق التطبيقات: دوس عليها تحمّل الرابط اللي في الحافظة</string>
+    <string name="settings_bubble_blocked_title">الكورة محتاجة إذن واحد</string>
+    <string name="settings_bubble_blocked_body">أندرويد مش بيسمح لتطبيق يرسم فوق تطبيقات تانية غير لما يكون «العرض فوق التطبيقات» مسموح. لو الزرار مطفي، افتح معلومات التطبيق، دوس على النقط التلاتة، واختار «السماح بالإعدادات المحدودة»، وبعدين جرب تاني. ومن غير الإذن ده التحميلات لسه بتظهر في الإشعار.</string>
+    <string name="settings_bubble_blocked_ok">تمام</string>
+    <string name="bubble_content_description">كورة لودرز</string>
+    <string name="bubble_paste_download">حمّل الرابط اللي في الحافظة</string>
+    <string name="bubble_open_app">افتح لودرز</string>
     <string name="settings_fast_share_label">تحميل فوري من قائمة المشاركة</string>
     <string name="settings_fast_share_desc">لما تشارك لينك، التحميل يبدأ فورًا بجودة حتى 1080p من غير شاشة اختيار الفورمات. اقفله لو عايز تختار الجودة بنفسك كل مرة.</string>
     <string name="settings_fast_share_started">بدأ التحميل</string>

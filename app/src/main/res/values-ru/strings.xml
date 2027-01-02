@@ -167,6 +167,14 @@
     <string name="settings_fast_share_quality_label">Качество быстрой отправки</string>
     <string name="settings_fast_share_cap_label">Потолок качества для быстрого скачивания</string>
     <string name="settings_fast_share_cap_none">Без потолка</string>
+    <string name="settings_bubble_label">Плавающий шарик</string>
+    <string name="settings_bubble_desc">Шарик поверх других приложений: нажмите, чтобы скачать ссылку из буфера</string>
+    <string name="settings_bubble_blocked_title">Шарику нужно разрешение</string>
+    <string name="settings_bubble_blocked_body">Android разрешает рисовать поверх других приложений только с включённым «Поверх других приложений». Если переключатель неактивен, откройте сведения о приложении, меню из трёх точек и «Разрешить ограниченные настройки». Без этого загрузки по-прежнему видны в уведомлении.</string>
+    <string name="settings_bubble_blocked_ok">Понятно</string>
+    <string name="bubble_content_description">Шарик LOADERS</string>
+    <string name="bubble_paste_download">Скачать ссылку из буфера</string>
+    <string name="bubble_open_app">Открыть LOADERS</string>
     <string name="settings_fast_share_label">Скачивать сразу из меню «Поделиться»</string>
     <string name="settings_fast_share_desc">Ссылка из меню «Поделиться» сразу начинает загрузку, до 1080p, без экрана выбора формата. Выключите, чтобы каждый раз выбирать формат самому.</string>
     <string name="settings_fast_share_started">Загрузка началась</string>

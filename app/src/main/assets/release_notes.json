@@ -1,4 +1,9 @@
 {
+  "2.3.33": {
+    "ar": "الكورة العايمة: كورة صغيرة فوق التطبيقات، اختيارية ومقفولة افتراضيًا.\nدوس عليها تجيبلك «حمّل الرابط اللي في الحافظة» و«افتح لودرز»، وتقدر تسحبها على جنب.\nمحتاجة إذن «العرض فوق التطبيقات»، ولو مش موجود التحميلات لسه بتظهر في الإشعار.",
+    "en": "The floating ball: a small ball over other apps, opt-in and off by default.\nTap it for \"Download the copied link\" and \"Open LOADERS\", and drag it to the side.\nIt needs \"Display over other apps\"; without it, downloads still show in the notification.",
+    "ru": "Плавающий шарик: небольшой шарик поверх других приложений, по желанию и по умолчанию выключен.\nНажмите для «Скачать ссылку из буфера» и «Открыть LOADERS», его можно перетащить в сторону.\nНужно разрешение «Поверх других приложений»; без него загрузки видны в уведомлении."
+  },
   "2.3.32": {
     "ar": "التحميلات بقت بتتحفظ في فولدرات: LOADERS/Video وLOADERS/Audio وLOADERS/Images، وده بيتظبط من إعدادات التحميل.\nلو عايز كله في فولدر واحد زي الأول، فيه اختيار \"كله في فولدر واحد\" جنبه.\nالملفات القديمة زي ما هي، مش بتتنقل.",
     "en": "Downloads now go into folders: LOADERS/Video, LOADERS/Audio and LOADERS/Images, with the choice in download settings.\nOne folder for everything is still there as \"All in one folder\".\nFiles already on your phone stay where they are; nothing is moved.",

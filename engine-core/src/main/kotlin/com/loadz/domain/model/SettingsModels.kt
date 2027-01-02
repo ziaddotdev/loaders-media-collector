@@ -126,6 +126,8 @@ data class AppSettings(
   val notificationsEnabled: Boolean = true,
   /** Shaking the phone opens the report screen with a screenshot of the current screen attached. */
   val shakeToReport: Boolean = true,
+  /** The floating ball over other apps: opt-in, and only while the overlay permission is granted. */
+  val floatingBubble: Boolean = false,
   /** Share a link and the download starts at once, with no format screen. */
   val fastShareDownload: Boolean = true,
   /** The preset a fast-share download uses; the format screen is skipped, so this decides it. */

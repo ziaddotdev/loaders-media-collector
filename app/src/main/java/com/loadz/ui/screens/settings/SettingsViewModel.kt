@@ -31,6 +31,7 @@ import com.loadz.domain.model.ContainerPreference
 import com.loadz.domain.model.ExternalLinkPolicy
 import com.loadz.domain.model.LanguagePreference
 import com.loadz.domain.model.QualityPreset
+import com.loadz.bubble.FloatingBubbleService
 import com.loadz.domain.model.SaveFolderLayout
 import com.loadz.domain.model.SaveLocationMode
 import com.loadz.domain.model.SearchEngineOption
@@ -228,6 +229,15 @@ class SettingsViewModel(
     viewModelScope.launch {
       settingsDataStore.setSaveLocation(mode, customUri, customName)
     }
+
+  /**
+   * The floating ball follows the switch: on starts it once the overlay permission is there, off
+   * removes it. Without the permission nothing starts, and downloads keep using the notification.
+   */
+  fun setFloatingBubble(enabled: Boolean) = viewModelScope.launch {
+    settingsDataStore.setFloatingBubble(enabled)
+    if (enabled) FloatingBubbleService.start(appContext) else FloatingBubbleService.stop(appContext)
+  }
 
   fun setAutoSaveToDevice(enabled: Boolean) = viewModelScope.launch {
     settingsDataStore.setAutoSaveToDevice(enabled)

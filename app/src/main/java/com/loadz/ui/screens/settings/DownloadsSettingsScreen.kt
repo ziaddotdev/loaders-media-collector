@@ -1,6 +1,10 @@
 package com.loadz.ui.screens.settings
 
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.material3.AlertDialog
+import com.loadz.bubble.FloatingBubbleService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
@@ -11,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AspectRatio
+import androidx.compose.material.icons.outlined.BubbleChart
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.HighQuality
@@ -65,6 +70,7 @@ import com.loadz.ui.components.LoadersTopBar
 class DownloadsSettingsActions(
   val setSaveLocation: (SaveLocationMode) -> Unit = {},
   val setSaveFolderLayout: (SaveFolderLayout) -> Unit = {},
+  val setFloatingBubble: (Boolean) -> Unit = {},
   val setAutoSaveToDevice: (Boolean) -> Unit = {},
   val setFastShareDownload: (Boolean) -> Unit = {},
   val setFastSharePreset: (QualityPreset) -> Unit = {},
@@ -124,6 +130,7 @@ fun DownloadsSettingsScreen(
       DownloadsSettingsActions(
         setSaveLocation = { viewModel.setSaveLocation(it) },
         setSaveFolderLayout = { viewModel.setSaveFolderLayout(it) },
+        setFloatingBubble = { viewModel.setFloatingBubble(it) },
         setAutoSaveToDevice = { viewModel.setAutoSaveToDevice(it) },
         setFastShareDownload = { viewModel.setFastShareDownload(it) },
         setFastSharePreset = { viewModel.setFastSharePreset(it) },
@@ -161,6 +168,17 @@ fun DownloadsSettingsContent(
   val haptics = LocalHapticFeedback.current
   val context = LocalContext.current
   var showFolderSheet by remember { mutableStateOf(false) }
+  var showBubbleGuidance by remember { mutableStateOf(false) }
+  val overlayPermissionLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.StartActivityForResult(),
+  ) {
+    if (FloatingBubbleService.canDrawOverOtherApps(context)) {
+      actions.setFloatingBubble(true)
+    } else {
+      actions.setFloatingBubble(false)
+      showBubbleGuidance = true
+    }
+  }
   var showBitrateSheet by remember { mutableStateOf(false) }
 
   Scaffold(
@@ -217,6 +235,31 @@ fun DownloadsSettingsContent(
             actions.setAutoSaveToDevice(it)
           },
           modifier = Modifier.testTag("settings_auto_save_switch"),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        SettingsSwitchRow(
+          titleRes = R.string.settings_bubble_label,
+          supportingRes = R.string.settings_bubble_desc,
+          leadingIcon = Icons.Outlined.BubbleChart,
+          checked = settings.floatingBubble,
+          onChange = { wanted ->
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            if (!wanted) {
+              actions.setFloatingBubble(false)
+            } else if (FloatingBubbleService.canDrawOverOtherApps(context)) {
+              actions.setFloatingBubble(true)
+            } else {
+              // The switch cannot be honest until the system grants drawing over other apps, so it
+              // asks for the permission and decides on the way back.
+              overlayPermissionLauncher.launch(
+                Intent(
+                  Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                  Uri.parse("package:" + context.packageName),
+                ),
+              )
+            }
+          },
+          modifier = Modifier.testTag("settings_bubble_switch"),
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         SettingsSwitchRow(
@@ -444,6 +487,20 @@ fun DownloadsSettingsContent(
       onDismiss = { showFolderSheet = false },
       footerActionLabel = stringResource(R.string.settings_choose_custom_folder),
       onFooterAction = onChooseCustomFolder,
+    )
+  }
+
+  if (showBubbleGuidance) {
+    AlertDialog(
+      onDismissRequest = { showBubbleGuidance = false },
+      title = { Text(stringResource(R.string.settings_bubble_blocked_title)) },
+      text = { Text(stringResource(R.string.settings_bubble_blocked_body)) },
+      confirmButton = {
+        TextButton(onClick = { showBubbleGuidance = false }) {
+          Text(stringResource(R.string.settings_bubble_blocked_ok))
+        }
+      },
+      modifier = Modifier.testTag("settings_bubble_blocked_dialog"),
     )
   }
 
