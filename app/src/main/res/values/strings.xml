@@ -769,6 +769,7 @@
     <string name="app_update_resume_cta">Resume download</string>
     <string name="player_volume">Volume</string>
     <string name="player_brightness">Brightness</string>
+    <string name="player_background_audio_chip">Audio continues</string>
     <string name="player_background_audio_on">Playing as audio when you leave the app. Tap to stop that</string>
     <string name="player_background_audio_off">Stops when you leave the app. Tap to keep playing as audio</string>
     <string name="player_display_mode">Display mode</string>

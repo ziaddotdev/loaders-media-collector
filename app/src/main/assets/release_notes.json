@@ -1,4 +1,9 @@
 {
+  "2.3.29": {
+    "ar": "وضع الصوت في الخلفية بقى اختياري: زرار في المشغل بس هو اللي بيشغّله، ولو مش مشغّله الفيديو بيفصل لما تخرج زي الأول.\nولما تشغّله، الإشعار بقى مشغل كامل: الغلاف والاسم وتشغيل/إيقاف وتقديم وتأخير، وبيظهر على شاشة القفل وبيستجيب لزرار السماعة والبلوتوث.",
+    "en": "Background audio is opt-in now: only the button in the player turns it on, and leaving the app stops the video as before when it is off.\nWith it on, the notification is a full player: artwork, title, play/pause, back and forward, on the lock screen, answering headphone and Bluetooth buttons.",
+    "ru": "Фоновый звук теперь по желанию: включает его только кнопка в плеере, иначе при выходе видео останавливается как раньше.\nКогда он включён, уведомление — полноценный плеер: обложка, название, пауза, назад и вперёд, на экране блокировки, слушает кнопки наушников и Bluetooth."
+  },
   "2.3.28": {
     "ar": "شاشة التحديث بقت تقرا ملاحظات النسخة صح، مش رموز ماركداون.\nالمشغل بيخفي شريط الحالة وأزرار النظام وقت الفيديو، وبترجع بلمسة مع الكنترولز.\nفحص التحديث بقى يشوف آخر إصدار على طول.",
     "en": "The update screen reads the release notes properly instead of showing markdown.\nThe player hides the status and navigation bars while the video plays; a tap brings them back.\nThe update check now sees the newest release.",

@@ -26,10 +26,10 @@ class PlayerDisplayStore(context: Context) {
   }
 
   /**
-   * Whether the sound keeps going when the user leaves the app. On by default: "play the video as
-   * audio" is the thing being asked for, and the media notification is always the way back.
+   * Whether the sound keeps going when the user leaves the app. Off by default: watching normally
+   * must behave the way it always did, and only the button in the player switches the mode on.
    */
-  fun backgroundAudio(): Boolean = preferences.getBoolean(KEY_BACKGROUND_AUDIO, true)
+  fun backgroundAudio(): Boolean = preferences.getBoolean(KEY_BACKGROUND_AUDIO, false)
 
   fun saveBackgroundAudio(enabled: Boolean) {
     preferences.edit().putBoolean(KEY_BACKGROUND_AUDIO, enabled).apply()

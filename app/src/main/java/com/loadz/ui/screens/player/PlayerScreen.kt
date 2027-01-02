@@ -215,7 +215,7 @@ private fun PlaybackScreen(
   // drives that same instance instead of owning one.
   val player = remember(media.uri) {
     Playback.player(context).apply {
-      setMediaItem(buildMediaItem(media.uri, media.subtitleUris, media.title))
+      setMediaItem(buildMediaItem(media.uri, media.subtitleUris, media.title, media.thumbnailUrl?.let(android.net.Uri::parse)))
       prepare()
       playWhenReady = true
       // Off unless the user chose otherwise: a clip that ends stays on its last frame.
@@ -223,8 +223,13 @@ private fun PlaybackScreen(
     }
   }
 
-  LaunchedEffect(player) {
-    runCatching { context.startService(android.content.Intent(context, PlaybackService::class.java)) }
+  // The media service, its notification and its lock-screen session exist only while the mode is
+  // on. Watching normally leaves no service behind and nothing in the shade.
+  LaunchedEffect(backgroundAudio) {
+    val intent = android.content.Intent(context, PlaybackService::class.java)
+    runCatching {
+      if (backgroundAudio) context.startService(intent) else context.stopService(intent)
+    }
   }
 
   LaunchedEffect(repeatMode) {
@@ -265,7 +270,7 @@ private fun PlaybackScreen(
     if (extraSubtitleUris.isEmpty()) return@LaunchedEffect
     val position = player.currentPosition
     val wasPlaying = player.isPlaying
-    player.setMediaItem(buildMediaItem(media.uri, media.subtitleUris + extraSubtitleUris, media.title))
+    player.setMediaItem(buildMediaItem(media.uri, media.subtitleUris + extraSubtitleUris, media.title, media.thumbnailUrl?.let(android.net.Uri::parse)))
     player.prepare()
     player.seekTo(position)
     player.playWhenReady = wasPlaying
@@ -1146,7 +1151,12 @@ private fun subtitleMimeType(uri: String): String? = when (uri.substringAfterLas
 }
 
 /** One media item that already carries every subtitle file found next to it. */
-private fun buildMediaItem(mediaUri: String, subtitleUris: List<String>, title: String): MediaItem {
+private fun buildMediaItem(
+  mediaUri: String,
+  subtitleUris: List<String>,
+  title: String,
+  artworkUri: android.net.Uri? = null,
+): MediaItem {
   val configurations = subtitleUris.distinct().mapNotNull { uri ->
     val mime = subtitleMimeType(uri) ?: return@mapNotNull null
     MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(uri))
@@ -1162,6 +1172,8 @@ private fun buildMediaItem(mediaUri: String, subtitleUris: List<String>, title: 
       MediaMetadata.Builder()
         .setTitle(title)
         .setArtist("LOADERS")
+        // The notification and the lock screen read the picture from here when the file has one.
+        .setArtworkUri(artworkUri)
         .build(),
     )
     .build()

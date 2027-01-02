@@ -534,6 +534,16 @@ fun PlayerControlsM3(
             tint = if (sleepTimerActive) MaterialTheme.colorScheme.secondary else Color.White,
           )
         }
+        // The mode is off by default, so when it is on the player says so in words, not just a
+        // tinted icon.
+        if (backgroundAudio) {
+          Text(
+            text = stringResource(R.string.player_background_audio_chip),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.testTag("player_background_audio_chip"),
+          )
+        }
         sleepTimerText?.let { text ->
           Text(
             text = text,
